@@ -4,6 +4,8 @@ pub mod cua_so;
 pub mod khoa;
 pub mod may_chu;
 pub mod tim;
+pub mod tim_ai;
+pub mod trong_may;
 
 /// Bản của app, lấy từ Cargo.toml
 pub const BAN: &str = env!("CARGO_PKG_VERSION");

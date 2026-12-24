@@ -25,7 +25,9 @@ fn noi_co_the() -> Vec<PathBuf> {
         }
     } else {
         let duong = std::env::var_os("PATH").unwrap_or_default();
-        for t in ["google-chrome-stable", "google-chrome", "microsoft-edge", "chromium", "chromium-browser", "brave-browser"] {
+        for t in
+            ["google-chrome-stable", "google-chrome", "microsoft-edge", "chromium", "chromium-browser", "brave-browser"]
+        {
             v.extend(std::env::split_paths(&duong).map(|d| d.join(t)));
         }
     }
@@ -42,7 +44,13 @@ pub fn mo(link: &str, du_lieu: &Path) -> Option<Child> {
         Command::new(p)
             .arg(format!("--app={link}"))
             .arg(format!("--user-data-dir={}", du_lieu.join("cua_so").display()))
-            .args(["--window-size=1440,900", "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-sync"])
+            .args([
+                "--window-size=1440,900",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-background-mode",
+                "--disable-sync",
+            ])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -66,7 +74,14 @@ pub fn mo_ngoai(link: &str) -> bool {
     let (viec, link) = (rong("open"), rong(link));
     // SAFETY: hai chuỗi đều kết thúc bằng 0 và sống tới hết lời gọi; các tham số khác được phép để trống
     let r = unsafe {
-        ShellExecuteW(std::ptr::null_mut(), viec.as_ptr(), link.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL)
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            viec.as_ptr(),
+            link.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
     };
     r as usize > 32
 }

@@ -236,13 +236,13 @@ pub fn Chan() -> impl IntoView {
             else { view! {
                 {move || match s.co_ai.get() {
                     CoAi::Khong if s.noi.with(|n| n.is_some()) => view! {
-                        <button class="nut chinh" on:click=move |_| s.hop.set(Hop::NoiAi)>"Nối AI để làm video"</button>
-                        <p class="phu giua">"Chỉ làm một lần, miễn phí, chừng hai phút."</p>
+                        <button class="nut chinh" on:click=move |_| s.hop.set(Hop::NoiAi)>"Tìm AI để làm video"</button>
+                        <p class="phu giua">"Chưa có AI nào trả lời. Xem lại mạng, hoặc tải AI về chạy trong máy."</p>
                         <button class="nut lien_ket" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng nhanh, không dùng AI"</button>
                     }.into_any(),
                     CoAi::Khong => view! { <button class="nut chinh" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng video từ lời trên"</button><p class="phu giua">"Phần AI chỉ chạy khi mở app trong claude.ai. Ở đây app tự chia cảnh và chọn hình theo lời bạn gõ."</p> }.into_any(),
                     c => view! {
-                        <button class="nut chinh" disabled=move || !co() || c == CoAi::ChuaRo on:click=move |_| { let _ = m().ctx(); spawn_local(m().lam_video(0)) }>{if c == CoAi::ChuaRo { "Đang kết nối AI…" } else { "Làm video" }}</button>
+                        <button class="nut chinh" disabled=move || !co() || c == CoAi::ChuaRo on:click=move |_| { let _ = m().ctx(); spawn_local(m().lam_video(0)) }>{if c != CoAi::ChuaRo { "Làm video" } else if s.noi.with(|n| n.is_some()) { "Đang tìm AI miễn phí…" } else { "Đang kết nối AI…" }}</button>
                         <button class="nut lien_ket" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng nhanh, không dùng AI"</button>
                     }.into_any(),
                 }}

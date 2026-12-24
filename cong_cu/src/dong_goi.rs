@@ -14,16 +14,18 @@ Mở app
   Nếu Windows hiện khung xanh «Windows protected your PC», bấm More info (Thông tin thêm) rồi Run anyway (Vẫn chạy).
   Khung này hiện vì app chưa mua chữ ký số, không phải vì có mã độc. Mã nguồn để công khai cho ai cũng xem được.
 
-Nối AI (làm một lần)
-  Bấm nút «Nối AI» ở góc trên bên phải, làm theo ba bước trong đó để lấy khoá miễn phí của Google.
-  Chưa nối thì app vẫn dựng video từ lời bạn gõ, chỉ không tự tìm tư liệu và viết kịch bản.
+AI
+  Mở lên là app tự tìm các AI mạnh đang cho dùng miễn phí, không cần khoá. Tên con đang dùng hiện ở góc trên.
+  Muốn dùng không giới hạn: bấm tên đó, rồi bấm «Tải về máy» ở phần «AI trong máy» (2,6 GB, một lần).
+  Con này chạy ngay trên máy bạn, không cần mạng. Nó viết đơn giản hơn AI trên mạng.
 
 Máy cần gì
   Windows 10 hoặc 11, có Edge hoặc Chrome (Windows nào cũng có sẵn Edge).
-  Giọng đọc, hình, dựng video đều chạy ngay trên máy, không cần mạng. Chỉ phần AI cần mạng.
+  Giọng đọc, hình, dựng video đều chạy ngay trên máy, không cần mạng.
+  AI trong máy: RAM 8 GB là đủ, bộ xử lý từ khoảng năm 2015, trống 3 GB ổ đĩa, không cần card đồ hoạ.
 
 Dữ liệu nằm ở đâu
-  Video đã lưu và khoá AI nằm trong %LOCALAPPDATA%\\XuongVideo. Xoá thư mục đó là xoá hết dữ liệu của app.
+  Video đã lưu, khoá AI và AI trong máy nằm trong %LOCALAPPDATA%\\XuongVideo. Xoá thư mục đó là xoá hết dữ liệu của app.
   Gỡ app: xoá thư mục này và thư mục vừa nói, app không cài gì vào Windows.
 ";
 
@@ -50,7 +52,8 @@ pub fn goi(exe: &Path, zip: Option<&str>) {
     let ra = zip.map(PathBuf::from).unwrap_or_else(|| g.join("target/Xuong-video-windows.zip"));
     let r = (|| -> io::Result<()> {
         let mut z = ZipWriter::new(io::BufWriter::new(fs::File::create(&ra)?));
-        let kieu = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated).compression_level(Some(6));
+        let kieu =
+            SimpleFileOptions::default().compression_method(CompressionMethod::Deflated).compression_level(Some(6));
         let mut them = |ten: &str, b: &[u8]| -> io::Result<()> {
             z.start_file(format!("Xuong-video/{ten}"), kieu)?;
             io::Write::write_all(&mut z, b)
@@ -71,7 +74,9 @@ pub fn goi(exe: &Path, zip: Option<&str>) {
         Ok(())
     })();
     match r {
-        Ok(()) => println!("Đã gói {} ({:.0} MB)", ra.display(), fs::metadata(&ra).map_or(0.0, |m| m.len() as f64 / 1e6)),
+        Ok(()) => {
+            println!("Đã gói {} ({:.0} MB)", ra.display(), fs::metadata(&ra).map_or(0.0, |m| m.len() as f64 / 1e6))
+        }
         Err(e) => dung(format!("Chưa gói được: {e}")),
     }
 }

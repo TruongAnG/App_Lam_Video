@@ -1,15 +1,18 @@
 //! Tổ AI: mỗi người một việc, người sau dùng kết quả của người trước.
 //! Tìm tư liệu → lên ý tưởng → viết → soát số liệu → chọn hình → vẽ hình riêng → đọc giọng → xem lại.
 use crate::{
-    ai::{hoi_json, Hoi, Huy, LoiAi},
+    ai::{hoi_hai, hoi_json, Hoi, Huy, LoiAi},
     du_lieu as dl,
     js::*,
     may::{May, The},
+    nhe,
 };
 use leptos::prelude::*;
 use loi::{
     canh::*,
-    kieu, loi_van, mem,
+    kieu,
+    loi_van::{self, hoa_dau},
+    mem,
     nguoi::{self, NhanVat},
 };
 use serde::{Deserialize, Serialize};
@@ -533,6 +536,10 @@ pub fn lam_sach(c: &mut Canh) {
         c.chu = c.chu.split_whitespace().take(8).collect::<Vec<_>>().join(" ");
     }
 }
+/// Ghi thêm AI nào vừa làm bước này; dùng Claude của trang thì không cần ghi
+fn ai_nao(viec: &str) -> String {
+    Some(crate::ai::vua_tra_loi()).filter(|t| !t.is_empty()).map(|t| format!(". {t} {viec}")).unwrap_or_default()
+}
 /// Danh sách mã tiếng động kèm tên, đọc từ mục lục
 pub async fn ds_tieng() -> String {
     let Ok(t) = tai_chu("tieng/muc_luc.json").await else { return String::new() };
@@ -671,8 +678,8 @@ impl May {
                 if d.y.trim().is_empty() && them.is_empty() {
                     self.buoc(TIM, Tt::Bo, format!("{da_doc}Dùng tư liệu của bạn"));
                 } else {
-                    let q = Hoi { moi: d.moi, ..Hoi::moi(p_tim(&d, &them)).tim(true).huy(h) };
-                    let (mut t, ng) = hoi_json::<TuLieu>(q, None).await?;
+                    let q = Hoi { moi: d.moi, ..Hoi::moi(p_tim(&d, &them)).nhe(nhe::tim(&d)).tim(true).huy(h) };
+                    let (mut t, ng) = hoi_hai::<TuLieu>(q, nhe::doc_tim, None).await?;
                     t.y.retain(|y| !y.noi.trim().is_empty());
                     let trang: std::collections::BTreeSet<&str> =
                         t.y.iter()
@@ -680,7 +687,12 @@ impl May {
                             .filter(|u| u.starts_with("http"))
                             .chain(ng.iter().map(|n| n.1.as_str()))
                             .collect();
-                    self.buoc(TIM, Tt::Xong, format!("{da_doc}Giữ {} ý từ {} trang", t.y.len(), trang.len()));
+                    if t.y.is_empty() {
+                        let ghi = "Không tìm được trang nào hợp, nên kịch bản chỉ nói điều chắc chắn";
+                        self.buoc(TIM, Tt::Bo, format!("{da_doc}{ghi}"));
+                    } else {
+                        self.buoc(TIM, Tt::Xong, format!("{da_doc}Giữ {} ý từ {} trang", t.y.len(), trang.len()));
+                    }
                     self.lam(|l| {
                         let y = t.y.iter().filter(|y| y.nguon.starts_with("http"));
                         let ten = |y: &Y| if y.ten_nguon.is_empty() { y.nguon.clone() } else { y.ten_nguon.clone() };
@@ -704,7 +716,8 @@ impl May {
                 self.buoc(Y_, Tt::Dang, "");
                 let gan = crate::du_an::gan_day(&de.chuyen_muc).await;
                 let t = self.s.lam.with_untracked(|l| l.as_ref().map(|l| l.tu_lieu.clone()).unwrap_or_default());
-                let (mut y, _) = hoi_json::<YTuong>(Hoi::moi(p_y(&de, &ngu, &t, &gan)).kho().huy(h), None).await?;
+                let q = Hoi::moi(p_y(&de, &ngu, &t, &gan)).kho().nhe(nhe::y(&de, &ngu)).huy(h);
+                let (mut y, _) = hoi_hai::<YTuong>(q, |s, _| nhe::doc_y(s, &de), None).await?;
                 // người dùng đã chọn định dạng thì giữ đúng định dạng đó
                 y.dinh_dang = match dl::dinh_dang(&de.dinh_dang) {
                     Some(d) => d.ma.into(),
@@ -724,11 +737,8 @@ impl May {
                 if y.huong.get(y.chon).is_none_or(|h| h.diem < cao) {
                     y.chon = y.huong.iter().position(|h| h.diem == cao).unwrap_or(0);
                 }
-                self.buoc(
-                    Y_,
-                    Tt::Xong,
-                    format!("Định dạng {}. {}", dl::dinh_dang(&y.dinh_dang).map_or("tự do", |d| d.ten), y.vi_sao),
-                );
+                let ten = dl::dinh_dang(&y.dinh_dang).map_or("tự do", |d| d.ten);
+                self.buoc(Y_, Tt::Xong, format!("Định dạng {ten}. {}", y.vi_sao).trim_end());
                 self.lam(|l| l.y = y);
             }
         }
@@ -750,16 +760,25 @@ impl May {
                 self.lam(|l| l.kb = KichBan { ten, cau });
             } else {
                 self.buoc(VIET, Tt::Dang, "");
-                let (mut kb, _) =
-                    hoi_json::<KichBan>(Hoi::moi(p_viet(&de, &ngu, &tl, &y)).kho().huy(h), Some(xem("Đang viết")))
-                        .await?;
+                let (n, dv) = so_tieng(&ngu, de.dai);
+                let q = Hoi::moi(p_viet(&de, &ngu, &tl, &y)).kho().nhe(nhe::viet(&de, &ngu, &tl, &y, n, dv)).huy(h);
+                let nguon =
+                    tl.y.iter()
+                        .map(|y| y.noi.as_str())
+                        .chain([de.y.as_str(), de.tu_lieu.as_str()])
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                let doc = |s: &str, _: &[(String, String)]| {
+                    Some(nhe::gon(nhe::doc_viet(s)?, n as usize, |c| dem_tieng(&ngu, c), &nguon))
+                };
+                let (mut kb, _) = hoi_hai::<KichBan>(q, doc, Some(xem("Đang viết"))).await?;
                 kb.cau.retain(|c| !c.trim().is_empty());
                 bo_so_thu_tu(&mut kb.cau);
                 if kb.cau.is_empty() {
                     return Err(LoiAi::moi("rong", "Kịch bản trống, bấm làm lại"));
                 }
                 let n: usize = kb.cau.iter().map(|c| dem_tieng(&ngu, c)).sum();
-                self.buoc(VIET, Tt::Xong, format!("«{}», {} câu, {n} {}", kb.ten, kb.cau.len(), so_tieng(&ngu, 1).1));
+                self.buoc(VIET, Tt::Xong, format!("«{}», {} câu, {n} {dv}{}", kb.ten, kb.cau.len(), ai_nao("viết")));
                 self.lam(|l| l.kb = kb);
             }
         }
@@ -771,10 +790,15 @@ impl May {
                 self.buoc(SOAT, Tt::Dang, "");
                 let mut kb = self.s.lam.with_untracked(|l| l.as_ref().map(|l| l.kb.clone()).unwrap_or_default());
                 let q = Hoi { soat: true, ..Hoi::moi(p_soat(&kb, &de, &ngu, &tl)).tim(de.tim && !co_tl).huy(h) };
-                let (r, _) = hoi_json::<Soat>(q, None).await?;
+                let r = match hoi_json::<Soat>(q, None).await {
+                    Ok((r, _)) => Some(r),
+                    Err(e) if e.chi_may() => None,
+                    Err(e) => return Err(e),
+                };
+                let Soat { sua } = r.clone().unwrap_or_default();
                 let (mut n, mut ly_do) = (0, vec![]);
                 let mut moi = kb.cau.clone();
-                for s in &r.sua {
+                for s in &sua {
                     if let (Some(c), Some(l)) = (moi.get_mut(s.cau.wrapping_sub(1)), &s.loi) {
                         if c != l.trim() {
                             *c = l.trim().to_string();
@@ -792,45 +816,21 @@ impl May {
                 }
                 ly_do.retain(|s| !s.is_empty());
                 ly_do.truncate(2);
-                self.buoc(
-                    SOAT,
-                    Tt::Xong,
-                    if n == 0 {
-                        "Không phải sửa câu nào".to_string()
-                    } else {
-                        format!("Sửa {n} câu. {}", ly_do.join("; ")).trim_end().to_string()
-                    },
-                );
+                match r {
+                    None => self.buoc(SOAT, Tt::Bo, "Bước này cần AI trên mạng. Bạn đọc lại tên và con số giúp mình"),
+                    Some(_) if n == 0 => self.buoc(SOAT, Tt::Xong, format!("Không phải sửa câu nào{}", ai_nao("soát"))),
+                    Some(_) => {
+                        let ghi = format!("Sửa {n} câu{}. {}", ai_nao("soát"), hoa_dau(&ly_do.join("; ")));
+                        self.buoc(SOAT, Tt::Xong, ghi.trim_end());
+                    }
+                }
                 self.lam(|l| l.kb = kb);
             }
         }
         let kb = self.s.lam.with_untracked(|l| l.as_ref().map(|l| l.kb.clone()).unwrap_or_default());
         // có lời rồi: dựng bản nháp ngay cho người dùng xem, vừa đọc giọng vừa chọn hình
         if tu <= HINH {
-            let tra = loi_van::Tra::moi();
-            let mut canh: Vec<Canh> =
-                kb.cau.iter().flat_map(|c| loi_van::dung_san(c, &tra).into_iter().next()).collect();
-            let n = canh.len();
-            for (i, c) in canh.iter_mut().enumerate() {
-                c.loi = kb.cau[i].clone();
-                c.bo_cuc = if i == 0 {
-                    "mo_man".into()
-                } else if i + 1 == n {
-                    "ket".into()
-                } else if c.hinh.is_empty() {
-                    "nhan_vat".into()
-                } else {
-                    ["nhieu_hinh", "vat_the", "nhan_vat"][i % 3].into()
-                };
-                if matches!(c.bo_cuc.as_str(), "nhan_vat" | "ket" | "mo_man") && c.nguoi.is_empty() {
-                    c.nguoi.push(NguoiDat {
-                        dang: "dung".into(),
-                        mat: "vui".into(),
-                        noi: "1".into(),
-                        ..Default::default()
-                    });
-                }
-            }
+            let canh = loi_van::dung_cau(&kb.cau, &loi_van::Tra::moi());
             let mut d = crate::du_an::moi_tu(&goc, &de, tu == 0);
             d.ten = kb.ten.clone();
             d.canh = canh;
@@ -905,6 +905,9 @@ impl May {
                 self.buoc(DUYET, Tt::Xong, if n == 0 { d.nhan_xet } else { format!("Sửa {n} cảnh. {}", d.nhan_xet) });
             }
             Err(e) if e.huy() => return Ok(()),
+            Err(e) if e.chi_may() => {
+                self.buoc(DUYET, Tt::Bo, "Bước này cần AI trên mạng. Bạn xem lướt từng cảnh giúp mình");
+            }
             Err(e) => self.buoc(DUYET, Tt::Hong, format!("{}. Video vẫn dùng được", e.chu)),
         }
         Ok(())
@@ -914,7 +917,8 @@ impl May {
         let s = self.s;
         let mut cu = 0;
         Box::new(move |t| {
-            let n = t.matches("\",").count();
+            // AI trong máy viết mỗi câu một dòng, dòng đầu là tên video; AI trên mạng viết JSON
+            let n = if t.contains('{') { t.matches("\",").count() } else { t.trim().lines().count().saturating_sub(1) };
             if n != cu {
                 cu = n;
                 s.lam.update(|l| {
@@ -952,8 +956,13 @@ impl May {
                 lo.push((tu, den));
                 tu = den;
             }
-            let kq = futures_util::future::join_all(lo.iter().map(|(a, b)| {
-                hoi_json::<KeHinh>(Hoi::moi(p_hinh(&da, kb, *a, *b, y, &tieng, &anh, &nv_co)).huy(h), None)
+            let kq = futures_util::future::join_all(lo.iter().map(|&(a, b)| {
+                let q = Hoi::moi(p_hinh(&da, kb, a, b, y, &tieng, &anh, &nv_co));
+                // AI trong máy chỉ gợi ý hình và chữ, còn cách bày thì giữ theo bản nháp app tự dựng
+                let nhap = &da.canh[a..b];
+                let doc =
+                    |s: &str, _: &[(String, String)]| Some(KeHinh { canh: nhe::bay(nhap, s), ..Default::default() });
+                hoi_hai::<KeHinh>(q.nhe(nhe::hinh(&kb.ten, &kb.cau[a..b], &da.ngu)).huy(h), doc, None)
             }))
             .await;
             for ((a, b), r) in lo.iter().zip(kq) {
@@ -1071,7 +1080,11 @@ impl May {
                 thay_hinh_la(c, &rieng);
             }
         });
-        self.buoc(VE, Tt::Xong, format!("Xong {n} hình"));
+        if n == 0 {
+            self.buoc(VE, Tt::Bo, "Chưa vẽ được hình riêng, dùng hình gần nghĩa nhất trong kho");
+        } else {
+            self.buoc(VE, Tt::Xong, format!("Xong {n} hình"));
+        }
         Ok(())
     }
     /// Ghép ảnh các cảnh thành một tấm để AI nhìn được bản dựng

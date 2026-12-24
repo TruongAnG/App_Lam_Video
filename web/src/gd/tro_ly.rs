@@ -60,7 +60,7 @@ pub fn TroLy() -> impl IntoView {
     view! {
         {move || so.with(|v| v.is_empty()).then(|| view! {
             <div class="chao"><p>"Hỏi gì cũng được, hoặc nhờ làm việc trong app: sửa cảnh, đổi giọng, vẽ hình, làm ảnh bìa, tạo nhân vật."</p>
-                <div class="chon_nho">{GOI_Y.iter().map(|g| view! { <button type="button" on:click=move |_| gui(g.to_string())>{*g}</button> }).collect_view()}</div>
+                <div class="chon_nho">{crate::ai::ban_tai_ve().then_some(&"Tìm AI mạnh mà miễn phí").into_iter().chain(GOI_Y).map(|g| view! { <button type="button" on:click=move |_| gui(g.to_string())>{*g}</button> }).collect_view()}</div>
             </div>
         })}
         <div class="tin_nhan">

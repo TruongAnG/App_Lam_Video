@@ -36,7 +36,7 @@ jobs:
         run: cargo xay
       - name: Chạy các bài kiểm
         run: cargo test --release
-      - name: Hỏi thử Wikipedia và kho tin thật
+      - name: Hỏi thử Wikipedia, kho tin, các AI miễn phí và AI trong máy thật
         continue-on-error: true
         run: cargo test --release -p ung_dung -- --ignored --nocapture
       - name: Dựng tệp chạy và gói lại

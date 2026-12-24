@@ -46,12 +46,19 @@ struct Trang {
 impl Trang {
     fn noi(cong: u16) -> Result<Trang, String> {
         let c = |e: String| format!("không nối được vào trình duyệt: {e}");
-        let hoi = ureq::Agent::config_builder().proxy(None).build().new_agent().get(format!("http://127.0.0.1:{cong}/json/list")).call();
+        let hoi = ureq::Agent::config_builder()
+            .proxy(None)
+            .build()
+            .new_agent()
+            .get(format!("http://127.0.0.1:{cong}/json/list"))
+            .call();
         let t = hoi.and_then(|mut r| r.body_mut().read_to_string()).map_err(|e| c(e.to_string()))?;
         let ds: Value = serde_json::from_str(&t).map_err(|e| c(e.to_string()))?;
         let link = ds
             .as_array()
-            .and_then(|a| a.iter().find(|x| x["type"] == "page" && x["url"].as_str().unwrap_or("").contains("127.0.0.1")))
+            .and_then(|a| {
+                a.iter().find(|x| x["type"] == "page" && x["url"].as_str().unwrap_or("").contains("127.0.0.1"))
+            })
             .and_then(|x| x["webSocketDebuggerUrl"].as_str())
             .ok_or_else(|| c(format!("chưa thấy cửa sổ app trong {ds}")))?;
         let s = TcpStream::connect(("127.0.0.1", cong)).map_err(|e| c(e.to_string()))?;
@@ -62,7 +69,9 @@ impl Trang {
     fn goi(&mut self, viec: &str, ts: Value) -> Result<Value, String> {
         self.so += 1;
         let so = self.so;
-        self.ws.send(Message::text(json!({ "id": so, "method": viec, "params": ts }).to_string())).map_err(|e| e.to_string())?;
+        self.ws
+            .send(Message::text(json!({ "id": so, "method": viec, "params": ts }).to_string()))
+            .map_err(|e| e.to_string())?;
         loop {
             let m = self.ws.read().map_err(|e| format!("{viec}: {e}"))?;
             let Ok(v) = serde_json::from_str::<Value>(m.to_text().unwrap_or("")) else { continue };
@@ -80,9 +89,18 @@ impl Trang {
     }
     fn js(&mut self, ma: &str) -> Result<String, String> {
         let ma = format!("(async () => {{ {JS} {ma} }})()");
-        let r = self.goi("Runtime.evaluate", json!({ "expression": ma, "awaitPromise": true, "returnByValue": true, "userGesture": true }))?;
+        let r = self.goi(
+            "Runtime.evaluate",
+            json!({ "expression": ma, "awaitPromise": true, "returnByValue": true, "userGesture": true }),
+        )?;
         match r.get("exceptionDetails") {
-            Some(e) => Err(e["exception"]["description"].as_str().unwrap_or(&e.to_string()).lines().next().unwrap_or("").into()),
+            Some(e) => Err(e["exception"]["description"]
+                .as_str()
+                .unwrap_or(&e.to_string())
+                .lines()
+                .next()
+                .unwrap_or("")
+                .into()),
             None => Ok(r["result"]["value"].as_str().unwrap_or("").replace('\n', " | ")),
         }
     }
@@ -100,7 +118,9 @@ fn cho<T>(viec: &str, giay: u64, mut f: impl FnMut() -> Result<T, String>) -> Re
     loop {
         match f() {
             Ok(v) => return Ok(v),
-            Err(e) if t.elapsed() > Duration::from_secs(giay) => return Err(format!("{viec}: chờ quá {giay} giây ({e})")),
+            Err(e) if t.elapsed() > Duration::from_secs(giay) => {
+                return Err(format!("{viec}: chờ quá {giay} giây ({e})"))
+            }
             Err(_) => sleep(Duration::from_millis(200)),
         }
     }
@@ -120,8 +140,11 @@ const VIEC: [(&str, &str); 5] = [
     ),
     (
         "noi_ai",
-        "await bam('Nối AI'); go(await cho(() => $('#khoa_gemini'), 10), 'khoa-thu'); await bam('Nối');
-         const b = await cho(() => $('dialog .chu_loi'), 60); return b.innerText;",
+        "$('.nut_ai').click(); await cho(() => $('dialog[open] summary'), 10); await cho(() => !$('dialog .dang_tim'), 120);
+         const ds = [...document.querySelectorAll('.ds_ai li')].map((l) => l.innerText.replace(/\\n+/g, ' ')).join(', ');
+         if (!$('#khoa_gemini')?.offsetParent) $('dialog summary').click();
+         const o = await cho(() => $('#khoa_gemini'), 10); go(o, 'khoa-thu'); o.closest('.o_khoa').querySelector('.chinh').click();
+         const b = await cho(() => $('dialog .chu_loi'), 60); return 'AI tìm được: ' + (ds || 'chưa có con nào') + '. Khoá sai: ' + b.innerText;",
     ),
     (
         "xuat",
@@ -133,7 +156,9 @@ const VIEC: [(&str, &str); 5] = [
 
 fn lam(exe: &Path, du_lieu: &Path, ra: &Path, app: &mut Option<Child>) -> Result<(), String> {
     let t0 = Instant::now();
-    let ghi = |ten: &str, chu: &str| println!("{:6.1}s  {ten}: {}", t0.elapsed().as_secs_f32(), chu.chars().take(400).collect::<String>());
+    let ghi = |ten: &str, chu: &str| {
+        println!("{:6.1}s  {ten}: {}", t0.elapsed().as_secs_f32(), chu.chars().take(400).collect::<String>())
+    };
     let minh = std::env::current_exe().map_err(|e| e.to_string())?;
     let c = Command::new(exe).env("XUONG_VIDEO_DU_LIEU", du_lieu).env("XUONG_VIDEO_TRINH_DUYET", minh).spawn();
     *app = Some(c.map_err(|e| format!("không chạy được {}: {e}", exe.display()))?);
@@ -174,7 +199,8 @@ fn lam(exe: &Path, du_lieu: &Path, ra: &Path, app: &mut Option<Child>) -> Result
     }
     let _ = t.goi("Browser.close", json!({}));
     let c = app.as_mut().expect("app đang chạy");
-    let ma = cho("app tự tắt sau khi đóng cửa sổ", 40, || c.try_wait().ok().flatten().ok_or("còn chạy".into()))?;
+    let ma =
+        cho("app tự tắt sau khi đóng cửa sổ", 40, || c.try_wait().ok().flatten().ok_or("còn chạy".into()))?;
     *app = None;
     ghi("đóng cửa sổ", &format!("app tự tắt, {ma}"));
     Ok(())

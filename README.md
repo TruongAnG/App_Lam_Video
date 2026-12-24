@@ -17,7 +17,7 @@ Vài video mẫu làm bằng app:
 2. Bấm chuột phải vào tệp vừa tải, chọn **Giải nén tất cả** (Extract All).
 3. Mở thư mục vừa giải nén, bấm đúp `Xuong-video.exe`.
    Nếu Windows hiện khung xanh "Windows protected your PC", bấm **More info** rồi **Run anyway**. Khung này hiện vì app chưa mua chữ ký số.
-4. Bấm **Nối AI** ở góc trên, làm theo ba bước để lấy khoá miễn phí của Google. Chỉ làm một lần.
+4. Đợi vài giây cho app tự tìm AI miễn phí, tên con AI đang dùng hiện ở góc trên. Gõ đề tài rồi bấm **Làm video**.
 
 App không cài gì vào Windows, đóng cửa sổ là tắt hẳn. Muốn gỡ thì xoá thư mục đã giải nén và thư mục `%LOCALAPPDATA%\XuongVideo`.
 
@@ -37,14 +37,37 @@ App không cài gì vào Windows, đóng cửa sổ là tắt hẳn. Muốn gỡ
 
 | | Bản tải về | Đặt thành trang riêng trong claude.ai |
 |---|---|---|
-| Viết, soát, vẽ, trả lời | Gemini của Google, thêm Groq nếu muốn, bằng khoá miễn phí của bạn | Claude của tài khoản đang mở trang |
+| Viết, soát, vẽ, trả lời | AI miễn phí trên mạng do app tự tìm, hết lượt thì AI chạy ngay trong máy | Claude của tài khoản đang mở trang |
 | Tìm tư liệu | Google nếu khoá cho phép, không thì Wikipedia và tin báo của GDELT; đọc được link bạn dán | Tìm trên mạng của Claude |
 | Lưu video đang làm | Trên máy | Theo tài khoản, mở máy nào cũng thấy |
 
-Khoá nằm trong tệp `%LOCALAPPDATA%\XuongVideo\ai_config.json` trên máy bạn và chỉ gửi tới đúng hãng cấp khoá. Với gói miễn phí, Google có thể dùng
-nội dung bạn gửi để cải thiện sản phẩm của họ, nên đừng đưa chuyện riêng tư vào.
+### AI miễn phí app tự tìm
 
-Chưa nối AI thì vẫn xem và sửa 59 mẫu, dựng video từ lời bạn gõ, đọc giọng, thêm nhạc và xuất MP4 được. Các phần này chạy ngay trên máy, không cần mạng.
+Lúc mở lên (mỗi ngày một lần, hoặc khi bạn bấm tìm lại), app hỏi thử các AI mạnh đang được chính hãng cho dùng miễn phí mà không cần khoá: ở
+OVHcloud AI Endpoints và Kilo Gateway. Con nào viết được tiếng Việt thì vào danh sách, con mạnh nhất dùng trước, hết lượt thì app tự đổi sang con kế.
+Muốn thêm lượt thì dán khoá miễn phí của Gemini, OpenRouter hoặc Groq vào nút AI ở góc trên.
+
+App chỉ dùng cửa miễn phí mà hãng công bố, không lách giới hạn. Hãng có thể đổi luật bất cứ lúc nào, nên danh sách mỗi ngày mỗi khác.
+Có nơi lưu lại nội dung bạn gửi để cải thiện sản phẩm của họ, nên đừng đưa chuyện riêng tư vào.
+Khoá nằm trong tệp `%LOCALAPPDATA%\XuongVideo\ai_config.json` trên máy bạn và chỉ gửi tới đúng hãng cấp khoá.
+
+### AI chạy trong máy
+
+Không cần khoá, không cần mạng, hỏi bao nhiêu cũng được, và không gửi gì ra ngoài. Bấm nút AI ở góc trên rồi bấm **Tải về máy** (2,6 GB, một lần).
+Đây là Gemma 4 E2B của Google, chạy bằng bộ tính riêng viết bằng Rust trong thư mục `nao/`.
+
+| Cần gì | Mức |
+|---|---|
+| RAM | Máy 8 GB là đủ. AI lấy khoảng 1,4 GB lúc đang viết, rảnh 3 phút thì tự trả lại |
+| Bộ xử lý | Đời có AVX2: Intel từ khoảng 2013, AMD từ khoảng 2015. Càng nhiều nhân càng nhanh |
+| Card đồ hoạ | Không cần |
+| Ổ đĩa | Khoảng 3 GB |
+
+Đo trên máy 4 nhân 2,1 GHz: kịch bản một phút viết xong trong khoảng 20 giây, cả video một phút kể cả đọc giọng mất hơn 2 phút. Lúc AI viết, bộ xử lý chạy hết sức.
+Nó viết đơn giản hơn AI trên mạng, không tự vẽ được hình mới và không soát lại được số liệu, nên bạn đọc lại kịch bản trước khi đăng.
+Cần kín thì bật **Chỉ dùng AI trong máy**.
+
+Không có AI nào thì vẫn xem và sửa 59 mẫu, dựng video từ lời bạn gõ, đọc giọng, thêm nhạc và xuất MP4 được. Các phần này chạy ngay trên máy, không cần mạng.
 
 ## Tự dựng từ mã nguồn
 
@@ -85,7 +108,8 @@ Muốn đặt thành trang riêng (artifact) trong claude.ai thì đưa cả th�
 | `giong/` | Giọng đọc: chạy hai mô hình Supertonic 3 và Kokoro bằng Rust |
 | `tieng/` | Âm thanh: giải mã, trộn giọng với nhạc, chỉnh độ to, nén AAC, đóng gói MP4 |
 | `web/` | Giao diện (Leptos) và các luồng nền chạy trong trình duyệt |
-| `ung_dung/` | Tệp chạy của bản tải về: mở cửa sổ app, giữ khoá, hỏi Gemini và Groq, tìm tư liệu |
+| `ung_dung/` | Tệp chạy của bản tải về: mở cửa sổ app, tự tìm AI miễn phí, giữ khoá, tải và gọi AI trong máy, tìm tư liệu |
+| `nao/` | Bộ tính cho AI chạy trong máy: đọc tệp mô hình GGUF, nhân ma trận bằng AVX2, viết từng mẩu chữ |
 | `cong_cu/` | Các lệnh `cargo xay`, `cargo giong`, `cargo mo`, `cargo dong_goi`, bài thử trọn đường và phần làm lại video mẫu |
 | `app/` | Hình, phông chữ, tiếng động, nhạc, video mẫu |
 | `kich_ban_mau/` | Kịch bản chữ của 59 video mẫu, mỗi mẫu ba thứ tiếng |

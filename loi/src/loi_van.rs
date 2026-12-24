@@ -476,7 +476,7 @@ pub fn tach_cau(s: &str) -> Vec<String> {
     }
     o
 }
-pub use crate::dung_san::{dung_san, ten_video, Tra};
+pub use crate::dung_san::{dung_cau, dung_san, hoa_dau, ten_video, Tra};
 #[cfg(test)]
 mod thu {
     use super::*;

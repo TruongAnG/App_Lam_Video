@@ -49,9 +49,8 @@ struct Xoay {
 }
 impl Xoay {
     fn moi(goc: f64, d: usize, chia: Option<&[f32]>) -> Xoay {
-        let mut tan: Vec<f64> = (0..d / 2)
-            .map(|i| goc.powf(-2.0 * i as f64 / d as f64) / chia.map_or(1.0, |c| c[i] as f64))
-            .collect();
+        let mut tan: Vec<f64> =
+            (0..d / 2).map(|i| goc.powf(-2.0 * i as f64 / d as f64) / chia.map_or(1.0, |c| c[i] as f64)).collect();
         // các cặp không xoay nằm hết ở cuối
         while tan.last().is_some_and(|t| *t < 1e-20) {
             tan.pop();
@@ -142,7 +141,13 @@ impl MoHinh {
         let ffn = g.ds_so("gemma4.feed_forward_length")?;
         let kieu = g.ds_so("gemma4.attention.sliding_window_pattern")?;
         let tu = so_tang.saturating_sub(chung);
-        if dau_kv != 1 || tu < 2 || ffn.len() != so_tang || kieu.len() != so_tang || kieu[tu - 1] != 0.0 || kieu[tu - 2] == 0.0 {
+        if dau_kv != 1
+            || tu < 2
+            || ffn.len() != so_tang
+            || kieu.len() != so_tang
+            || kieu[tu - 1] != 0.0
+            || kieu[tu - 2] == 0.0
+        {
             return Err(hong("cỡ mô hình này chưa dùng được"));
         }
         let eps = g.so("gemma4.attention.layer_norm_rms_epsilon")? as f32;

@@ -152,7 +152,12 @@ impl Tach {
             if x.id != KHONG {
                 ra.push(x.id);
             } else {
-                ra.extend(s.as_bytes()[x.a as usize..x.b as usize].iter().map(|b| self.byte[*b as usize]).filter(|b| *b != KHONG));
+                ra.extend(
+                    s.as_bytes()[x.a as usize..x.b as usize]
+                        .iter()
+                        .map(|b| self.byte[*b as usize])
+                        .filter(|b| *b != KHONG),
+                );
             }
             i = x.sau;
         }

@@ -34,7 +34,11 @@ fn cong_khai(ip: IpAddr) -> bool {
             Some(b) => cong_khai(b.into()),
             None => {
                 let d = a.segments()[0];
-                !(a.is_loopback() || a.is_unspecified() || a.is_multicast() || d & 0xfe00 == 0xfc00 || d & 0xffc0 == 0xfe80)
+                !(a.is_loopback()
+                    || a.is_unspecified()
+                    || a.is_multicast()
+                    || d & 0xfe00 == 0xfc00
+                    || d & 0xffc0 == 0xfe80)
             }
         },
     }
@@ -103,7 +107,8 @@ pub fn doc_trang(may: &Agent, link: &str) -> Result<Trang, String> {
             .read_to_vec()
             .map_err(|_| "Trang này nặng quá, không đọc hết được".to_string())?;
         let s = String::from_utf8_lossy(&b);
-        let (ten, chu) = if loai.starts_with("text/plain") { (String::new(), s.trim().to_string()) } else { boc_chu(&s) };
+        let (ten, chu) =
+            if loai.starts_with("text/plain") { (String::new(), s.trim().to_string()) } else { boc_chu(&s) };
         if chu.chars().count() < 80 {
             return Err("Trang này không có chữ để đọc, có thể nó cần đăng nhập".into());
         }
@@ -177,10 +182,18 @@ pub fn tin_moi(may: &Agent, goc: &str, ds: &[(String, String)]) -> Vec<Trang> {
         let q = format!("{tu} (sourcelang:vietnamese OR sourcelang:english)");
         let r = may
             .get(goc)
-            .query_pairs([("query", q.as_str()), ("mode", "artlist"), ("format", "json"), ("timespan", "30d"), ("maxrecords", "15"), ("sort", "hybridrel")])
+            .query_pairs([
+                ("query", q.as_str()),
+                ("mode", "artlist"),
+                ("format", "json"),
+                ("timespan", "30d"),
+                ("maxrecords", "15"),
+                ("sort", "hybridrel"),
+            ])
             .call();
         let Ok(r) = r else { continue };
-        let v: Value = serde_json::from_reader(r.into_body().into_with_config().limit(4_000_000).reader()).unwrap_or_default();
+        let v: Value =
+            serde_json::from_reader(r.into_body().into_with_config().limit(4_000_000).reader()).unwrap_or_default();
         for a in v["articles"].as_array().into_iter().flatten() {
             let l = |k: &str| a[k].as_str().unwrap_or("").trim().to_string();
             let (link, ten, ngay) = (l("url"), l("title"), l("seendate"));
@@ -249,10 +262,35 @@ pub fn boc_chu(html: &str) -> (String, String) {
 }
 /// `t` là bản chữ thường của `s`, dài bằng nhau từng byte
 fn boc(s: &str, t: &str) -> String {
-    const BO: &[&str] = &["script", "style", "noscript", "svg", "template", "nav", "footer", "aside", "form", "iframe", "button", "select"];
+    const BO: &[&str] = &[
+        "script", "style", "noscript", "svg", "template", "nav", "footer", "aside", "form", "iframe", "button",
+        "select",
+    ];
     const KHOI: &[&str] = &[
-        "p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "table", "section", "article", "header",
-        "blockquote", "figcaption", "figure", "dt", "dd", "pre", "hr",
+        "p",
+        "div",
+        "br",
+        "li",
+        "ul",
+        "ol",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "tr",
+        "table",
+        "section",
+        "article",
+        "header",
+        "blockquote",
+        "figcaption",
+        "figure",
+        "dt",
+        "dd",
+        "pre",
+        "hr",
     ];
     let mut ra = String::new();
     let mut i = 0;
@@ -301,14 +339,60 @@ fn gon(s: &str) -> String {
 /// Đổi các mã như &amp; &agrave; &#7841; thành chữ
 fn chu_thuong(s: &str) -> String {
     const TEN: &[(&str, &str)] = &[
-        ("amp", "&"), ("lt", "<"), ("gt", ">"), ("quot", "\""), ("apos", "'"), ("nbsp", " "), ("ndash", "-"), ("mdash", "-"),
-        ("hellip", "…"), ("ldquo", "“"), ("rdquo", "”"), ("lsquo", "‘"), ("rsquo", "’"), ("laquo", "«"), ("raquo", "»"),
-        ("bull", "•"), ("middot", "·"), ("deg", "°"), ("times", "×"), ("copy", "©"), ("reg", "®"), ("trade", "™"),
-        ("agrave", "à"), ("aacute", "á"), ("acirc", "â"), ("atilde", "ã"), ("egrave", "è"), ("eacute", "é"), ("ecirc", "ê"),
-        ("igrave", "ì"), ("iacute", "í"), ("ograve", "ò"), ("oacute", "ó"), ("ocirc", "ô"), ("otilde", "õ"), ("ugrave", "ù"),
-        ("uacute", "ú"), ("yacute", "ý"), ("Agrave", "À"), ("Aacute", "Á"), ("Acirc", "Â"), ("Atilde", "Ã"), ("Egrave", "È"),
-        ("Eacute", "É"), ("Ecirc", "Ê"), ("Igrave", "Ì"), ("Iacute", "Í"), ("Ograve", "Ò"), ("Oacute", "Ó"), ("Ocirc", "Ô"),
-        ("Otilde", "Õ"), ("Ugrave", "Ù"), ("Uacute", "Ú"), ("Yacute", "Ý"),
+        ("amp", "&"),
+        ("lt", "<"),
+        ("gt", ">"),
+        ("quot", "\""),
+        ("apos", "'"),
+        ("nbsp", " "),
+        ("ndash", "-"),
+        ("mdash", "-"),
+        ("hellip", "…"),
+        ("ldquo", "“"),
+        ("rdquo", "”"),
+        ("lsquo", "‘"),
+        ("rsquo", "’"),
+        ("laquo", "«"),
+        ("raquo", "»"),
+        ("bull", "•"),
+        ("middot", "·"),
+        ("deg", "°"),
+        ("times", "×"),
+        ("copy", "©"),
+        ("reg", "®"),
+        ("trade", "™"),
+        ("agrave", "à"),
+        ("aacute", "á"),
+        ("acirc", "â"),
+        ("atilde", "ã"),
+        ("egrave", "è"),
+        ("eacute", "é"),
+        ("ecirc", "ê"),
+        ("igrave", "ì"),
+        ("iacute", "í"),
+        ("ograve", "ò"),
+        ("oacute", "ó"),
+        ("ocirc", "ô"),
+        ("otilde", "õ"),
+        ("ugrave", "ù"),
+        ("uacute", "ú"),
+        ("yacute", "ý"),
+        ("Agrave", "À"),
+        ("Aacute", "Á"),
+        ("Acirc", "Â"),
+        ("Atilde", "Ã"),
+        ("Egrave", "È"),
+        ("Eacute", "É"),
+        ("Ecirc", "Ê"),
+        ("Igrave", "Ì"),
+        ("Iacute", "Í"),
+        ("Ograve", "Ò"),
+        ("Oacute", "Ó"),
+        ("Ocirc", "Ô"),
+        ("Otilde", "Õ"),
+        ("Ugrave", "Ù"),
+        ("Uacute", "Ú"),
+        ("Yacute", "Ý"),
     ];
     let mut ra = String::with_capacity(s.len());
     let mut con = s;
@@ -348,18 +432,38 @@ mod thu {
     #[ignore = "gọi Wikipedia và GDELT thật"]
     fn mang_that() {
         let (n, may) = (crate::ai::Noi::default(), crate::ai::may_goi(30));
-        let tu = |v: &[(&str, &str)]| -> Vec<(String, String)> { v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect() };
+        let tu = |v: &[(&str, &str)]| -> Vec<(String, String)> {
+            v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+        };
         let w = wikipedia(&may, &|t| n.wiki.replace("{}", t), &tu(&[("vi", "mèo nhà"), ("en", "cat behavior")]));
         let t = tin_moi(&may, &n.tin, &tu(&[("en", "electric cars"), ("en", "Vietnam tourism")]));
         for x in w.iter().chain(&t) {
-            println!("{} | {} | {} chữ | {}", x.ten, x.link, x.chu.chars().count(), x.chu.chars().take(120).collect::<String>().replace('\n', " "));
+            println!(
+                "{} | {} | {} chữ | {}",
+                x.ten,
+                x.link,
+                x.chu.chars().count(),
+                x.chu.chars().take(120).collect::<String>().replace('\n', " ")
+            );
         }
         assert!(w.len() == 2 && w.iter().all(|x| x.chu.len() > 500), "Wikipedia");
         assert!(!t.is_empty(), "GDELT");
     }
     #[test]
     fn mang_rieng() {
-        for a in ["127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.3.4", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fe80::1", "fd00::1", "::ffff:127.0.0.1"] {
+        for a in [
+            "127.0.0.1",
+            "10.0.0.5",
+            "192.168.1.1",
+            "172.16.3.4",
+            "169.254.169.254",
+            "100.64.0.1",
+            "0.0.0.0",
+            "::1",
+            "fe80::1",
+            "fd00::1",
+            "::ffff:127.0.0.1",
+        ] {
             assert!(!cong_khai(a.parse().unwrap()), "{a}");
         }
         for a in ["8.8.8.8", "113.161.1.1", "2606:4700::1111"] {
@@ -376,7 +480,8 @@ mod thu {
         assert_eq!(t, "Mèo & ly nước");
         assert_eq!(c, "Vì sao mèo gạt đồ\nMèo ngủ 12-16 tiếng.\nMột\nHai < ba");
         // thẻ hở, trang cụt: không được hoảng
-        for x in ["<p", "<", "a<b và c", "<script>dở", "<article>", "&#xZZ; &", "<title>", "Ünïcödé <P>İstanbul</P>"] {
+        for x in ["<p", "<", "a<b và c", "<script>dở", "<article>", "&#xZZ; &", "<title>", "Ünïcödé <P>İstanbul</P>"]
+        {
             boc_chu(x);
         }
         assert_eq!(boc_chu("3 < 5 và <b>7</b>").1, "3 < 5 và 7");

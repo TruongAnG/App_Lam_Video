@@ -313,7 +313,7 @@ fn chu_gon(s: &str, n: usize) -> String {
     let ten = |i: &usize| VI_NGU.contains(&w[*i].to_lowercase().as_str());
     (2..=n).rev().find(cat).or_else(|| (2..=n).find(ten)).map(|i| gon(&w[..i].join(" "))).unwrap_or_default()
 }
-fn hoa_dau(s: &str) -> String {
+pub fn hoa_dau(s: &str) -> String {
     let mut c = s.chars();
     c.next().map(|x| x.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
@@ -340,7 +340,10 @@ pub fn ten_video(bai: &str) -> String {
 
 /// Dựng cảnh cho cả bài
 pub fn dung_san(bai: &str, tra: &Tra) -> Vec<Canh> {
-    let cau = tach_cau(bai);
+    dung_cau(&tach_cau(bai), tra)
+}
+/// Dựng cảnh cho các câu đã tách sẵn, mỗi câu đúng một cảnh
+pub fn dung_cau(cau: &[String], tra: &Tra) -> Vec<Canh> {
     let n = cau.len();
     let mut noi = cau.iter().find_map(|c| tra.noi(c)).unwrap_or("troi");
     let mut truoc = "";

@@ -8,11 +8,11 @@
 //! Phần làm lại video mẫu (cần thêm ffmpeg): `cargo run --release -p cong_cu -- mau`
 //! Vẽ lại biểu tượng app: `cargo run --release -p cong_cu -- bieu_tuong`
 //! Thử bản tải về từ đầu tới cuối: `cargo run --release -p cong_cu -- thu <tệp chạy>`
+mod bieu_tuong;
+mod dong_goi;
 #[path = "../../web/src/du_lieu.rs"]
 #[allow(dead_code)]
 mod du_lieu;
-mod bieu_tuong;
-mod dong_goi;
 mod goi;
 mod mau;
 mod noi;

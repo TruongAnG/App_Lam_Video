@@ -1,6 +1,6 @@
 //! Nói chuyện với AI: hỏi, tìm trên mạng, nhìn ảnh, đọc kết quả JSON.
 //! Mở trong claude.ai thì dùng Claude của trang. Mở bằng bản tải về thì hỏi qua máy chủ nhỏ của app
-//! (thư mục `ung_dung`), nơi giữ khoá Gemini hoặc Groq của người dùng.
+//! (thư mục `ung_dung`), nơi chọn AI cho từng câu: khoá của người dùng, AI miễn phí tự tìm được, hoặc AI trong máy.
 use crate::js::*;
 use js_sys::Array;
 use leptos::prelude::*;
@@ -20,15 +20,56 @@ struct Quyen {
     tim: bool,
     anh: bool,
 }
-/// Bản tải về đã nối những hãng nào, đang dùng mô hình gì
+/// Một AI miễn phí app đã tìm và thử
+#[derive(Clone, Default, PartialEq, Debug, Deserialize)]
+#[serde(default)]
+pub struct ConAi {
+    pub ten: String,
+    pub noi: String,
+    pub giay: f64,
+    pub dat: bool,
+    pub nghi: bool,
+}
+/// Phần tự tìm AI miễn phí: các con tìm được, đang tìm tới đâu
+#[derive(Clone, Default, PartialEq, Debug, Deserialize)]
+#[serde(default)]
+pub struct MienPhi {
+    pub ds: Vec<ConAi>,
+    pub dang: bool,
+    pub da: u32,
+    pub tong: u32,
+}
+/// AI trong máy: `tt` là chua, tai, kiem, co hoặc loi
+#[derive(Clone, Default, PartialEq, Debug, Deserialize)]
+#[serde(default)]
+pub struct TrongMay {
+    pub tt: String,
+    pub da: f64,
+    pub tong: f64,
+    pub toc: f64,
+    pub loi: String,
+    pub ram: f64,
+    pub nhan: u32,
+    pub duoc: bool,
+}
+/// Bản tải về đang có những AI nào
 #[derive(Clone, Default, PartialEq, Debug, Deserialize)]
 #[serde(default)]
 pub struct Noi {
     app: String,
     pub gemini: bool,
     pub groq: bool,
+    pub openrouter: bool,
     pub mau_gemini: String,
     pub mau_groq: String,
+    /// hãng vừa báo khoá không dùng được nữa
+    pub khoa_hong: Option<String>,
+    /// AI sẽ trả lời câu tới; trống là chưa có AI nào
+    pub dang: String,
+    anh: bool,
+    pub mien_phi: MienPhi,
+    pub trong_may: TrongMay,
+    pub chi_may: bool,
 }
 /// Trạng thái phần AI: chưa biết, không có, có (tìm được trên mạng, xem được ảnh)
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -44,6 +85,13 @@ thread_local! {
     static BAN: RefCell<Option<RwSignal<u32>>> = const { RefCell::new(None) };
     /// số câu đang hỏi qua máy chủ của bản tải về
     static DANG: Cell<u32> = const { Cell::new(0) };
+    static THEO: Cell<bool> = const { Cell::new(false) };
+    /// AI vừa trả lời xong
+    static VUA: RefCell<String> = const { RefCell::new(String::new()) };
+}
+/// Tên AI vừa trả lời; rỗng khi dùng Claude của trang
+pub fn vua_tra_loi() -> String {
+    VUA.with(|v| v.borrow().clone())
 }
 pub fn dat_tin(t: RwSignal<CoAi>, n: RwSignal<Option<Noi>>) {
     TT.with(|x| *x.borrow_mut() = Some(t));
@@ -61,17 +109,17 @@ pub fn ban_tai_ve() -> bool {
     noi_im().is_some()
 }
 /// Tên AI đang dùng, để nói cho đúng trong lời báo
-pub fn ten() -> &'static str {
+pub fn ten() -> String {
     match noi_im() {
-        None => "Claude",
-        Some(n) if !n.gemini && n.groq => "Groq",
-        Some(_) => "Gemini",
+        None => "Claude".into(),
+        Some(n) if n.dang.is_empty() => "AI".into(),
+        Some(n) => n.dang,
     }
 }
 /// Muốn dùng phần AI thì phải làm gì
 pub fn can_gi() -> &'static str {
     if ban_tai_ve() {
-        "cần nối AI trước"
+        "cần có AI trước"
     } else {
         "cần mở app trong claude.ai"
     }
@@ -148,10 +196,42 @@ fn dat(q: Option<Quyen>) {
     }
 }
 fn dat_noi(n: Noi) {
-    dat((n.gemini || n.groq).then_some(Quyen { s: Duong::May, tim: true, anh: n.gemini }));
+    if noi_im().as_ref() == Some(&n) {
+        return;
+    }
+    dat((!n.dang.is_empty()).then_some(Quyen { s: Duong::May, tim: true, anh: n.anh }));
+    // lần đầu mở app, đang đi tìm AI thì chưa vội nói là không có
+    if let (true, true, Some(t)) = (n.dang.is_empty(), n.mien_phi.dang, TT.with(|t| *t.borrow())) {
+        t.set(CoAi::ChuaRo);
+    }
     if let Some(t) = NOI.with(|t| *t.borrow()) {
         t.set(Some(n))
     }
+    theo_doi();
+}
+async fn lam_moi() -> bool {
+    let n = tai_chu("may/tinh_trang").await.ok().and_then(|t| serde_json::from_str::<Noi>(&t).ok());
+    let co = n.is_some();
+    if let Some(n) = n {
+        dat_noi(n);
+    }
+    co
+}
+/// Đang tìm AI hoặc đang tải AI thì cứ một giây xem lại một lần
+fn theo_doi() {
+    let ban = || noi_im().is_some_and(|n| n.mien_phi.dang || matches!(n.trong_may.tt.as_str(), "tai" | "kiem"));
+    if !ban() || THEO.replace(true) {
+        return;
+    }
+    wasm_bindgen_futures::spawn_local(async move {
+        while ban() {
+            cho(1000).await;
+            if !lam_moi().await {
+                break;
+            }
+        }
+        THEO.set(false);
+    });
 }
 
 // ---------- máy chủ nhỏ của bản tải về ----------
@@ -184,9 +264,36 @@ async fn goi_may(viec: &str, than: &Value, huy: Option<&JsValue>) -> Result<Valu
 }
 /// Nối một hãng AI bằng khoá của người dùng; khoá rỗng là bỏ nối
 pub async fn noi_khoa(hang: &str, khoa: &str) -> Result<(), String> {
-    let v = goi_may("noi", &json!({ "hang": hang, "khoa": khoa }), None).await.map_err(|e| e.chu)?;
+    sai("noi", json!({ "hang": hang, "khoa": khoa })).await
+}
+/// Sai máy chủ làm một việc về AI rồi cập nhật lại tình trạng
+async fn sai(viec: &str, v: Value) -> Result<(), String> {
+    let v = goi_may(viec, &v, None).await.map_err(|e| e.chu)?;
     dat_noi(serde_json::from_value(v).map_err(|e| e.to_string())?);
     Ok(())
+}
+/// Đi tìm lại các AI miễn phí
+pub async fn tim_ai() -> Result<(), String> {
+    sai("tim_ai", json!({})).await
+}
+/// Tìm lại rồi chờ tới khi thử xong hết. `nghe` nhận số con đã thử và tổng số.
+pub async fn tim_ai_xong(nghe: impl Fn(u32, u32)) -> Result<MienPhi, String> {
+    tim_ai().await?;
+    loop {
+        let m = noi_im().map(|n| n.mien_phi).unwrap_or_default();
+        if !m.dang {
+            return Ok(m);
+        }
+        nghe(m.da, m.tong);
+        cho(500).await;
+    }
+}
+/// AI trong máy: `lam` là tai, dung hoặc xoa
+pub async fn ai_trong_may(lam: &str) -> Result<(), String> {
+    sai("ai_trong_may", json!({ "lam": lam })).await
+}
+pub async fn chi_may(co: bool) -> Result<(), String> {
+    sai("chi_may", json!({ "co": co })).await
 }
 /// Mở link bằng trình duyệt quen dùng, nơi người dùng đã đăng nhập sẵn
 pub async fn mo_link(link: &str) {
@@ -255,7 +362,7 @@ fn b64(b: &[u8]) -> String {
     }
     o
 }
-async fn hoi_may(h: &Hoi) -> Result<Dap, LoiAi> {
+async fn hoi_may(h: &Hoi, lan: u32, nghe: Option<&JsValue>) -> Result<Dap, LoiAi> {
     struct Bot;
     impl Drop for Bot {
         fn drop(&mut self) {
@@ -276,10 +383,35 @@ async fn hoi_may(h: &Hoi) -> Result<Dap, LoiAi> {
         let m = doi(a.array_buffer().into()).await.map_err(|e| LoiAi::moi("khac", &loi_js(e)))?;
         anh.push(json!([a.type_(), b64(&js_sys::Uint8Array::new(&m).to_vec())]));
     }
-    let v = json!({ "loi": h.loi, "anh": anh, "kho": h.kho, "tim": h.tim, "moi": h.moi, "soat": h.soat });
-    let v = goi_may("hoi", &v, h.huy.as_ref()).await?;
+    let so = (js_sys::Math::random() * 9e15) as u64;
+    let v = json!({ "loi": h.loi, "anh": anh, "kho": h.kho, "tim": h.tim, "moi": h.moi, "soat": h.soat, "nhe": h.nhe, "so": so, "lan": lan });
+    let goi_ = goi_may("hoi", &v, h.huy.as_ref());
+    // AI trong máy viết chậm hơn, nên vừa chờ vừa xem nó viết tới đâu
+    let theo = async {
+        let f = nghe.and_then(|n| n.dyn_ref::<js_sys::Function>()).filter(|_| !h.nhe.is_empty());
+        loop {
+            cho(800).await;
+            let Some(f) = f else { continue };
+            if let Ok(v) = goi_may("viet", &json!({ "so": so }), None).await {
+                if let Some(t) = v["chu"].as_str().filter(|t| !t.is_empty()) {
+                    let _ = f.call1(&JsValue::NULL, &vat(&[("text", t.into())]));
+                }
+            }
+        }
+    };
+    futures_util::pin_mut!(goi_, theo);
+    let v = match futures_util::future::select(goi_, theo).await {
+        futures_util::future::Either::Left((v, _)) => v,
+        futures_util::future::Either::Right((dung, _)) => dung,
+    };
+    // con nào vừa hết lượt thì nút AI ở góc trên phải đổi tên theo
+    wasm_bindgen_futures::spawn_local(async {
+        lam_moi().await;
+    });
+    let v = v?;
     let nguon: Vec<(String, String)> = serde_json::from_value(v["nguon"].clone()).unwrap_or_default();
-    Ok(Dap { chu: v["chu"].as_str().unwrap_or("").into(), nguon, cut: v["cut"] == true })
+    VUA.with(|x| *x.borrow_mut() = v["ai"].as_str().unwrap_or("").into());
+    Ok(Dap { chu: v["chu"].as_str().unwrap_or("").into(), nguon, cut: v["cut"] == true, may: v["may"] == true })
 }
 
 #[derive(Default)]
@@ -292,6 +424,8 @@ pub struct Hoi {
     /// soát lại việc của AI khác, nên hỏi một hãng khác nếu có
     pub soat: bool,
     pub anh: Vec<web_sys::Blob>,
+    /// bản ngắn cho AI trong máy: (dan, nguoi hoặc ai; lời). Trống là việc này nó làm không nổi
+    pub nhe: Vec<(&'static str, String)>,
     pub huy: Option<JsValue>,
 }
 impl Hoi {
@@ -301,6 +435,10 @@ impl Hoi {
     /// Việc cần suy nghĩ kỹ
     pub fn kho(mut self) -> Hoi {
         self.kho = true;
+        self
+    }
+    pub fn nhe(mut self, s: impl Into<String>) -> Hoi {
+        self.nhe = vec![("nguoi", s.into())];
         self
     }
     pub fn tim(mut self, t: bool) -> Hoi {
@@ -319,6 +457,8 @@ pub struct Dap {
     pub chu: String,
     pub nguon: Vec<(String, String)>,
     pub cut: bool,
+    /// AI trong máy trả lời, theo khuôn của bản ngắn
+    pub may: bool,
 }
 #[derive(Clone, Default, Debug)]
 pub struct LoiAi {
@@ -335,6 +475,10 @@ impl LoiAi {
     }
     pub fn huy(&self) -> bool {
         self.ma == "aborted"
+    }
+    /// Lúc này chỉ còn AI trong máy, mà việc này nó làm không nổi
+    pub fn chi_may(&self) -> bool {
+        self.ma == "chi_co_may"
     }
 }
 
@@ -369,7 +513,8 @@ fn loi_tu(ma: &str, het_luot: bool, cho: f64, goc: &str) -> LoiAi {
     let ten = ten();
     let chu = match ma {
         "not_granted" => "Bạn chưa cho phép app dùng Claude. Tải lại trang, bấm lại rồi chọn cho phép".into(),
-        "rate_limited" if het_luot && ban_tai_ve() => "Hôm nay khoá AI của bạn đã hết lượt miễn phí. Mai có lượt mới, hoặc bấm nút AI ở góc trên để nối thêm hãng thứ hai. Phần đã xong vẫn giữ nguyên".into(),
+        "rate_limited" if het_luot && ban_tai_ve() => "Các AI trên mạng đều đã hết lượt miễn phí. Đợi chừng một tiếng, hoặc bấm nút AI ở góc trên để tải AI về máy, dùng không giới hạn. Phần đã xong vẫn giữ nguyên".into(),
+        "rate_limited" if ban_tai_ve() => "Các AI miễn phí đang bận. Đợi một lát rồi bấm lại, phần đã xong vẫn giữ nguyên".into(),
         "rate_limited" if het_luot => format!("Bạn đã dùng hết lượt {ten} lúc này. Đợi có lượt mới rồi bấm lại, phần đã xong vẫn giữ nguyên"),
         "rate_limited" => format!("{ten} đang bận vì hỏi dồn dập. Đợi một lát rồi bấm lại, phần đã xong vẫn giữ nguyên"),
         "session_expired" => "Phiên đăng nhập claude.ai đã hết. Đăng nhập lại rồi bấm lại".into(),
@@ -379,7 +524,10 @@ fn loi_tu(ma: &str, het_luot: bool, cho: f64, goc: &str) -> LoiAi {
         "noi_ro" => goc.into(),
         "khoa_sai" => format!("Khoá {goc} này không dùng được. Lấy khoá khác, bấm nút AI ở góc trên rồi dán lại"),
         "khoa_chua_dung_duoc" => format!("Google chưa cho khoá này dùng ({})", goc.chars().take(140).collect::<String>()),
-        "chua_noi" => "Chưa nối AI. Bấm «Nối AI» ở góc trên".into(),
+        "chua_noi" if goc == "chi_may" => "Bạn đang chọn chỉ dùng AI trong máy, mà AI đó chưa tải về. Bấm nút AI ở góc trên để tải".into(),
+        "chua_noi" => "Chưa có AI nào dùng được. Bấm nút AI ở góc trên để tìm lại".into(),
+        "chi_co_may" if goc == "anh" => "Lúc này chỉ còn AI trong máy, mà nó không xem được ảnh. Đợi AI trên mạng có lượt rồi thử lại".into(),
+        "chi_co_may" => "Lúc này chỉ còn AI trong máy, mà việc này nó làm chưa nổi. Đợi AI trên mạng có lượt rồi thử lại".into(),
         "mat_mang" => "Không ra được mạng. Xem lại mạng rồi bấm lại, phần đã xong vẫn giữ nguyên".into(),
         "prompt_too_large" => "Tư liệu dài quá. Bớt chữ rồi bấm lại".into(),
         "image_rejected" if ban_tai_ve() => "Groq không xem được ảnh. Nối thêm Gemini để gửi ảnh".into(),
@@ -427,13 +575,11 @@ async fn hoi_claude(f: &js_sys::Function, q: &Quyen, h: &Hoi, nghe: Option<&JsVa
                 .collect()
         })
         .unwrap_or_default();
-    Ok(Dap { chu: chuoi(&r, "text"), nguon, cut: lay(&r, "truncated").is_truthy() })
+    Ok(Dap { chu: chuoi(&r, "text"), nguon, cut: lay(&r, "truncated").is_truthy(), may: false })
 }
 /// Hỏi một lần. `dan` nhận toàn bộ phần chữ đã có mỗi khi có thêm.
 pub async fn hoi(h: Hoi, dan: Option<Box<dyn FnMut(String)>>) -> Result<Dap, LoiAi> {
-    let q = Q
-        .with(|q| q.borrow().clone())
-        .ok_or_else(|| LoiAi::moi("khong_co", &format!("Phần AI {}", can_gi())))?;
+    let q = Q.with(|q| q.borrow().clone()).ok_or_else(|| LoiAi::moi("khong_co", &format!("Phần AI {}", can_gi())))?;
     let nghe = dan.map(|mut d| {
         Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
             let t = chuoi(&e, "text");
@@ -447,7 +593,7 @@ pub async fn hoi(h: Hoi, dan: Option<Box<dyn FnMut(String)>>) -> Result<Dap, Loi
     loop {
         let r = match &q.s {
             Duong::Claude(f) => hoi_claude(f, &q, &h, nghe.as_ref().map(|n| n.as_ref())).await,
-            Duong::May => hoi_may(&h).await,
+            Duong::May => hoi_may(&h, lan, nghe.as_ref().map(|n| n.as_ref())).await,
         };
         let e = match r {
             Ok(d) => return Ok(d),
@@ -470,27 +616,38 @@ pub async fn hoi(h: Hoi, dan: Option<Box<dyn FnMut(String)>>) -> Result<Dap, Loi
         }
     }
 }
+/// Câu trả lời đã đọc xong, kèm các nguồn
+type Doc<T> = (T, Vec<(String, String)>);
 /// Hỏi và đọc câu trả lời dạng JSON; hỏng thì nhờ sửa lại đúng một lần
 pub async fn hoi_json<T: serde::de::DeserializeOwned>(
     h: Hoi,
     dan: Option<Box<dyn FnMut(String)>>,
-) -> Result<(T, Vec<(String, String)>), LoiAi> {
-    let (loi, huy) = (h.loi.clone(), h.huy.clone());
+) -> Result<Doc<T>, LoiAi> {
+    hoi_hai(h, |s, _| doc_json(s).ok(), dan).await
+}
+/// Như trên, nhưng câu trả lời của AI trong máy viết theo khuôn ngắn thì đọc bằng `doc`
+pub async fn hoi_hai<T: serde::de::DeserializeOwned>(
+    h: Hoi,
+    doc: impl Fn(&str, &[(String, String)]) -> Option<T>,
+    dan: Option<Box<dyn FnMut(String)>>,
+) -> Result<Doc<T>, LoiAi> {
+    let (mut loi, nhe, huy) = (h.loi.clone(), h.nhe.clone(), h.huy.clone());
+    let doc =
+        |d: &Dap| if d.may { doc(&d.chu, &d.nguon).ok_or("sai khuôn".to_string()) } else { doc_json::<T>(&d.chu) };
     let d = hoi(h, dan).await?;
-    let e = match doc_json::<T>(&d.chu) {
+    let e = match doc(&d) {
         Ok(v) => return Ok((v, d.nguon)),
         Err(e) => e,
     };
-    let mut l = loi;
-    l.push((false, d.chu.chars().take(60_000).collect()));
-    l.push((
-        true,
-        format!(
-            "JSON vừa rồi chưa đọc được ({e}). Trả lại toàn bộ, đúng một khối JSON hợp lệ, không thêm chữ nào khác."
-        ),
-    ));
-    let d2 = hoi(Hoi { loi: l, huy, ..Default::default() }, None).await?;
-    doc_json(&d2.chu)
+    if !d.may {
+        loi.push((false, d.chu.chars().take(60_000).collect()));
+        loi.push((
+            true,
+            format!("JSON vừa rồi chưa đọc được ({e}). Trả lại toàn bộ, đúng một khối JSON hợp lệ, không thêm chữ nào khác."),
+        ));
+    }
+    let d2 = hoi(Hoi { loi, nhe, huy, ..Default::default() }, None).await?;
+    doc(&d2)
         .map(|v| (v, d.nguon))
         .map_err(|_| LoiAi::moi("json", "AI trả lời sai khuôn nên app chưa đọc được. Bấm lại để hỏi lần nữa"))
 }

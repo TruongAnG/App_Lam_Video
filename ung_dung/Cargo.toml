@@ -10,7 +10,10 @@ name = "xuong-video"
 path = "src/main.rs"
 
 [dependencies]
+nao = { path = "../nao" }
+num_cpus = "1.17"
 serde_json = "1"
+sha2 = "0.10"
 
 # Windows và macOS dùng phần bảo mật đường truyền có sẵn của hệ điều hành, nơi khác dùng rustls
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
@@ -21,7 +24,7 @@ ureq = { version = "3.6", default-features = false, features = ["rustls-no-provi
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 winresource = { version = "0.1", default-features = false }

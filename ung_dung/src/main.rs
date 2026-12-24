@@ -25,10 +25,26 @@ fn tim_trang() -> Option<PathBuf> {
 fn noi() -> Noi {
     let mut n = Noi::default();
     if cfg!(debug_assertions) {
-        for (k, o) in [("GEMINI", &mut n.gemini), ("GROQ", &mut n.groq), ("WIKI", &mut n.wiki), ("TIN", &mut n.tin)] {
-            if let Ok(v) = std::env::var(format!("XUONG_VIDEO_{k}")) {
+        let ds = [
+            ("GEMINI", &mut n.gemini),
+            ("GROQ", &mut n.groq),
+            ("WIKI", &mut n.wiki),
+            ("TIN", &mut n.tin),
+            ("OVH", &mut n.ovh),
+            ("KILO", &mut n.kilo),
+            ("OPENROUTER", &mut n.openrouter),
+            ("KHO_CUA", &mut n.kho.cua),
+            ("KHO", &mut n.kho.kho),
+            ("KHO_SHA", &mut n.kho.sha),
+        ];
+        let lay = |k: &str| std::env::var(format!("XUONG_VIDEO_{k}")).ok();
+        for (k, o) in ds {
+            if let Some(v) = lay(k) {
                 *o = v;
             }
+        }
+        if let Some(v) = lay("KHO_NANG").and_then(|v| v.parse().ok()) {
+            n.kho.nang = v;
         }
     }
     n
@@ -85,7 +101,9 @@ fn main() {
     let _ = std::fs::create_dir_all(&du_lieu);
     let link = |cong: u16| format!("http://127.0.0.1:{cong}/");
     match chon_cong(khong_cua_so) {
-        None => cua_so::bao("App chưa bật được vì các cổng trong máy đều đang bận. Khởi động lại máy rồi mở lại giúp mình."),
+        None => {
+            cua_so::bao("App chưa bật được vì các cổng trong máy đều đang bận. Khởi động lại máy rồi mở lại giúp mình.")
+        }
         Some(Err(cong)) => {
             cua_so::mo(&link(cong), &du_lieu);
         }
@@ -93,6 +111,7 @@ fn main() {
             let may = MayChu::moi(trang, cong, Ai::moi(du_lieu.clone(), noi()));
             let m = may.clone();
             thread::spawn(move || m.chay(nghe));
+            may.tim_ai(false);
             if khong_cua_so {
                 println!("{}", link(cong));
                 loop {

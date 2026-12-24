@@ -1,6 +1,6 @@
 //! Con AI chạy ngay trong máy: không cần mạng, không cần khoá, hỏi bao nhiêu lần cũng được.
 //!
-//! Mô hình là Gemma 4 E2B của Google (bản nén 4 bit). Tệp mô hình nặng 2,6 GB, lúc chạy chiếm khoảng 1,6 GB RAM.
+//! Mô hình là Gemma 4 E2B của Google (bản nén 4 bit). Tệp mô hình nặng 2,6 GB, lúc chạy chiếm khoảng 1,4 GB RAM.
 mod gguf;
 mod mo_hinh;
 mod nhan;
@@ -9,6 +9,7 @@ mod tach;
 
 use gguf::Gguf;
 use mo_hinh::MoHinh;
+pub use nhan::nhanh;
 use nhom::Nhom;
 use std::{
     io,
@@ -16,7 +17,6 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::Instant,
 };
-pub use nhan::nhanh;
 pub use tach::Tach;
 
 /// Dài nhất gồm cả câu hỏi lẫn câu trả lời, tính bằng mẩu chữ
@@ -129,7 +129,13 @@ impl Nao {
         v
     }
     /// Hỏi và chờ viết xong. `nghe` nhận từng đoạn chữ mới.
-    pub fn hoi(&mut self, loi: &[(Vai, &str)], c: &Cach, dung: &AtomicBool, nghe: &mut dyn FnMut(&str)) -> Result<Dap, Loi> {
+    pub fn hoi(
+        &mut self,
+        loi: &[(Vai, &str)],
+        c: &Cach,
+        dung: &AtomicBool,
+        nghe: &mut dyn FnMut(&str),
+    ) -> Result<Dap, Loi> {
         let v = self.xep(loi);
         if v.len() + 16 > DAI {
             return Err(Loi::DaiQua);
@@ -159,7 +165,8 @@ fn viet(
     let chung = v.iter().zip(da.iter()).take_while(|(a, b)| a == b).count().min(v.len() - 1).min(mau.da());
     mau.ve(chung);
     da.truncate(chung);
-    let mut dap = Dap { chu: String::new(), het: Het::DaiQua, doc: v.len() - chung, viet: 0, giay_doc: 0.0, giay_viet: 0.0 };
+    let mut dap =
+        Dap { chu: String::new(), het: Het::DaiQua, doc: v.len() - chung, viet: 0, giay_doc: 0.0, giay_viet: 0.0 };
     let mut diem = vec![];
     let mut con = &v[chung..];
     while !con.is_empty() {

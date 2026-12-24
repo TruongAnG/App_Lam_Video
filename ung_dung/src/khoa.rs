@@ -12,6 +12,9 @@ const TEP: &str = "ai_config.json";
 pub struct Khoa {
     pub gemini: String,
     pub groq: String,
+    pub openrouter: String,
+    /// Chỉ dùng AI trong máy, không gửi gì ra ngoài
+    pub chi_may: bool,
 }
 
 /// Nơi app để dữ liệu của người dùng: khoá AI và hồ sơ cửa sổ (trong đó có video đã lưu)
@@ -37,7 +40,12 @@ pub fn tu_json(v: &Value) -> Khoa {
         let k = &v["api_keys"][ten];
         k.as_str().or_else(|| k.as_array()?.first()?.as_str()).unwrap_or("").trim().to_string()
     };
-    Khoa { gemini: lay("gemini"), groq: lay("groq") }
+    Khoa {
+        gemini: lay("gemini"),
+        groq: lay("groq"),
+        openrouter: lay("openrouter"),
+        chi_may: v["chi_ai_trong_may"] == true,
+    }
 }
 fn doc_tep(f: &Path) -> Option<Value> {
     // Notepad hay ghi thêm dấu BOM ở đầu tệp
@@ -60,8 +68,10 @@ pub fn ghi(du_lieu: &Path, k: &Khoa) -> io::Result<()> {
     if !v["api_keys"].is_object() {
         v["api_keys"] = json!({});
     }
-    v["api_keys"]["gemini"] = json!(k.gemini);
-    v["api_keys"]["groq"] = json!(k.groq);
+    for (ten, k) in [("gemini", &k.gemini), ("groq", &k.groq), ("openrouter", &k.openrouter)] {
+        v["api_keys"][ten] = json!(k);
+    }
+    v["chi_ai_trong_may"] = json!(k.chi_may);
     let moi = f.with_extension("moi");
     fs::write(&moi, serde_json::to_string_pretty(&v).unwrap_or_default())?;
     #[cfg(unix)]
@@ -79,11 +89,15 @@ mod thu {
     fn ghi_roi_doc() {
         let d = std::env::temp_dir().join(format!("xuong_khoa_{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
-        fs::write(d.join(TEP), "\u{feff}{\"mau\": \"x\", \"api_keys\": {\"gemini\": [\" a \", \"b\"], \"khac\": \"giữ\"}}")
-            .unwrap();
+        fs::write(
+            d.join(TEP),
+            "\u{feff}{\"mau\": \"x\", \"api_keys\": {\"gemini\": [\" a \", \"b\"], \"khac\": \"giữ\"}}",
+        )
+        .unwrap();
         let mut k = doc(&d);
         assert_eq!((k.gemini.as_str(), k.groq.as_str()), ("a", ""));
         k.groq = "g".into();
+        k.chi_may = true;
         ghi(&d, &k).unwrap();
         assert!(doc(&d) == k);
         let v = doc_tep(&d.join(TEP)).unwrap();

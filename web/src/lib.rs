@@ -11,6 +11,7 @@ mod kho;
 mod mau;
 mod may;
 mod nhap;
+mod nhe;
 mod tho;
 mod to_ai;
 mod tro_ly;

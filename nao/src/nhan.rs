@@ -108,7 +108,8 @@ impl MaTran {
                 let mut r = 0;
                 while r < m {
                     let c = if nhanh && m - r >= 4 { 4 } else { 1 };
-                    let (q, s, t) = (&x.q[r * k * KHOI..][..c * k * KHOI], &x.s[r * k..][..c * k], &x.t[r * k..][..c * k]);
+                    let (q, s, t) =
+                        (&x.q[r * k * KHOI..][..c * k * KHOI], &x.s[r * k..][..c * k], &x.t[r * k..][..c * k]);
                     #[cfg(target_arch = "x86_64")]
                     let kq = match (nhanh, c) {
                         // Safety: đã xem máy có các lệnh này, và các mảng đủ dài
@@ -263,12 +264,16 @@ mod avx2 {
                     for (r, a) in a.iter_mut().enumerate() {
                         let q = q.as_ptr().add((r * k + b) * KHOI + v * 4).cast::<i32>();
                         *a = _mm256_add_epi16(*a, _mm256_maddubs_epi16(thap, _mm256_set1_epi32(q.read_unaligned())));
-                        *a = _mm256_add_epi16(*a, _mm256_maddubs_epi16(cao, _mm256_set1_epi32(q.add(4).read_unaligned())));
+                        *a = _mm256_add_epi16(
+                            *a,
+                            _mm256_maddubs_epi16(cao, _mm256_set1_epi32(q.add(4).read_unaligned())),
+                        );
                     }
                 }
                 let he = _mm256_cvtph_ps(_mm_loadu_si128(w.cast()));
                 for r in 0..N {
-                    let i = _mm256_sub_epi32(_mm256_madd_epi16(a[r], mot), _mm256_set1_epi32(*t.get_unchecked(r * k + b)));
+                    let i =
+                        _mm256_sub_epi32(_mm256_madd_epi16(a[r], mot), _mm256_set1_epi32(*t.get_unchecked(r * k + b)));
                     let he = _mm256_mul_ps(he, _mm256_set1_ps(*s.get_unchecked(r * k + b)));
                     tong[r] = _mm256_fmadd_ps(_mm256_cvtepi32_ps(i), he, tong[r]);
                 }
@@ -290,7 +295,13 @@ mod avx2 {
         let (a4, b4) = (a.as_chunks::<32>(), b.as_chunks::<32>());
         for (a, b) in a4.0.iter().zip(b4.0) {
             for (i, t) in t.iter_mut().enumerate() {
-                unsafe { *t = _mm256_fmadd_ps(_mm256_loadu_ps(a.as_ptr().add(i * 8)), _mm256_loadu_ps(b.as_ptr().add(i * 8)), *t) };
+                unsafe {
+                    *t = _mm256_fmadd_ps(
+                        _mm256_loadu_ps(a.as_ptr().add(i * 8)),
+                        _mm256_loadu_ps(b.as_ptr().add(i * 8)),
+                        *t,
+                    )
+                };
             }
         }
         let t = _mm256_add_ps(_mm256_add_ps(t[0], t[1]), _mm256_add_ps(t[2], t[3]));
@@ -343,7 +354,9 @@ mod thu {
             for i in 0..ra {
                 w.dong(i, 1.0, &mut dong);
                 for r in 0..m {
-                    let that: f64 = (0..vao).map(|j| dong[j] as f64 * l.q[r * vao + j] as f64 * l.s[(r * vao + j) / 32] as f64).sum();
+                    let that: f64 = (0..vao)
+                        .map(|j| dong[j] as f64 * l.q[r * vao + j] as f64 * l.s[(r * vao + j) / 32] as f64)
+                        .sum();
                     let gan: f64 = (0..vao).map(|j| dong[j] as f64 * x[r * vao + j] as f64).sum();
                     let k = kq[r * ra + i] as f64;
                     assert!((k - that).abs() < 1e-3 * (1.0 + that.abs()), "{vao}x{ra} dòng {r} cột {i}: {k} {that}");

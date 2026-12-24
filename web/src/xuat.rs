@@ -308,8 +308,7 @@ impl May {
             &[vat(&[("output", nhan_goi.as_ref().clone()), ("error", bao_hong.as_ref().clone())]).into()],
         )?;
         goi(&enc, "configure", &[ch.into()]).map_err(|e| Hong::BoNen(loi_js(e)))?;
-        let (dj, mj) =
-            (serde_json::to_string(da).unwrap_or_default(), serde_json::to_string(moc).unwrap_or_default());
+        let (dj, mj) = (serde_json::to_string(da).unwrap_or_default(), serde_json::to_string(moc).unwrap_or_default());
         let tho: Vec<_> = self.ve.borrow().iter().filter(|w| !w.hong.get()).cloned().collect();
         if tho.is_empty() {
             return Err(Hong::Khac("Luồng vẽ đã dừng, hãy mở lại trang".into()));

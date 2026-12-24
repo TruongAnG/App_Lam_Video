@@ -659,7 +659,24 @@ Nhạc nền: 12 bài ngắn do app này tự soạn bằng mã, không lấy c�
   Copyright (c) 2026 Loren Segal
 
 ========================
-7. TOÀN VĂN GIẤY PHÉP
+7. AI CHẠY TRONG MÁY (KHÔNG KÈM THEO APP)
+========================
+
+Tệp mô hình không nằm trong app. Người dùng bấm tải thì app lấy từ kho công khai của Docker Hub (ai/gemma4).
+
+- Gemma 4 E2B, của Google
+  https://huggingface.co/google/Gemma-4-E2B
+  Giấy phép: Apache-2.0, theo công bố của Google
+  https://opensource.googleblog.com/2026/03/gemma-4-expanding-the-gemmaverse-with-apache-20.html
+- App tải bản nén 4 bit dạng GGUF do Unsloth làm (gemma-4-E2B-it, QAT, Q4_0). Nhãn giấy phép ghi trong tệp này là "gemma".
+  https://hub.docker.com/r/ai/gemma4
+- Bộ tính trong thư mục nao/ viết riêng cho app này. Thứ tự các phép tính và cách đọc tệp GGUF dựa theo llama.cpp
+  https://github.com/ggml-org/llama.cpp
+  Giấy phép: MIT
+  Copyright (c) 2023-2026 The ggml authors
+
+========================
+8. TOÀN VĂN GIẤY PHÉP
 ========================
 
 

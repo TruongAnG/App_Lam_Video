@@ -1,9 +1,12 @@
-//! Nối tới hai hãng AI bằng khoá của chính người dùng. Gemini làm chính: tìm, viết, vẽ, xem ảnh.
-//! Groq là AI thứ hai: soát lại kịch bản, và đỡ việc khi Gemini hết lượt.
+//! Chọn AI cho từng câu hỏi. Có khoá Gemini hoặc Groq thì dùng khoá đó. Không có thì dùng các AI mạnh đang cho hỏi
+//! miễn phí mà app tự tìm được. Mọi nơi trên mạng đều hết lượt, hoặc máy mất mạng, thì AI trong máy làm tiếp.
 use crate::{
     khoa::{self, Khoa},
     tim::{self, Trang},
+    tim_ai::TimAi,
+    trong_may::{Kho, TrongMay},
 };
+use nao::Vai;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -29,13 +32,22 @@ pub struct Hoi {
     pub moi: bool,
     /// Soát lại việc của AI khác, nên hỏi một hãng khác nếu có
     pub soat: bool,
+    /// Bản ngắn của câu hỏi, dành cho AI trong máy. Trống nghĩa là việc này nó làm không nổi.
+    pub nhe: Vec<(Vai, String)>,
+    /// Số của câu hỏi, để giao diện xem được AI trong máy đang viết tới đâu
+    pub so: u64,
+    /// Đã hỏi lại mấy lần vì các AI trên mạng bận
+    pub lan: u64,
 }
 #[derive(Clone, Default, Debug)]
 pub struct Dap {
     pub chu: String,
     pub nguon: Vec<(String, String)>,
     pub cut: bool,
-    pub ai: &'static str,
+    /// Tên AI đã trả lời
+    pub ai: String,
+    /// AI trong máy trả lời, theo khuôn của câu hỏi ngắn
+    pub may: bool,
 }
 /// Lỗi, dùng cùng bộ mã với trang claude.ai để giao diện chỉ phải hiểu một kiểu
 #[derive(Clone, Debug, PartialEq)]
@@ -49,7 +61,7 @@ pub struct Loi {
     pub chu: String,
 }
 impl Loi {
-    fn moi(ma: &'static str, chu: impl Into<String>) -> Loi {
+    pub fn moi(ma: &'static str, chu: impl Into<String>) -> Loi {
         Loi { ma, het_luot: false, cho: 0.0, chu: chu.into() }
     }
 }
@@ -71,6 +83,8 @@ struct TinhTrang {
     bo: HashMap<String, Instant>,
     /// Lúc biết khoá này không tìm Google được
     khong_google: Option<Instant>,
+    /// Hãng vừa báo khoá sai
+    khoa_hong: Option<&'static str>,
 }
 /// Nghỉ một tiếng rồi thử lại mô hình đã hết lượt
 const NGHI: Duration = Duration::from_secs(3600);
@@ -88,6 +102,11 @@ pub struct Noi {
     pub wiki: String,
     /// Kho tin mở GDELT, để tìm chuyện mới
     pub tin: String,
+    pub ovh: String,
+    pub kilo: String,
+    pub openrouter: String,
+    /// Nơi tải tệp của AI trong máy
+    pub kho: Kho,
 }
 impl Default for Noi {
     fn default() -> Noi {
@@ -96,6 +115,10 @@ impl Default for Noi {
             groq: "https://api.groq.com".into(),
             wiki: "https://{}.wikipedia.org/w/api.php".into(),
             tin: "https://api.gdeltproject.org/api/v2/doc/doc".into(),
+            ovh: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1".into(),
+            kilo: "https://ai-gateway.kilo.ai/api/v1".into(),
+            openrouter: "https://openrouter.ai/api/v1".into(),
+            kho: Kho::default(),
         }
     }
 }
@@ -107,6 +130,8 @@ pub struct Ai {
     pub du_lieu: PathBuf,
     khoa: Mutex<Khoa>,
     tt: Mutex<TinhTrang>,
+    tim_ai: TimAi,
+    pub trong_may: TrongMay,
 }
 
 /// Có mô hình thì hỏi tiếp mô hình sau hay dừng ở lỗi này
@@ -116,7 +141,7 @@ enum Tiep {
     DoiMau,
 }
 
-fn khoa_an_toan<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn khoa_an_toan<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 pub(crate) fn may_goi(giay: u64) -> Agent {
@@ -133,7 +158,7 @@ pub(crate) fn may_goi(giay: u64) -> Agent {
         .build()
         .into()
 }
-fn loi_mang(e: ureq::Error) -> Loi {
+pub(crate) fn loi_mang(e: ureq::Error) -> Loi {
     match e {
         ureq::Error::Timeout(_) => Loi::moi("upstream_error", "AI trả lời lâu quá"),
         ureq::Error::HostNotFound | ureq::Error::ConnectionFailed | ureq::Error::Io(_) => {
@@ -143,7 +168,7 @@ fn loi_mang(e: ureq::Error) -> Loi {
     }
 }
 /// Gửi rồi đọc câu trả lời dạng JSON: mã HTTP, số giây phải chờ (nếu có ghi), nội dung
-fn doc_dap(r: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<(u16, f64, Value), Loi> {
+pub(crate) fn doc_dap(r: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<(u16, f64, Value), Loi> {
     let mut r = r.map_err(loi_mang)?;
     let ma = r.status().as_u16();
     let cho = r.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok()).unwrap_or(0.0);
@@ -159,8 +184,20 @@ fn phien_ban(ten: &str) -> f64 {
 /// Thứ tự thử các mô hình Gemini: mạnh mà có gói miễn phí đứng trước, loại chỉ dành cho khoá trả tiền đứng cuối.
 /// Tên mô hình thay đổi luôn nên app hỏi danh sách rồi tự xếp, không ghi cứng một tên.
 fn xep_gemini(ds: &[Value]) -> Vec<Mau> {
-    const KHONG: &[&str] =
-        &["image", "banana", "tts", "live", "audio", "embedding", "robotics", "computer", "transcri", "veo", "lyria", "translate"];
+    const KHONG: &[&str] = &[
+        "image",
+        "banana",
+        "tts",
+        "live",
+        "audio",
+        "embedding",
+        "robotics",
+        "computer",
+        "transcri",
+        "veo",
+        "lyria",
+        "translate",
+    ];
     let mut v: Vec<((u8, bool, i64), Mau)> = ds
         .iter()
         .filter_map(|m| {
@@ -227,7 +264,9 @@ fn loi_gemini(ma: u16, v: &Value) -> (Loi, Tiep) {
             (Loi::moi("prompt_too_large", chu), Tiep::Dung)
         }
         400 if tt == "FAILED_PRECONDITION" => (Loi::moi("khoa_chua_dung_duoc", chu), Tiep::Dung),
-        400 | 403 | 404 => (Loi::moi("khac", if chu.is_empty() { format!("Gemini báo mã {ma}") } else { chu.into() }), Tiep::DoiMau),
+        400 | 403 | 404 => {
+            (Loi::moi("khac", if chu.is_empty() { format!("Gemini báo mã {ma}") } else { chu.into() }), Tiep::DoiMau)
+        }
         429 => {
             // mỗi mô hình có hạn mức riêng, nên cái này hết thì hỏi cái kế tiếp
             let cho = ct
@@ -238,9 +277,15 @@ fn loi_gemini(ma: u16, v: &Value) -> (Loi, Tiep) {
                 .iter()
                 .flat_map(|d| d["violations"].as_array().into_iter().flatten())
                 .any(|x| x["quotaId"].as_str().is_some_and(|q| q.contains("PerDay")));
-            let khong_co = chu.split("limit: 0").nth(1).is_some_and(|s| !s.starts_with(|c: char| c.is_ascii_digit() || c == '.'));
+            let khong_co =
+                chu.split("limit: 0").nth(1).is_some_and(|s| !s.starts_with(|c: char| c.is_ascii_digit() || c == '.'));
             let het = ngay || khong_co;
-            let l = Loi { ma: "rate_limited", het_luot: het, cho: if het { 0.0 } else { cho.max(1.0) }, chu: "Gemini".into() };
+            let l = Loi {
+                ma: "rate_limited",
+                het_luot: het,
+                cho: if het { 0.0 } else { cho.max(1.0) },
+                chu: "Gemini".into(),
+            };
             (l, Tiep::DoiMau)
         }
         _ => (Loi::moi("upstream_error", format!("Gemini báo mã {ma}")), Tiep::DoiMau),
@@ -254,10 +299,17 @@ fn loi_groq(ma: u16, cho: f64, v: &Value) -> (Loi, Tiep) {
         429 => {
             // hạn mức theo ngày thì thường phải chờ rất lâu
             let het = cho > 90.0 || chu.contains("per day");
-            let l = Loi { ma: "rate_limited", het_luot: het, cho: if het { 0.0 } else { cho.max(1.0) }, chu: "Groq".into() };
+            let l = Loi {
+                ma: "rate_limited",
+                het_luot: het,
+                cho: if het { 0.0 } else { cho.max(1.0) },
+                chu: "Groq".into(),
+            };
             (l, Tiep::DoiMau)
         }
-        400 | 404 => (Loi::moi("khac", if chu.is_empty() { format!("Groq báo mã {ma}") } else { chu.into() }), Tiep::DoiMau),
+        400 | 404 => {
+            (Loi::moi("khac", if chu.is_empty() { format!("Groq báo mã {ma}") } else { chu.into() }), Tiep::DoiMau)
+        }
         _ => (Loi::moi("upstream_error", format!("Groq báo mã {ma}")), Tiep::DoiMau),
     }
 }
@@ -310,9 +362,11 @@ fn doc_gemini(v: &Value) -> Result<Dap, Loi> {
         .as_array()
         .into_iter()
         .flatten()
-        .filter_map(|g| Some((g["web"]["title"].as_str().unwrap_or("").to_string(), g["web"]["uri"].as_str()?.to_string())))
+        .filter_map(|g| {
+            Some((g["web"]["title"].as_str().unwrap_or("").to_string(), g["web"]["uri"].as_str()?.to_string()))
+        })
         .collect();
-    Ok(Dap { chu, nguon, cut: het == "MAX_TOKENS", ai: "Gemini" })
+    Ok(Dap { chu, nguon, cut: het == "MAX_TOKENS", ai: "Gemini".into(), may: false })
 }
 fn viet_groq(h: &Hoi, m: &Mau) -> Value {
     let loi: Vec<Value> =
@@ -332,7 +386,7 @@ fn doc_groq(v: &Value) -> Result<Dap, Loi> {
     if chu.is_empty() {
         return Err(Loi::moi("empty_completion", "Groq"));
     }
-    Ok(Dap { chu: chu.into(), nguon: vec![], cut: c["finish_reason"] == "length", ai: "Groq" })
+    Ok(Dap { chu: chu.into(), nguon: vec![], cut: c["finish_reason"] == "length", ai: "Groq".into(), may: false })
 }
 
 /// Kèm các trang vừa đọc vào cuối câu hỏi
@@ -364,7 +418,20 @@ fn doc_tu_khoa(s: &str) -> Vec<(String, String)> {
 impl Ai {
     pub fn moi(du_lieu: PathBuf, noi: Noi) -> Ai {
         let khoa = khoa::doc(&du_lieu);
-        Ai { may: may_goi(240), doc: may_goi(20), noi, du_lieu, khoa: Mutex::new(khoa), tt: Mutex::default() }
+        let noi_cho =
+            vec![("ovh", noi.ovh.clone()), ("kilo", noi.kilo.clone()), ("openrouter", noi.openrouter.clone())];
+        let tim_ai = TimAi::moi(may_goi(150), noi_cho, &du_lieu);
+        let trong_may = TrongMay::moi(du_lieu.join("ai"), noi.kho.clone());
+        Ai {
+            may: may_goi(240),
+            doc: may_goi(20),
+            noi,
+            du_lieu,
+            khoa: Mutex::new(khoa),
+            tt: Mutex::default(),
+            tim_ai,
+            trong_may,
+        }
     }
     fn khoa(&self) -> Khoa {
         khoa_an_toan(&self.khoa).clone()
@@ -372,12 +439,51 @@ impl Ai {
     fn tt(&self) -> MutexGuard<'_, TinhTrang> {
         khoa_an_toan(&self.tt)
     }
-    /// Đã nối những hãng nào, đang dùng mô hình gì. Không bao giờ kèm khoá.
+    /// Đang có những AI nào, con nào sẽ trả lời câu tới. Không bao giờ kèm khoá.
     pub fn tinh_trang(&self) -> Value {
         let k = self.khoa();
         let t = self.tt();
         let ten = |v: &[Mau]| v.iter().find(|m| t.dung_duoc(m)).map(|m| m.ten.clone()).unwrap_or_default();
-        json!({ "gemini": !k.gemini.is_empty(), "groq": !k.groq.is_empty(), "mau_gemini": ten(&t.gemini), "mau_groq": ten(&t.groq) })
+        let san = self.trong_may.san();
+        let mien_phi = self.tim_ai.dau(&k.openrouter);
+        let dang = match (&mien_phi, k.chi_may) {
+            _ if k.chi_may || (k.gemini.is_empty() && k.groq.is_empty() && mien_phi.is_none()) => {
+                if san {
+                    "AI trong máy".to_string()
+                } else {
+                    String::new()
+                }
+            }
+            _ if !k.gemini.is_empty() => "Gemini".into(),
+            (Some((t, _)), _) => t.clone(),
+            _ => "Groq".into(),
+        };
+        json!({
+            "gemini": !k.gemini.is_empty(), "groq": !k.groq.is_empty(), "openrouter": !k.openrouter.is_empty(),
+            "mau_gemini": ten(&t.gemini), "mau_groq": ten(&t.groq), "khoa_hong": t.khoa_hong,
+            "dang": dang,
+            "anh": !k.chi_may && (!k.gemini.is_empty() || self.tim_ai.co(&k.openrouter, true)),
+            "mien_phi": self.tim_ai.tinh_trang(&k.openrouter),
+            "trong_may": self.trong_may.tinh_trang(),
+            "chi_may": k.chi_may,
+        })
+    }
+    /// Đi tìm AI miễn phí. Danh sách còn mới thì thôi, trừ khi `ep`.
+    pub fn tim_ai(&self, ep: bool) {
+        let k = self.khoa();
+        if !k.chi_may {
+            self.tim_ai.tim(&k.openrouter, ep);
+        }
+    }
+    /// Chỉ dùng AI trong máy, nội dung không ra khỏi máy
+    pub fn dat_chi_may(&self, co: bool) -> Result<(), Loi> {
+        let k = Khoa { chi_may: co, ..self.khoa() };
+        self.cat_khoa(k)
+    }
+    fn cat_khoa(&self, k: Khoa) -> Result<(), Loi> {
+        khoa::ghi(&self.du_lieu, &k).map_err(|e| Loi::moi("noi_ro", format!("Chưa ghi được vào máy: {e}")))?;
+        *khoa_an_toan(&self.khoa) = k;
+        Ok(())
     }
     /// Thử khoá bằng cách hỏi danh sách mô hình; dùng được mới lưu. Khoá rỗng là bỏ nối.
     pub fn noi_khoa(&self, hang: &str, khoa: &str) -> Result<(), Loi> {
@@ -389,25 +495,36 @@ impl Ai {
             (_, true) => vec![],
             ("gemini", _) => self.ds_gemini(khoa)?,
             ("groq", _) => self.ds_groq(khoa)?,
+            ("openrouter", _) => {
+                let r = self
+                    .doc
+                    .get(format!("{}/key", self.noi.openrouter))
+                    .header("authorization", format!("Bearer {khoa}"));
+                match doc_dap(r.call())?.0 {
+                    200 => vec![],
+                    401 | 403 => return Err(Loi::moi("khoa_sai", "OpenRouter")),
+                    ma => return Err(Loi::moi("upstream_error", format!("OpenRouter báo mã {ma}"))),
+                }
+            }
             _ => return Err(Loi::moi("khac", "Không có hãng này")),
         };
-        if !khoa.is_empty() && ds.is_empty() {
+        if !khoa.is_empty() && ds.is_empty() && hang != "openrouter" {
             return Err(Loi::moi("noi_ro", "Khoá này chưa dùng được mô hình nào. Lấy khoá khác rồi thử lại"));
         }
         let mut k = self.khoa();
         let mut t = self.tt();
-        *t = TinhTrang { gemini: std::mem::take(&mut t.gemini), groq: std::mem::take(&mut t.groq), ..Default::default() };
-        if hang == "gemini" {
-            k.gemini = khoa.into();
-            t.gemini = ds;
-        } else {
-            k.groq = khoa.into();
-            t.groq = ds;
+        *t = TinhTrang {
+            gemini: std::mem::take(&mut t.gemini),
+            groq: std::mem::take(&mut t.groq),
+            ..Default::default()
+        };
+        match hang {
+            "gemini" => (k.gemini, t.gemini) = (khoa.into(), ds),
+            "groq" => (k.groq, t.groq) = (khoa.into(), ds),
+            _ => k.openrouter = khoa.into(),
         }
         drop(t);
-        khoa::ghi(&self.du_lieu, &k).map_err(|e| Loi::moi("noi_ro", format!("Chưa ghi được khoá vào máy: {e}")))?;
-        *khoa_an_toan(&self.khoa) = k;
-        Ok(())
+        self.cat_khoa(k)
     }
     fn ds_gemini(&self, khoa: &str) -> Result<Vec<Mau>, Loi> {
         let mut ds = vec![];
@@ -491,8 +608,10 @@ impl Ai {
                     return doc_gemini(&v).map_err(|e| (e, Tiep::Dung));
                 }
                 // mô hình không chịu mức nghĩ app xin thì để nó tự chọn, hỏi lại
-                let che = ma == 400 && v["error"]["message"].as_str().is_some_and(|c| c.to_lowercase().contains("thinking"));
-                if che && cau["generationConfig"].as_object_mut().is_some_and(|c| c.remove("thinkingConfig").is_some()) {
+                let che =
+                    ma == 400 && v["error"]["message"].as_str().is_some_and(|c| c.to_lowercase().contains("thinking"));
+                if che && cau["generationConfig"].as_object_mut().is_some_and(|c| c.remove("thinkingConfig").is_some())
+                {
                     continue;
                 }
                 return Err(loi_gemini(ma, &v));
@@ -528,58 +647,113 @@ impl Ai {
     }
 
     /// Hỏi AI. Cần tra cứu thì tìm Google nếu khoá cho phép, không thì tra Wikipedia.
-    pub fn hoi(&self, h: &Hoi) -> Result<Dap, Loi> {
+    /// `con` trả về false khi người dùng đã bấm dừng.
+    pub fn hoi(&self, h: &Hoi, con: &dyn Fn() -> bool) -> Result<Dap, Loi> {
         let k = self.khoa();
-        if k == Khoa::default() {
-            return Err(Loi::moi("chua_noi", "Chưa nối AI"));
-        }
         if !h.tim {
-            return self.tra_loi(h, &k);
+            return self.tra_loi(h, &k, con);
         }
         let thu_google = self.tt().khong_google.is_none_or(|t| t.elapsed() > NGHI);
-        if !k.gemini.is_empty() && thu_google {
+        if !k.gemini.is_empty() && !k.chi_may && thu_google {
             match self.gemini(h, true) {
                 Ok(d) => return Ok(d),
-                Err(e) if matches!(e.ma, "khoa_sai" | "mat_mang" | "refused") => return Err(e),
+                Err(e) if e.ma == "refused" => return Err(e),
                 Err(e) => self.tt().khong_google = (e.het_luot || e.ma == "khac").then(Instant::now),
             }
         }
-        let trang = self.tra(h, &k);
+        let trang = self.tra(h, &k, con);
         let mut h = Hoi { tim: false, ..h.clone() };
         if let (Some(c), false) = (h.loi.last_mut(), trang.is_empty()) {
             c.1 = kem_trang(&c.1, &trang);
         }
-        let mut d = self.tra_loi(&h, &k)?;
-        d.nguon = trang.into_iter().map(|t| (t.ten, t.link)).collect();
-        Ok(d)
-    }
-    fn tra_loi(&self, h: &Hoi, k: &Khoa) -> Result<Dap, Loi> {
-        let groq_duoc = !k.groq.is_empty() && h.anh.is_empty();
-        let mut thu: Vec<bool> = vec![];
-        if !k.gemini.is_empty() {
-            thu.push(false);
-        }
-        if groq_duoc {
-            thu.insert(if h.soat { 0 } else { thu.len() }, true);
-        }
-        let mut dau: Option<Loi> = None;
-        for groq in thu {
-            match if groq { self.groq(h) } else { self.gemini(h, false) } {
-                Ok(d) => return Ok(d),
-                // mất mạng hay nội dung bị từ chối thì không mang sang hãng khác
-                Err(e) if matches!(e.ma, "mat_mang" | "refused") => return Err(e),
-                // hãng kia chờ một lát là được thì báo chờ, hơn là báo hết lượt
-                Err(e) => {
-                    if dau.as_ref().is_none_or(|d| d.cho == 0.0 && e.cho > 0.0) {
-                        dau = Some(e)
-                    }
+        match h.nhe.last_mut() {
+            // không có trang nào để dựa vào thì AI nhỏ dễ bịa, nên không nhờ nó
+            Some(_) if trang.is_empty() => h.nhe.clear(),
+            Some(c) => {
+                for (i, t) in trang.iter().take(3).enumerate() {
+                    let chu: String = t.chu.chars().take(1_800).collect();
+                    c.1.push_str(&format!("\n\nTrang [{}] {}:\n{chu}", i + 1, t.ten));
                 }
             }
+            None => {}
         }
-        Err(dau.unwrap_or(Loi::moi("image_rejected", "Groq không xem được ảnh")))
+        let mut d = match self.tra_loi(&h, &k, con) {
+            Err(e) if e.ma == "chi_co_may" && trang.is_empty() => Dap { may: true, ..Default::default() },
+            r => r?,
+        };
+        d.nguon = trang.into_iter().map(|t| (t.ten, t.link)).collect();
+        if d.may {
+            d.nguon.truncate(3);
+        }
+        Ok(d)
+    }
+    fn tra_loi(&self, h: &Hoi, k: &Khoa, con: &dyn Fn() -> bool) -> Result<Dap, Loi> {
+        #[derive(Clone, Copy)]
+        enum Hang {
+            Gemini,
+            Groq,
+            MienPhi,
+        }
+        let mut thu = vec![];
+        if !k.chi_may {
+            if !k.gemini.is_empty() {
+                thu.push(Hang::Gemini);
+            }
+            if self.tim_ai.co(&k.openrouter, !h.anh.is_empty()) {
+                thu.push(Hang::MienPhi);
+            }
+            if !k.groq.is_empty() && h.anh.is_empty() {
+                thu.push(Hang::Groq);
+            }
+            // người soát nên là AI khác với người viết
+            if h.soat {
+                thu.reverse();
+            }
+        }
+        let khong_co = thu.is_empty();
+        let mut dau: Option<Loi> = None;
+        for hang in thu {
+            let r = match hang {
+                Hang::Gemini => self.gemini(h, false),
+                Hang::Groq => self.groq(h),
+                Hang::MienPhi => {
+                    self.tim_ai.hoi(h, &k.openrouter).map(|(chu, cut, ai)| Dap { chu, cut, ai, ..Default::default() })
+                }
+            };
+            let e = match r {
+                Ok(d) => return Ok(d),
+                // nội dung bị từ chối thì không mang sang hãng khác
+                Err(e) if e.ma == "refused" => return Err(e),
+                Err(e) => e,
+            };
+            if e.ma == "khoa_sai" {
+                self.tt().khoa_hong = Some(if matches!(hang, Hang::Gemini) { "gemini" } else { "groq" });
+            }
+            // có nơi chờ một lát là được thì báo chờ, hơn là báo hết lượt
+            if dau.as_ref().is_none_or(|d| (d.cho == 0.0 && e.cho > 0.0) || (e.cho > 0.0 && e.cho < d.cho)) {
+                dau = Some(e)
+            }
+            if !con() {
+                return Err(Loi::moi("aborted", ""));
+            }
+        }
+        // chờ chút mà được AI mạnh thì chờ; chờ hoài không được, hoặc hết lượt, mất mạng thì AI trong máy làm
+        let nen_cho = h.lan < 2 && dau.as_ref().is_some_and(|d| d.cho > 0.0 && d.cho <= 65.0);
+        if self.trong_may.san() && !nen_cho {
+            if h.nhe.is_empty() || !h.anh.is_empty() {
+                return Err(Loi::moi("chi_co_may", if h.anh.is_empty() { "" } else { "anh" }));
+            }
+            let (chu, cut) = self.trong_may.hoi(h.so, &h.nhe, if h.kho { 0.7 } else { 0.4 }, con)?;
+            return Ok(Dap { chu, cut, ai: "AI trong máy".into(), may: true, nguon: vec![] });
+        }
+        Err(match dau {
+            Some(e) => e,
+            None if khong_co && !h.anh.is_empty() && !k.groq.is_empty() => Loi::moi("image_rejected", "Groq"),
+            None => Loi::moi("chua_noi", if k.chi_may { "chi_may" } else { "" }),
+        })
     }
     /// Nhờ AI nghĩ từ khoá rồi tra: chuyện mới thì tìm trong kho tin, còn lại tra Wikipedia
-    fn tra(&self, h: &Hoi, k: &Khoa) -> Vec<Trang> {
+    fn tra(&self, h: &Hoi, k: &Khoa, con: &dyn Fn() -> bool) -> Vec<Trang> {
         let p = h.loi.last().map_or("", |x| x.1.as_str());
         let c: Vec<char> = p.chars().collect();
         let gon: String = if c.len() > 5_200 {
@@ -592,11 +766,21 @@ impl Ai {
         } else {
             "nghĩ 3 tới 5 từ khoá để tra Wikipedia: tên bài viết hay khái niệm cụ thể, có cả tiếng Việt và tiếng Anh, sát đề tài nhất đứng trước"
         };
-        let q = format!(
-            "Dưới đây là một yêu cầu gửi cho người khác. Việc của bạn chỉ là {viec}. Không đưa tên người riêng tư vào.\n\
-             Mỗi dòng một từ khoá, dạng `vi: …` hoặc `en: …`, không viết gì khác.\n<<<\n{gon}\n>>>"
-        );
-        let Ok(d) = self.tra_loi(&Hoi { loi: vec![(true, q)], ..Default::default() }, k) else { return vec![] };
+        let q = |gon: &str| {
+            format!(
+                "Dưới đây là một yêu cầu gửi cho người khác. Việc của bạn chỉ là {viec}. Không đưa tên người riêng tư vào.\n\
+                 Mỗi dòng một từ khoá, dạng `vi: …` hoặc `en: …`, không viết gì khác.\n<<<\n{gon}\n>>>"
+            )
+        };
+        let nhe = h.nhe.last().map(|x| (Vai::Nguoi, q(&x.1.chars().take(1_500).collect::<String>())));
+        let hoi = Hoi {
+            loi: vec![(true, q(&gon))],
+            nhe: nhe.into_iter().collect(),
+            so: h.so,
+            lan: h.lan,
+            ..Default::default()
+        };
+        let Ok(d) = self.tra_loi(&hoi, k, con) else { return vec![] };
         let tu = doc_tu_khoa(&d.chu);
         if h.moi {
             return tim::tin_moi(&self.doc, &self.noi.tin, &tu);
@@ -618,8 +802,18 @@ mod thu {
     #[test]
     fn xep_mau() {
         let ds: Vec<Value> = [
-            "gemini-2.5-flash", "gemini-pro-latest", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-carbon", "gemini-helium",
-            "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash-image", "gemini-4-live", "gemma-4", "gemini-4-hydrogen",
+            "gemini-2.5-flash",
+            "gemini-pro-latest",
+            "gemini-3.8-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-4-carbon",
+            "gemini-helium",
+            "gemini-3-flash-preview",
+            "gemini-flash-latest",
+            "gemini-2.5-flash-image",
+            "gemini-4-live",
+            "gemma-4",
+            "gemini-4-hydrogen",
         ]
         .map(m)
         .into();
@@ -627,11 +821,24 @@ mod thu {
         assert_eq!(
             v,
             [
-                "gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-3-flash-preview",
-                "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-4-carbon", "gemini-pro-latest"
+                "gemini-helium",
+                "gemini-4-hydrogen",
+                "gemini-3.8-flash",
+                "gemini-2.5-flash",
+                "gemini-3-flash-preview",
+                "gemini-flash-latest",
+                "gemini-3.5-flash-lite",
+                "gemini-4-carbon",
+                "gemini-pro-latest"
             ]
         );
-        let g = [json!({"id": "whisper-large-v3"}), json!({"id": "llama-3.1-8b-instant", "context_window": 131072}), json!({"id": "openai/gpt-oss-20b"}), json!({"id": "openai/gpt-oss-120b"}), json!({"id": "x-70b", "active": false})];
+        let g = [
+            json!({"id": "whisper-large-v3"}),
+            json!({"id": "llama-3.1-8b-instant", "context_window": 131072}),
+            json!({"id": "openai/gpt-oss-20b"}),
+            json!({"id": "openai/gpt-oss-120b"}),
+            json!({"id": "x-70b", "active": false}),
+        ];
         let v: Vec<String> = xep_groq(&g).into_iter().map(|m| m.ten).collect();
         assert_eq!(v, ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.1-8b-instant"]);
     }
@@ -663,7 +870,15 @@ mod thu {
     }
     #[test]
     fn tu_khoa() {
-        let v = doc_tu_khoa("vi: Mèo nhà\n- en: Cat behavior\n1. en: \"Righting reflex\"\nĐây là chú thích: abc\nzz: bỏ");
-        assert_eq!(v, [("vi".into(), "Mèo nhà".to_string()), ("en".into(), "Cat behavior".into()), ("en".into(), "Righting reflex".into())]);
+        let v =
+            doc_tu_khoa("vi: Mèo nhà\n- en: Cat behavior\n1. en: \"Righting reflex\"\nĐây là chú thích: abc\nzz: bỏ");
+        assert_eq!(
+            v,
+            [
+                ("vi".into(), "Mèo nhà".to_string()),
+                ("en".into(), "Cat behavior".into()),
+                ("en".into(), "Righting reflex".into())
+            ]
+        );
     }
 }

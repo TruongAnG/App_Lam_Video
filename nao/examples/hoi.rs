@@ -21,7 +21,13 @@ fn main() {
     println!();
     eprintln!(
         "{:?}; đọc {} mẩu {:.2}s ({:.0}/s); viết {} mẩu {:.2}s ({:.1}/s)",
-        d.het, d.doc, d.giay_doc, d.doc as f64 / d.giay_doc, d.viet, d.giay_viet, d.viet as f64 / d.giay_viet
+        d.het,
+        d.doc,
+        d.giay_doc,
+        d.doc as f64 / d.giay_doc,
+        d.viet,
+        d.giay_viet,
+        d.viet as f64 / d.giay_viet
     );
     if let Ok(s) = std::fs::read_to_string("/proc/self/status") {
         for l in s.lines().filter(|l| l.starts_with("VmHWM") || l.starts_with("VmRSS")) {

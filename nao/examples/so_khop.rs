@@ -12,7 +12,9 @@ fn main() {
     for q in std::fs::read_to_string(&a[2]).expect("đọc câu hỏi").split("\n====\n") {
         let toi_da = a.get(3).and_then(|x| x.parse().ok()).unwrap_or(80);
         let loi = [(Vai::Nguoi, q)];
-        let d = n.hoi(&loi, &Cach { nong: 0.0, toi_da, ..Default::default() }, &AtomicBool::new(false), &mut |_| {}).expect("hỏi");
+        let d = n
+            .hoi(&loi, &Cach { nong: 0.0, toi_da, ..Default::default() }, &AtomicBool::new(false), &mut |_| {})
+            .expect("hỏi");
         ra.push((n.xep(&loi), d.chu));
     }
     println!("{{\"tach\":{tach:?},\"hoi\":[");
