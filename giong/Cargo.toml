@@ -1,0 +1,9 @@
+[package]
+name = "giong"
+version = "0.1.0"
+edition = "2021"
+description = "Giọng đọc Supertonic 3 chạy bằng Rust thuần (rten)"
+[dependencies]
+rten = { version = "0.28", default-features = false, features = ["onnx_format", "contrib", "random"] }
+rten-tensor = "0.28"
+unicode-normalization = "0.1"

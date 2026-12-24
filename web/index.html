@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xưởng video</title>
+<meta name="claude:search" content="Xưởng làm video chạy ngay trên trang này. Gõ đề tài hoặc đưa tư liệu, tổ AI tìm thêm, viết kịch bản, chọn hình, đọc giọng rồi dựng thành video MP4. Có 52 kiểu hình chia theo từng repo skill, giọng tiếng Việt, tiếng Anh, tiếng Trung và nhiều thứ tiếng khác.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="stylesheet" href="chu/chu.css">
+<link rel="stylesheet" href="giao_dien.css">
+</head>
+<body>
+<div id="app"><div class="mo_dau"><h1>Xưởng video</h1><p id="mo_chu" class="phu">Đang mở xưởng…</p><progress id="mo_tien" max="1" value="0"></progress></div></div>
+<script src="xuong.js"></script>
+<script>
+// Cả app là Rust, biên dịch thành xuong_bg.wasm. Đoạn này chỉ tải lõi đó về rồi bật lên.
+(async () => {
+  const chu = document.getElementById("mo_chu"), tien = document.getElementById("mo_tien");
+  const CO = 1; // cỡ lõi, tệp dựng tự điền lại
+  try {
+    const r = await fetch("xuong_bg.wasm");
+    if (!r.ok) throw new Error("mã " + r.status);
+    let da = 0;
+    const dem = new TransformStream({ transform(m, c) { da += m.byteLength; tien.value = Math.min(1, da / CO); c.enqueue(m); } });
+    const dong = new Response(r.body.pipeThrough(dem), { headers: { "content-type": "application/wasm" } });
+    const mo_dun = await WebAssembly.compileStreaming(dong);
+    window.mo_dun = mo_dun; // các luồng nền dùng chung lõi này
+    await wasm_bindgen({ module_or_path: mo_dun });
+    wasm_bindgen.chay();
+  } catch (e) {
+    tien.hidden = true;
+    chu.textContent = "Chưa mở được xưởng (" + ((e && e.message) || e) + "). Tải lại trang giúp mình.";
+  }
+})();
+</script>
+</body>
+</html>

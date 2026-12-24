@@ -1,0 +1,88 @@
+# 7 thể loại lấy từ danh sách awesome-claude-video-skills. Repo này không có kiểu hình riêng nên mượn kiểu của các repo khác.
+
+== tl_san_pham sp_sang san_pham f4 hien_dai
+Giới thiệu sản phẩm | Product launch | 产品介绍
+~ Bình giữ nhiệt trong bốn cảnh: vấn đề, món đồ, điểm mạnh, lời mời.
+> Trưa rồi mà cốc nước đá đã tan hết. | Noon, and your iced water is already warm. | 才到中午，冰水就不冰了。
+nhan_vat tron vao; nguoi=.om_dau.met; hinh=🥤
+> Bình Suối giữ lạnh suốt hai mươi bốn giờ. | The Brook bottle keeps it cold for twenty-four hours. | 小溪水壶，保冷二十四小时。
+so_lon tron dung; so=24 | giờ giữ lạnh | hours cold | 小时保冷; hinh=🧊; tieng=ting
+> Nắp vặn một tay. Vỏ thép không gỉ. Vừa hộc xe đạp. | One-hand lid. Stainless steel. Fits a bike cage. | 单手开盖。不锈钢外壳。正好放进自行车水壶架。
+danh_sach tron dung; hinh=✋ nắp một tay | one-hand lid | 单手开盖 @Nắp + 🛡️ thép không gỉ | stainless steel | 不锈钢 @thép + 🚲 vừa hộc xe đạp | fits a bike | 适合自行车 @xe
+> Bình Suối. Mang con suối đi theo. | Brook. Take the stream with you. | 小溪水壶。把小溪带在身边。
+ket tron ra; chu=Mang con suối đi theo | Take the stream with you | 把小溪带在身边; nhan=con suối | stream | 小溪; hinh=💧
+
+== tl_giai_thich cat_giay giai_thich m3 to_mo
+Giải thích | Explainer | 讲解
+~ Vì sao đá lại nổi trên nước. Hỏi, trả lời ngắn, đi từng bước.
+> Đá cũng là nước. Vậy sao nó lại nổi? | Ice is water too. So why does it float? | 冰也是水。那它为什么会浮起来？
+mo_man bang_tuyet vao; chu=Sao đá lại nổi? | Why does ice float? | 冰为什么会浮？; nhan=nổi | float | 浮; hinh=🧊; tieng=nuoc
+> Khi đông lại, các hạt nước xếp thưa ra, nên đá nở to hơn. | As it freezes, water spreads out into a looser pattern, so ice takes up more room. | 结冰时，水分子排得更松，所以冰的体积变大了。
+so_sanh tron dung; hinh=💧 nước, khít | water, tight | 水，紧密 + 🧊 đá, thưa | ice, loose | 冰，松散
+> Cùng một cân, đá chiếm nhiều chỗ hơn, nên nhẹ hơn nước xung quanh. | For the same weight it fills more space, so it is lighter than the water around it. | 同样的重量，冰占的地方更大，所以比周围的水轻。
+nhan_vat phong_lab phai; nguoi=.chi.vui; hinh=⚖️
+> Nhờ vậy mặt hồ đóng băng, mà cá ở dưới vẫn sống. | That is why a lake freezes on top, and the fish below stay alive. | 所以湖面结了冰，下面的鱼还能活着。
+ket duoi_nuoc ra; chu=Cá vẫn sống khoẻ | The fish are fine | 鱼活得好好的; nhan=sống khoẻ | fine | 好好的; hinh=🐟; tieng=bong_bong
+
+== tl_ngan b6 meo m1 vui
+Video ngắn mạng xã hội | Social short | 短视频
+~ Câu đầu níu người xem, ba ý nhanh, kết bằng câu hỏi.
+> Dừng lại! Bạn đang rửa chén sai cách. | Stop! You are washing dishes the wrong way. | 停！你洗碗的方法不对。
+mo_man bep vao; chu=Dừng lại! | Stop! | 停！; nhan=Dừng | Stop | 停; nguoi=.chi.soc; hinh=🍽️; tieng=dam
+> Ngâm nồi trước khi ăn. Rửa ly trước, rửa chảo sau. | Soak the pot before you eat. Glasses first, pans last. | 吃饭前先泡锅。先洗杯子，最后洗锅。
+danh_sach bep dung; hinh=🍲 ngâm nồi trước | soak the pot | 先泡锅 @nồi + 🥛 ly rửa đầu tiên | glasses first | 先洗杯子 @ly + 🍳 chảo rửa cuối | pans last | 最后洗锅 @chảo; tieng=ting@nồi,ting@ly,ting@chảo
+> Nhà bạn ai rửa chén? Gắn tên người đó vào. | Who does the dishes at your place? Tag them. | 你家谁洗碗？圈他出来。
+ket bep ra; chu=Ai rửa chén? | Who does the dishes? | 谁洗碗？; nhan=Ai | Who | 谁; nguoi=.chi.cuoi; tieng=cuoi
+
+== tl_dan b5 meo f3 hien_dai
+Người dẫn | Presenter | 主持人
+~ Người dẫn đứng góc màn hình, bảng hình ở giữa. Hợp điểm tin, mẹo, nhận xét.
+> Chào bạn, ba mẹo học bài cho tuần thi. | Hi there. Three study tips for exam week. | 你好，考试周的三个学习方法。
+mo_man tron vao; chu=3 mẹo tuần thi | 3 exam week tips | 考试周3招; nhan=3 mẹo | 3 | 3招; hinh=📚
+> Một, học xong thì gấp sách lại, tự kể lại bằng lời mình. | One: close the book and explain it in your own words. | 第一，学完把书合上，用自己的话讲一遍。
+vat_the tron dung; hinh=🗣️ tự kể lại | explain it | 自己讲一遍 + 📕; tieng=giay_lat@gấp
+> Hai, chia nhỏ ra nhiều ngày, đừng dồn vào một đêm. | Two: spread it over several days, not one night. | 第二，分成几天学，别挤在一个晚上。
+so_sanh tron dung; hinh=📅 nhiều ngày | many days | 分几天 + 🌙 một đêm | one night | 一个晚上
+> Ba, ngủ đủ. Đừng đổi giấc ngủ lấy thêm một trang. | Three: sleep enough. Do not trade sleep for one more page. | 第三，睡够觉。别用睡眠去换多看一页书。
+ket tron ra; chu=Ngủ đủ nhé | Get your sleep | 记得睡够; nhan=Ngủ đủ | sleep | 睡够; hinh=🛌
+
+== tl_ke a5 ke_chuyen m5 dan_gian
+Kể chuyện | Storytelling | 讲故事
+~ Truyện cổ tích Cây khế, bốn cảnh có mở, thắt và kết.
+@ ma=em ten=Người em|The younger brother|弟弟 toc=ngan mau_toc=#2b2020 ao=#8a6a48 co=0.95
+@ ma=anh ten=Người anh|The older brother|哥哥 toc=ngan mau_toc=#2b2020 rau=1 mau_rau=#2b2020 ao=#8b2f3a kieu_ao=vest co=1.08
+> Ngày xưa, người em nghèo chỉ có một cây khế. | Long ago, a poor younger brother owned nothing but a starfruit tree. | 从前，穷弟弟只有一棵杨桃树。
+nhan_vat dong_que vao; nguoi=em.dung.vui; hinh=🌳; tieng=nen_chim
+> Chim thần tới ăn khế, rồi hứa: ăn một quả, trả cục vàng, may túi ba gang mang đi mà đựng. | A magic bird came to eat, and promised: one fruit, one piece of gold. Bring a small bag to carry it. | 神鸟来吃杨桃，说：吃一颗，还一块金。缝个小袋子来装吧。
+nhan_vat dong_que phai; nguoi=em.chi_len.soc; hinh=🦅 @Chim + 🪙 @vàng; tieng=gio
+> Người anh nghe chuyện, liền may cái túi thật to. | The older brother heard the story, and sewed an enormous bag. | 哥哥听说了，就缝了一个特别大的袋子。
+nhan_vat co_dai vao; nguoi=anh.gio_tay.tham; hinh=💰
+> Túi nặng quá, chim nghiêng cánh giữa biển. Anh ta mất cả vàng. | The bag was too heavy, and the bird tipped over the sea. He lost all the gold. | 袋子太重，神鸟在海上一歪。金子全都没了。
+ket bien ra; chu=Tham thì mất hết | Greed loses it all | 贪心就全没了; nhan=mất hết | loses it all | 全没了; hinh=🌊; tieng=nuoc@biển
+
+== tl_chu toi_gian phan_tich m2 lofi
+Chữ chuyển động | Kinetic text | 动态文字
+~ Chỉ có chữ, một ý, bốn nhịp.
+> Xong. | Done. | 完成。
+chu_lon tron vao; chu=Xong | Done | 完成; nhan=Xong | Done | 完成
+> Hơn là hoàn hảo mà nằm mãi trong máy. | Beats perfect, sitting forever on your drive. | 胜过完美，却一直躺在电脑里。
+chu_lon tron dung; chu=hơn là hoàn hảo | beats perfect | 胜过完美; nhan=hoàn hảo | perfect | 完美
+> Đăng đi. Rồi sửa ở bài sau. | Post it. Then fix it in the next one. | 发出去吧。下一个再改。
+chu_lon tron vao; chu=Đăng đi | Post it | 发出去; nhan=Đăng | Post | 发
+> Người ta nhớ thứ bạn đã làm, không nhớ thứ bạn định làm. | People remember what you made, not what you meant to make. | 人们记得你做过的，不记得你打算做的。
+ket tron ra; chu=Làm rồi mới có | Made beats meant | 做了才算; nhan=Làm rồi | Made | 做了
+
+== tl_nhac riso loi_tho f4 lofi
+Lời bài hát | Lyric video | 歌词视频
+~ Không có giọng đọc, chỉ nhạc và lời hiện theo nhịp. Bạn thay lời của mình vào.
+! nhac_to=1
+>
+mo_man bien vao; chu=Chạy xe ra biển | Riding to the sea | 骑车去海边; nhan=biển | sea | 海边; hinh=🛵; nghi=3
+>
+nhan_vat duong phai; chu=Nắng rơi đầy vai | Sun on our shoulders | 阳光洒满肩; nhan=Nắng | Sun | 阳光; nguoi=.gio_tay.cuoi; hinh=☀️; nghi=3
+>
+nhan_vat bien dung; chu=Mình không hẹn ai | No plans at all | 没有约任何人; nhan=không hẹn | No plans | 没有约; nguoi=.mua.phe + .mua.cuoi; nghi=3
+>
+nhieu_hinh bien phai; chu=Chỉ hẹn mùa hè | Just the summer | 只约了夏天; nhan=mùa hè | summer | 夏天; hinh=🌴 + 🐚 + 🍉; nghi=3
+>
+ket bien ra; chu=Mùa hè ở lại | Summer, stay | 夏天别走; nhan=ở lại | stay | 别走; nguoi=.vay.cuoi; hinh=🌅; nghi=3.4

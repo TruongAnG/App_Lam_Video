@@ -1,0 +1,19 @@
+[package]
+name = "cong_cu"
+version = "0.1.0"
+edition = "2021"
+description = "Công cụ của Xưởng video: dựng trang, tải bộ giọng, mở app trên máy, làm lại video mẫu"
+publish = false
+
+[dependencies]
+loi = { path = "../loi" }
+tieng = { path = "../tieng" }
+giong = { path = "../giong" }
+serde_json = "1"
+png = "0.18"
+flate2 = "1"
+sha2 = "0.10"
+tar = "0.4"
+bzip2 = "0.6"
+# phải đúng bằng số bản của wasm-bindgen trong web/Cargo.toml
+wasm-bindgen-cli-support = "=0.2.130"

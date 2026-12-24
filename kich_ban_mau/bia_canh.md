@@ -1,0 +1,12 @@
+do_thi 3 0.95
+mo_xe 2 0.9
+toi_gian 2 0.95
+b1 3 0.8
+b9 3 0.95
+toan 2 0.9
+dang_truc 2 0.9
+tl_san_pham 2 0.9
+ban_do 2 0.85
+a6 3 0.7
+dan_koe 2 0.9
+tl_ke 2 0.8

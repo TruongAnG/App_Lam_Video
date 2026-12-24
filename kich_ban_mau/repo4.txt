@@ -1,0 +1,74 @@
+# 7 chất liệu lấy từ animate.
+
+== cat_giay cat_giay giai_thich f2 vui
+Cá heo ngủ nửa bộ não | Dolphins sleep half a brain at a time | 海豚只用半个大脑睡觉
+> Cá heo ngủ mà vẫn mở một mắt. | Dolphins sleep with one eye open. | 海豚睡觉的时候，会睁着一只眼。
+mo_man duoi_nuoc vao; chu=Ngủ mà mở mắt? | Asleep, one eye open? | 睁着眼睡觉？; nhan=mở mắt | eye open | 睁着眼; hinh=🐬; tieng=nen_bong
+> Vì mỗi lần chỉ một nửa bộ não ngủ. Nửa kia thức canh. | Because only half of its brain sleeps at a time. The other half keeps watch. | 因为它每次只让半个大脑睡觉，另一半在放哨。
+so_sanh duoi_nuoc dung; hinh=😴 nửa này ngủ | this half sleeps | 这半在睡 @ngủ + 👁️ nửa kia canh | that half watches | 那半放哨 @canh
+> Nhờ vậy nó vẫn nhớ ngoi lên để thở. | That way it still remembers to come up for air. | 这样，它才记得浮上来换气。
+nhan_vat bien phai; nguoi=.chi.soc; hinh=🐬; tieng=nuoc@ngoi
+> Nghe giống bạn trong giờ họp sáng thứ Hai. | Sounds like you in a Monday morning meeting. | 听起来，很像周一早上开会的你。
+ket van_phong ra; chu=Thứ Hai đi họp | Monday meeting mode | 周一开会的你; nhan=Thứ Hai | Monday | 周一; nguoi=.ngoi.ngu; hinh=☕; tieng=cuoi
+
+== gach_cheo gach_cheo ke_chuyen m5 am_ap
+Bác thợ sửa đồng hồ | The watch repairman | 修表师傅
+@ ma=bac_tho ten=Bác thợ|The repairman|老师傅 toc=ngan mau_toc=#a8a29a rau=1 mau_rau=#a8a29a kinh=can ao=#7a5c42 kieu_ao=yem
+> Đầu ngõ có một bác thợ, sửa đồng hồ đã bốn mươi năm. | At the end of the alley, an old man has been fixing watches for forty years. | 巷口有一位老师傅，修表已经四十年了。
+nhan_vat pho_viet vao; nguoi=bac_tho.ngoi.vui; hinh=⌚
+> Có người hỏi: giờ ai còn đeo đồng hồ nữa? | Someone asks: who still wears a watch these days? | 有人问：现在谁还戴手表呢？
+so_sanh tron dung; hinh=⌚ ngày xưa | back then | 从前 + 📱 bây giờ | today | 现在
+> Bác cười: tôi có sửa đồng hồ đâu, tôi sửa kỷ niệm của người ta. | He smiles: I do not fix watches. I fix people's memories. | 他笑着说：我修的不是表，是别人的回忆。
+ket phong_khach ra; chu=Sửa kỷ niệm | Fixing memories | 修的是回忆; nhan=kỷ niệm | memories | 回忆; nguoi=bac_tho.cam_tay.vui.⌚; hinh=🕰️
+
+== riso riso danh_sach f4 vui
+Ba món giải nhiệt | Three ways to cool down | 三样消暑好物
+> Trời nóng chảy mỡ. Ba món này cứu bạn. | The heat is melting us. These three will save you. | 天热得要化了。这三样能救你。
+mo_man cho vao; chu=Nóng quá! | So hot! | 太热了！; nhan=Nóng | hot | 热; nguoi=.lau_mo_hoi.met; hinh=☀️
+> Một, nước mía. Hai, trà đá vỉa hè. Ba, kem que. | One, sugarcane juice. Two, iced tea on the pavement. Three, an ice pop. | 一，甘蔗汁。二，路边冰茶。三，冰棍。
+danh_sach pho_viet dung; hinh=🥤 nước mía | sugarcane juice | 甘蔗汁 @mía + 🧊 trà đá | iced tea | 冰茶 @trà + 🍦 kem que | ice pop | 冰棍 @kem; tieng=ting@mía,ting@trà
+> Bạn về đội nào? | Which team are you on? | 你是哪一队的？
+ket cho ra; chu=Bạn về đội nào? | Which team are you? | 你是哪一队？; nhan=đội nào | Which team | 哪一队; nguoi=.gio_tay.cuoi; tieng=reo
+
+== so_tay so_tay phan_tich f3 am_ap
+Cứ vẽ xấu đi | Go on, draw it badly | 放心画丑吧
+* ngua Con ngựa vẽ xấu :: <svg viewBox='0 0 100 100'><path d='M24 46 L62 43 L64 62 L25 64 Z' fill='#f3d6a4' stroke='#3a2f2a' stroke-width='3'/><path d='M60 46 L72 22 L88 27 L86 36 L74 37 L66 60 Z' fill='#f3d6a4' stroke='#3a2f2a' stroke-width='3'/><path d='M29 63 L27 88 M38 63 L41 87 M52 62 L50 89 M60 62 L65 86' fill='none' stroke='#3a2f2a' stroke-width='3.4'/><path d='M24 47 L12 58 L15 70 M23 49 L17 62' fill='none' stroke='#8a5a3a' stroke-width='3'/><path d='M72 22 L70 12 L77 20 M68 27 L60 28 L66 33 L57 36 L63 41' fill='none' stroke='#8a5a3a' stroke-width='3'/><circle cx='78' cy='27' r='3' fill='#3a2f2a'/><path d='M80 34 L87 32' fill='none' stroke='#3a2f2a' stroke-width='2.4'/></svg>
+> Trang đầu tiên của cuốn sổ nào cũng đáng sợ. | The first page of any sketchbook is scary. | 每一本画本的第一页，都让人害怕。
+nhan_vat tron vao; nguoi=.suy_nghi.so; hinh=📓
+> Vậy thì vẽ thật xấu vào đó. Cố tình vẽ xấu. | So draw something ugly on it. Ugly on purpose. | 那就在上面画个丑的，故意画丑。
+vat_the tron dung; chu=Cố tình vẽ xấu | Ugly on purpose | 故意画丑; nhan=xấu | Ugly | 丑; hinh=ngua; tieng=phan
+> Sang trang hai, bạn hết sợ rồi. | By page two, you are not afraid any more. | 到了第二页，你就不怕了。
+ket tron ra; chu=Trang hai dễ hơn | Page two is easier | 第二页就容易了; nhan=dễ hơn | easier | 容易; nguoi=.gio_tay.vui; tieng=giay_lat
+
+== toan toan giai_thich m3 to_mo
+Mẹo ba, bốn, năm | The three, four, five trick | 勾三股四弦五
+* tam_giac Tam giác vuông :: <svg viewBox='0 0 100 100'><path d='M16 84 L88 84 L16 30 Z' fill='#2b6f8f' stroke='#7fd3f0' stroke-width='3'/><path d='M16 73 L27 73 L27 84' fill='none' stroke='#ffffff' stroke-width='2.6'/></svg>
+* o_vuong Ba hình vuông :: <svg viewBox='14 -6 112 122'><rect x='20' y='40' width='30' height='30' fill='#2f8f9d'/><rect x='50' y='70' width='40' height='40' fill='#4a78c8'/><g transform='matrix(0.8 0.6 0.6 -0.8 50 40)'><rect x='0' y='0' width='50' height='50' fill='#d9a531'/><path d='M10 0 L10 50 M20 0 L20 50 M30 0 L30 50 M40 0 L40 50 M0 10 L50 10 M0 20 L50 20 M0 30 L50 30 M0 40 L50 40' fill='none' stroke='#0e0f13' stroke-width='1.4'/></g><path d='M30 40 L30 70 M40 40 L40 70 M20 50 L50 50 M20 60 L50 60 M60 70 L60 110 M70 70 L70 110 M80 70 L80 110 M50 80 L90 80 M50 90 L90 90 M50 100 L90 100' fill='none' stroke='#0e0f13' stroke-width='1.4'/><path d='M50 70 L90 70 L50 40 Z' fill='#e8ecef'/></svg>
+> Một tam giác vuông có hai cạnh góc vuông là 3 và 4. Cạnh thứ ba dài bao nhiêu? | A right triangle has two short sides, 3 and 4. How long is the third side? | 一个直角三角形，两条直角边是三和四。第三条边有多长？
+vat_the tron vao; chu=Cạnh thứ ba? | The third side? | 第三条边？; hinh=tam_giac 3, 4 và ? | 3, 4 and ? | 3、4、？
+> Ba nhân ba là 9. Bốn nhân bốn là 16. Cộng lại thành 25. | Three squared is 9. Four squared is 16. Together they make 25. | 三的平方是九，四的平方是十六，加起来是二十五。
+cong_thuc tron dung; chu=3² + 4² = 25; nhan=25; hinh=o_vuong 9 và 16 gộp thành 25 | 9 and 16 make 25 | 9加16等于25; tieng=phan
+> Lấy căn bậc hai của 25, ta được 5. | The square root of 25 is 5. | 二十五开平方，就是五。
+so_lon tron dung; so=5 | là cạnh thứ ba | is the third side | 就是第三条边; tieng=dung
+> Thợ xây vẫn dùng mẹo 3, 4, 5 để kẻ một góc thật vuông. | Builders still use 3, 4, 5 to lay out a perfect right angle. | 工人们至今还用三四五来画一个标准的直角。
+ket tron ra; chu=3, 4, 5 là góc vuông | 3, 4, 5 makes a right angle | 3、4、5就是直角; nhan=3, 4, 5 | 3, 4, 5 | 3、4、5; hinh=👷
+
+== dang_truc dang_truc giai_thich f3 hien_dai
+Tin nhắn đi đường nào? | Where does your message go? | 你的消息走哪条路？
+> Bạn bấm gửi. Tin nhắn không bay thẳng sang máy người kia. | You tap send. The message does not fly straight to the other phone. | 你点了发送。消息并不会直接飞到对方的手机上。
+nhan_vat tron vao; nguoi=.dien_thoai.vui; hinh=✉️; tieng=vut_nhe@gửi
+> Nó qua trạm sóng, tới máy chủ, rồi mới vòng về máy người nhận. | It goes to a tower, then to a server, and only then back out to your friend. | 它先到基站，再到服务器，最后才回到对方的手机。
+hanh_trinh tron phai; hinh=✉️ =1 + 📱 bạn | you | 你 + 📡 trạm sóng | tower | 基站 @trạm + 🖥️ máy chủ | server | 服务器 @chủ + 📲 người nhận | your friend | 对方 @nhận
+> Cả chuyến đi đó thường chưa tới một giây. | The whole trip usually takes less than a second. | 这一整趟，通常不到一秒。
+so_lon tron ra; so=<1 | giây | second | 秒; hinh=⏱️; tieng=ting
+
+== pixel pixel ke_chuyen m4 game_8bit
+Con bọ thật trong máy tính | A real bug in the computer | 电脑里真正的虫子
+> Năm 1947, chiếc máy tính Mark Hai ở Harvard bị trục trặc. | In 1947, the Mark Two computer at Harvard had a fault. | 一九四七年，哈佛的马克二号计算机出了故障。
+mo_man phong_lab vao; chu=Năm 1947, máy hỏng | 1947: machine down | 1947年，机器坏了; nhan=máy hỏng | down | 坏了; hinh=🖥️; tieng=nhieu
+> Kỹ sư mở máy ra, thấy một con bướm đêm kẹt ở bên trong. | Engineers opened it and found a moth stuck inside. | 工程师打开机器，发现里面卡着一只飞蛾。
+phong_to phong_lab vao; hinh=🖥️ kẹt bên trong | stuck inside | 卡在里面 + 🦋; tieng=hoi
+> Họ dán nó vào sổ và ghi: lần đầu tìm thấy một con bọ thật. | They taped it into the logbook, and wrote: first actual case of bug being found. | 他们把它贴进日志，写道：第一次真的抓到了虫子。
+nhan_vat phong_lab dung; nguoi=.gio_tay.cuoi; hinh=📓 + 🦋; tieng=giay_dan@dán
+> Cuốn sổ ấy vẫn còn trong bảo tàng. | That logbook is still kept in a museum. | 那本日志，至今还保存在博物馆里。
+ket phong_lab ra; chu=Con bọ nổi tiếng nhất | The most famous bug | 最有名的虫子; nhan=nổi tiếng nhất | most famous | 最有名; hinh=🏛️; tieng=len_cap

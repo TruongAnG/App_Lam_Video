@@ -1,0 +1,7 @@
+[alias]
+xay = "run --release -q -p cong_cu -- xay"
+giong = "run --release -q -p cong_cu -- giong"
+mo = "run --release -q -p cong_cu -- mo"
+
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

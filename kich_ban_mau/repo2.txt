@@ -1,0 +1,49 @@
+# 4 kiểu lấy từ faceless-video-skills.
+
+== vi_sao vi_sao giai_thich f3 to_mo
+Vì sao nước biển mặn? | Why is the sea salty? | 海水为什么是咸的？
+> Nước sông thì ngọt. Nước mưa cũng ngọt. Vậy vì sao nước biển lại mặn? | River water is fresh. Rain is fresh too. So why is the sea salty? | 河水是淡的，雨水也是淡的。那海水为什么是咸的？
+mo_man bien vao; chu=Vì sao nước biển mặn? | Why is the sea salty? | 海水为什么是咸的？; nhan=mặn | salty | 咸; hinh=🌊; nguoi=.suy_nghi.nghi; tieng=nuoc
+> Mưa bào mòn đá, mang theo một chút muối khoáng. Sông chở chúng ra biển. | Rain wears down rock and picks up a little salt. Rivers carry it to the sea. | 雨水冲刷岩石，带走一点点盐分。河流把它们送进大海。
+chuoi nui phai; hinh=🌧️ mưa | rain | 雨 @Mưa + 🪨 đá | rock | 岩石 @đá + 🏞️ sông | river | 河 @Sông + 🌊 biển | sea | 海 @biển
+> Nắng làm nước bay hơi, còn muối thì ở lại. | The sun turns the water into vapour, but the salt stays behind. | 太阳让水蒸发，盐却留了下来。
+so_sanh bien dung; hinh=💧 nước bay đi | water leaves | 水走了 + 🧂 muối ở lại | salt stays | 盐留下
+> Cứ thế suốt bao nhiêu triệu năm. Giờ mỗi lít nước biển có chừng 35 gam muối. | It went on for millions of years. Now each litre of seawater holds about 35 grams of salt. | 就这样过了千百万年。现在每升海水里大约有三十五克盐。
+so_lon bien ra; so=35 | gam muối mỗi lít | grams of salt per litre | 克盐，每升; hinh=🧂
+
+== neu_nhu neu_nhu gia_dinh m1 hoi_hop
+Nếu bạn không cần ngủ nữa? | What if you never slept again? | 如果你再也不用睡觉？
+> Nếu từ ngày mai bạn không cần ngủ nữa thì sao? | What if, from tomorrow, you never needed sleep again? | 如果从明天起，你再也不用睡觉呢？
+mo_man phong_ngu vao; chu=Không cần ngủ nữa? | No more sleep? | 不用睡觉了？; nhan=ngủ | sleep | 睡觉; nguoi=.gio_tay.soc; hinh=🛏️
+> Đêm đầu tiên, bạn có thêm tám tiếng, thấy mình như siêu nhân. | The first night, you get eight extra hours and feel like a superhero. | 第一晚，你多出八个小时，觉得自己像超人。
+nhan_vat dem phai; nguoi=.bay.cuoi; hinh=🌃; tieng=vut@siêu
+> Sau một năm, bạn có thêm hơn 120 ngày so với mọi người. | After a year, you have over 120 more days than everyone else. | 一年之后，你比别人多了一百二十多天。
+so_lon tron dung; so=121 | ngày mỗi năm | days a year | 天，每年; hinh=📅
+> Nhưng ba giờ sáng nào cả thành phố cũng ngủ, trừ bạn. | But at three every morning, the whole city is asleep, except you. | 可是每天凌晨三点，整个城市都睡了，只有你醒着。
+nhan_vat dem ra; nguoi=.ngoi.buon; hinh=🌙
+> Bạn có đổi không? | Would you take the deal? | 你愿意换吗？
+ket phong_ngu vao; chu=Bạn có đổi không? | Would you take it? | 你愿意换吗？; nhan=đổi | take it | 换; nguoi=.nhun_vai.nghi
+
+== sinh_ton sinh_ton ke_chuyen m2 hoi_hop
+28 người trên biển băng | 28 men on the ice | 冰海上的28个人
+@ ma=truong_doan ten=Trưởng đoàn Shackleton|Shackleton|沙克尔顿 ao=#4c5a63 kieu_ao=hoodie mu=len mau_mu=#8a4a34 rau=1 mau_rau=#4a3a30 toc=ngan mau_toc=#4a3a30
+> Năm 1915, băng ở Nam Cực bóp nát con tàu Endurance. 28 người kẹt lại giữa biển băng. | In 1915, Antarctic ice crushed the ship Endurance. 28 men were stranded on the frozen sea. | 一九一五年，南极的冰压碎了坚忍号。二十八个人被困在冰海上。
+mo_man bang_tuyet vao; chu=28 người, một biển băng | 28 men, one frozen sea | 28个人，一片冰海; nhan=28 người | 28 men | 28个人; hinh=🚢; tieng=go@nát
+> Họ trôi trên băng nhiều tháng, rồi chèo thuyền tới một hòn đảo hoang. | They drifted on the ice for months, then rowed to an empty island. | 他们在冰上漂了好几个月，然后划船到了一座荒岛。
+hanh_trinh bang_tuyet phai; hinh=🛶 =1 + 🧊 tảng băng | drifting ice | 浮冰 + 🏝️ đảo hoang | empty island | 荒岛; so=10/1915 – 4/1916
+> Trưởng đoàn cùng năm người vượt biển đi tìm cứu hộ. | Their leader and five others crossed the ocean to find help. | 队长带着五个人，横渡大海去求救。
+nhan_vat bien rung; nguoi=truong_doan.khoanh_tay.ngau; hinh=⛵; tieng=gio,nuoc
+> Ngày 30 tháng 8 năm 1916, ông quay lại. Đủ 28 người, không thiếu một ai. | On August 30, 1916, he came back. All 28 were alive. | 一九一六年八月三十日，他回来了。二十八个人，一个都没少。
+ket bang_tuyet ra; chu=Đủ cả 28 người | All 28 alive | 28人全部生还; nhan=Đủ cả | All | 全部; nguoi=truong_doan.vay.vui
+
+== ve_tay ve_tay so_sanh f2 vui
+Phin hay máy? | Phin or machine? | 滴漏壶还是咖啡机？
+* phin Phin cà phê :: <svg viewBox='0 0 100 100'><rect x='31' y='24' width='38' height='25' rx='3' fill='#c5ced5'/><rect x='58' y='24' width='11' height='25' rx='3' fill='#a9b4bd'/><rect x='27' y='17' width='46' height='8' rx='4' fill='#97a4ae'/><circle cx='50' cy='12' r='5.5' fill='#6f7d88'/><ellipse cx='50' cy='52' rx='32' ry='4.5' fill='#8c99a3'/><path d='M50 56 L50 74' stroke='#4b2a18' stroke-width='3'/><path d='M33 58 L67 58 L63 95 L37 95 Z' fill='#d8ebf2'/><path d='M35 76 L65 76 L63 95 L37 95 Z' fill='#5a3420'/><path d='M39 62 L41 90' stroke='#ffffff' stroke-width='3'/></svg>
+> Cà phê phin hay cà phê máy, bên nào đáng chờ hơn? | Phin coffee or machine coffee: which one is worth the wait? | 滴漏咖啡和机器咖啡，哪个更值得等？
+so_sanh bep vao; hinh=phin phin | phin | 滴漏壶 + ☕ máy | machine | 咖啡机
+> Máy dùng áp suất, chừng ba mươi giây là xong. | The machine uses pressure. About thirty seconds and it is done. | 咖啡机靠高压，大约三十秒就好。
+so_lon tron dung; so=30 | giây | seconds | 秒; hinh=☕; tieng=nen_may
+> Phin thì để nước tự nhỏ từng giọt, phải đợi vài phút. | The phin lets the water drip on its own. You wait a few minutes. | 滴漏壶让水一滴一滴往下落，要等好几分钟。
+vat_the bep vao; hinh=phin từng giọt một | drop by drop | 一滴一滴; nguoi=.ngoi.phe
+> Vội thì chọn máy. Muốn ngồi lâu với bạn thì chọn phin. | In a hurry, take the machine. To sit with a friend, take the phin. | 赶时间就选机器。想和朋友坐一会儿，就选滴漏壶。
+ket pho_viet ra; chu=Bạn chọn bên nào? | Which one are you? | 你选哪一个？; nhan=bên nào | Which one | 哪一个; nguoi=.an.vui + .chi.cuoi

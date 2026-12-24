@@ -1,0 +1,171 @@
+# 15 kiểu lấy từ claude-animation-skills. Mỗi dòng có dấu | là tiếng Việt | tiếng Anh | tiếng Trung.
+
+== nguoi_que nguoi_que giai_thich m1 vui
+Vì sao ngáp lại lây? | Why do yawns spread? | 哈欠为什么会传染？
+> Một người ngáp, rồi cả phòng ngáp theo. | One person yawns, and the whole room follows. | 一个人打哈欠，整个房间都跟着打。
+dam_dong van_phong vao; chu=Oáp… | Yaaawn… | 啊……; nguoi=.dung.met + .om_dau.met
+> Chỉ cần nhìn, nghe, hay nghĩ tới cái ngáp, bạn cũng dễ ngáp theo. | Just seeing, hearing or thinking about a yawn can set you off. | 看到、听到，甚至想到哈欠，你都容易跟着打。
+nhieu_hinh phong_khach dung; hinh=👀 nhìn | see | 看 @nhìn + 👂 nghe | hear | 听 @nghe + 💭 nghĩ | think | 想 @nghĩ
+> Cứ mười người thì có bốn tới sáu người dễ bị lây. | About four to six people in ten catch it. | 十个人里，大约有四到六个会被传染。
+chu_lon tron vao; chu=4 tới 6 người trong 10 người | 4 to 6 people in 10 | 10人中有4到6人; nhan=4 tới 6 | 4 to 6 | 4到6; hinh=🥱
+> Còn vì sao thì khoa học vẫn đang cãi nhau. Bạn vừa ngáp phải không? | As for why, scientists still argue. Did you just yawn? | 至于为什么，科学家还在争论。你刚才是不是也打哈欠了？
+ket phong_khach vao; chu=Bạn vừa ngáp à? | Did you just yawn? | 你也打哈欠了？; nhan=ngáp | yawn | 哈欠; nguoi=.chi.cuoi; tieng=boing
+
+== vox vox phan_tich m3 to_mo
+Một con tàu làm cả thế giới trễ hàng | The ship that made the world late | 让全世界晚点的一艘船
+> Tháng 3 năm 2021, một con tàu dài 400 mét bị kẹt ngang kênh đào Suez. | In March 2021, a ship 400 metres long got stuck in the Suez Canal. | 二零二一年三月，一艘四百米长的巨轮卡在了苏伊士运河里。
+mo_man bien vao; chu=Kẹt giữa kênh đào | Stuck in the canal | 卡在运河里; nhan=Kẹt | Stuck | 卡; hinh=🚢; tieng=kim_loai@kẹt
+> Khoảng 12 phần trăm thương mại của thế giới đi qua con kênh này. | About 12 percent of world trade passes through this canal. | 全球大约百分之十二的贸易要经过这条运河。
+so_lon bien dung; so=12 | % thương mại thế giới | % of world trade | % 全球贸易; hinh=🌍
+> Hơn ba trăm con tàu phải xếp hàng chờ ở hai đầu. | More than three hundred ships had to wait at both ends. | 三百多艘船只能在两头排队等着。
+nhieu_hinh bien phai; chu=Hơn 300 tàu chờ | 300+ ships waiting | 300多艘船在等; nhan=300 | 300+ | 300多; hinh=🚢 + ⛴️ + 🛳️ + 🚢
+> Sáu ngày sau nó mới nhúc nhích. Chỉ một con tàu mà bao nhiêu nước trễ hàng. | Six days later it finally moved. One ship, and country after country ran late. | 六天后它才动起来。只是一艘船，却让许多国家的货都晚到了。
+ket bien ra; chu=Một con tàu, sáu ngày | One ship, six days | 一艘船，六天; nhan=sáu ngày | six days | 六天; hinh=📦
+
+== kurz kurz giai_thich f3 vu_tru
+Cái máy bơm không nghỉ ngày nào | The pump that never takes a day off | 从不休息的水泵
+> Trong lồng ngực bạn có một cái máy bơm chỉ to cỡ nắm tay. | In your chest there is a pump about the size of your fist. | 你的胸腔里有一台拳头大小的水泵。
+phong_to trong_nguoi vao; hinh=🫀 to cỡ nắm tay | fist-sized | 拳头大小
+> Mỗi ngày nó đập khoảng một trăm nghìn lần. | It beats about one hundred thousand times a day. | 它每天跳动大约十万次。
+so_lon trong_nguoi dung; so=100.000 | lần mỗi ngày | beats a day | 次，每天; hinh=❤️
+> Nó đẩy đi chừng 7.500 lít máu, đủ đầy mấy chục bồn tắm. | It moves about 7,500 litres of blood, enough to fill dozens of bathtubs. | 它推动大约七千五百升血液，能装满几十个浴缸。
+chuoi trong_nguoi phai; hinh=🫀 tim | heart | 心脏 + 🩸 7.500 lít | 7,500 litres | 7500升 + 🛁 mấy chục bồn | dozens of tubs | 几十个浴缸 @bồn
+> Và nó chưa từng xin nghỉ một ngày nào. | And it has never asked for a single day off. | 而且，它从来没有请过一天假。
+ket trong_nguoi vao; chu=Chưa nghỉ ngày nào | Never a day off | 从不请假; nhan=ngày nào | Never | 从不; nguoi=.tim.yeu
+
+== dan_koe dan_koe phan_tich m2 lofi
+bắt đầu nhỏ thôi | start small | 从小处开始
+> Bạn không lười. Việc bạn đặt ra quá to. | You are not lazy. The task is too big. | 你不是懒，是目标太大。
+mo_man tron vao; chu=bạn không lười | you are not lazy | 你不是懒; nhan=không | not | 不是
+> Cắt nó nhỏ lại, nhỏ tới khi thấy buồn cười. | Cut it down until it feels silly. | 把它切小，小到好笑为止。
+chuoi tron dung; hinh=⛰️ quá to | too big | 太大 + 🪨 nhỏ hơn | smaller | 小一点 + 👣 một bước | one step | 一步
+> Hai phút đọc sách. Một cái hít đất. Một câu viết. | Two minutes of reading. One push-up. One sentence. | 看书两分钟。一个俯卧撑。写一句话。
+danh_sach tron dung; hinh=📖 hai phút đọc | two minutes of reading | 看书两分钟 + 💪 một cái hít đất | one push-up | 一个俯卧撑 + ✏️ một câu viết | one sentence | 写一句话
+> Làm xong rồi, bạn sẽ muốn thêm. Thế là đã bắt đầu. | Once it is done, you will want more. You have already started. | 做完了，你会想要更多。这就已经开始了。
+ket tron ra; chu=thế là bắt đầu rồi | you have started | 已经开始了; nhan=bắt đầu | started | 开始
+
+== toi_gian toi_gian so_sanh m2 lofi
+Mỗi ngày một phần trăm | One percent a day | 每天百分之一
+> Mỗi ngày tốt lên một phần trăm, nghe chẳng đáng gì. | One percent better each day sounds like nothing. | 每天进步百分之一，听起来不算什么。
+so_lon tron vao; so=1 | % mỗi ngày | % a day | % 每天
+> Nhưng sau một năm, bạn gấp gần 38 lần ngày đầu. | But after a year, you are almost 38 times day one. | 可是一年之后，你几乎是第一天的三十八倍。
+duong_di tron dung; hinh=. ngày đầu | day one | 第一天 =1 + . 3 tháng | 3 months | 3个月 =2.4 + . 6 tháng | 6 months | 6个月 =6 + . 9 tháng | 9 months | 9个月 =14.7 + . 1 năm | 1 year | 1年 =37.8; so= | lần | times | 倍
+> Còn mỗi ngày tệ đi một phần trăm, cuối năm chỉ còn chưa tới ba phần trăm. | One percent worse each day, and less than three percent is left. | 每天退步百分之一，年底只剩不到百分之三。
+so_sanh tron dung; hinh=📈 tốt lên | better | 进步 =37.8 + 📉 tệ đi | worse | 退步 =0.03
+> Cầu thang nào cũng bắt đầu từ bậc một. | Every staircase starts with step one. | 再高的楼梯，也从第一级开始。
+ket tron ra; chu=Bậc một | Step one | 第一级; nhan=một | one | 一
+
+== do_thi do_thi mo_phong m3 hien_dai
+Gấp giấy tới Mặt Trăng | Folding paper to the Moon | 把纸折到月球
+> Một tờ giấy dày một phần mười milimét. Gấp đôi, rồi gấp đôi nữa. | A sheet of paper is a tenth of a millimetre thick. Fold it, then fold it again. | 一张纸厚零点一毫米。对折，再对折。
+vat_the tron vao; hinh=📄 dày 0,1 mm | 0.1 mm thick | 厚0.1毫米; tieng=giay_lat@gấp
+> Gấp hai mươi lần, nó cao hơn một trăm mét. | Fold it twenty times, and it stands over one hundred metres tall. | 对折二十次，它就超过一百米高。
+so_lon tron dung; so=105 | mét, sau 20 lần gấp | metres, after 20 folds | 米，对折20次; hinh=🏢
+> Gấp bốn mươi hai lần, nó đi quá cả Mặt Trăng. | Fold it forty-two times, and it goes past the Moon. | 对折四十二次，它就越过了月球。
+duong_di tron dung; hinh=. 39 lần | 39 folds | 39次 =54976 + . 40 lần | 40 folds | 40次 =109951 + . 41 lần | 41 folds | 41次 =219902 + 🌕 42 lần | 42 folds | 42次 =439805; so= | km | km | 公里
+> Ngoài đời, gấp tới lần thứ bảy đã rất khó. Nhưng nhân đôi mạnh đến thế đấy. | In real life, the seventh fold is already hard. But that is how strong doubling is. | 现实里，折到第七次就很难了。但翻倍就是这么厉害。
+ket tron ra; chu=Sức mạnh của nhân đôi | The power of doubling | 翻倍的力量; nhan=nhân đôi | doubling | 翻倍
+
+== minecraft minecraft ke_chuyen m4 game_8bit
+Đêm đầu tiên ở thế giới khối | First night in the block world | 方块世界的第一夜
+> Mặt trời sắp lặn. Bạn có mười phút và hai bàn tay không. | The sun is going down. You have ten minutes and empty hands. | 太阳快下山了。你只有十分钟，两手空空。
+mo_man rung vao; chu=Đêm đầu tiên | The first night | 第一个夜晚; nhan=đầu tiên | first | 第一个; nguoi=.dung.boi_roi
+> Đốn cây, ghép bàn, đào một cái hang. | Chop a tree, build a table, dig a cave. | 砍树，做桌子，挖个洞。
+nhieu_hinh rung phai; hinh=🪓 đốn cây | chop | 砍树 @Đốn + 🪵 ghép bàn | build | 做桌子 @ghép + ⛏️ đào hang | dig | 挖洞 @đào; tieng=go@Đốn,da@đào
+> Trời tối. Ngoài kia có tiếng bước chân. | It is dark. There are footsteps outside. | 天黑了。外面有脚步声。
+nhan_vat hang_dong vao; nguoi=.run.so; hinh=🕯️; tieng=buoc@bước
+> Hoá ra là một con gà. | It was only a chicken. | 原来是一只鸡。
+vat_the rung vao; chu=Một con gà! | A chicken! | 一只鸡！; nhan=gà | chicken | 鸡; hinh=🐔; tieng=boing@gà
+
+== roblox roblox gia_dinh m1 vui
+Nếu sàn nhà là nham thạch? | What if the floor is lava? | 如果地板是岩浆？
+> Năm giây nữa, sàn nhà biến thành nham thạch! | In five seconds, the floor turns into lava! | 五秒后，地板就变成岩浆！
+mo_man phong_khach vao; chu=Sàn là nham thạch! | The floor is lava! | 地板是岩浆！; nhan=nham thạch | lava | 岩浆; nguoi=.om_dau.soc; hinh=🌋; tieng=lua
+> Nhảy lên ghế! Nhảy lên bàn! | Jump on the chair! Jump on the table! | 跳上椅子！跳上桌子！
+nhan_vat phong_khach rung; nguoi=.nhay.soc; hinh=🪑; tieng=boing@Nhảy
+> Chỉ còn một chỗ an toàn, mà lại có hai người. | One safe spot left, and two players. | 只剩一个安全的地方，却有两个人。
+nhan_vat nui_lua dung; nguoi=.day.gian + .nga.so; hinh=⚠️
+> Thôi thì ôm nhau, cả hai cùng thắng. | Fine, hug it out. Both of us win. | 算了，抱在一起，两个人都赢。
+ket phong_khach ra; chu=Cả hai cùng thắng! | We both win! | 一起赢！; nhan=cùng thắng | both win | 一起; nguoi=.gio_tay.cuoi; hinh=🏆; tieng=vo_tay
+
+== ps1 ps1 ke_chuyen m5 buon
+Chú chó đợi ở nhà ga | The dog who waited at the station | 在车站等待的狗
+@ ma=giao_su ten=Ông giáo sư|The professor|教授 ao=#4a4038 kieu_ao=vest toc=ngan mau_toc=#5b5048 kinh=can rau=1 mau_rau=#5b5048
+> Ở nhà ga Shibuya, có một chú chó chiều nào cũng ngồi đợi chủ về. | At Shibuya Station, a dog waited every evening for its owner to come home. | 在涩谷车站，有一只狗每天傍晚都等主人回来。
+vat_the thanh_pho vao; chu=Nhà ga Shibuya | Shibuya Station | 涩谷车站; hinh=🐕
+> Tháng 5 năm 1925, ông giáo sư đi làm rồi không về nữa. | In May 1925, the professor went to work and never came back. | 一九二五年五月，教授去上班，再也没有回来。
+nhan_vat duong trai; nguoi=giao_su.di.binh_thuong; hinh=🚉; tieng=chuong
+> Chú chó vẫn đợi. Gần mười năm. | The dog kept waiting. For almost ten years. | 狗还是一直等，等了将近十年。
+moc_thoi_gian dem dung; hinh=🐕 1925: ngồi đợi | 1925: waiting | 1925：等着 + 🌨️ 1930: vẫn đợi | 1930: still there | 1930：还在等 + 🐕 1935: tới ngày cuối | 1935: the last day | 1935：最后一天
+> Bây giờ, trước nhà ga có một bức tượng đồng tạc chú chó Hachiko. | Today, a bronze statue of Hachiko stands outside the station. | 如今，车站前立着八公的铜像。
+ket thanh_pho ra; chu=Hachiko | Hachiko | 八公; hinh=🐕
+
+== ps2 ps2 ke_chuyen m2 hien_dai
+Đơn hàng lúc nửa đêm | The midnight delivery | 午夜的最后一单
+@ ma=shipper ten=Anh giao hàng|The rider|外卖员 ao=#e0662f kieu_ao=hoodie mu=bao_ho mau_mu=#e0662f
+> Nửa đêm. Đơn cuối cùng. Địa chỉ là một căn nhà bỏ hoang. | Midnight. The last order. The address is an abandoned house. | 午夜，最后一单。地址是一栋废弃的房子。
+mo_man dem vao; chu=Đơn cuối cùng | The last order | 最后一单; nhan=cuối cùng | last | 最后; nguoi=shipper.dien_thoai.nghi; hinh=🛵
+> Phía sau, có một chiếc xe cứ bám theo. | Behind him, a car keeps following. | 后面，有一辆车一直跟着他。
+hanh_trinh dem phai; hinh=🛵 =1 + 🏪 quán | shop | 店里 + 🚗 ai đó? | who? | 谁？ + 🏚️ nhà hoang | the house | 废屋; tieng=xe_qua@xe
+> Anh gõ cửa. Đèn bật sáng. | He knocks. The lights come on. | 他敲了敲门，灯突然亮了。
+nhan_vat dem vao; nguoi=shipper.run.so; hinh=🚪; tieng=cua_mo@cửa,cong_tac@Đèn
+> Cả nhóm bạn hét lên: chúc mừng sinh nhật! | All his friends shout: happy birthday! | 朋友们一起大喊：生日快乐！
+ket phong_khach rung; chu=Chúc mừng sinh nhật! | Happy birthday! | 生日快乐！; nhan=sinh nhật | birthday | 生日; nguoi=shipper.gio_tay.cuoi; hinh=🎂; tieng=reo@hét
+
+== sims sims mo_phong f2 vui
+Một ngày bỏ bữa sáng | A day without breakfast | 不吃早餐的一天
+> Bảy giờ sáng. Thanh đói còn một nửa. Cậu ấy bỏ bữa sáng. | Seven a.m. The hunger bar is at half. He skips breakfast. | 早上七点，饱腹值还剩一半。他没吃早餐。
+nhan_vat bep vao; nguoi=.chay.boi_roi; hinh=🍳
+> Mười giờ. Bụng thì rỗng, còn thanh cáu gắt thì đầy. | Ten a.m. His stomach is empty. His temper bar is full. | 十点，肚子空了，脾气值却满了。
+so_sanh van_phong dung; hinh=🍽️ no | food | 饱 =5 + 😡 cáu | temper | 脾气 =95
+> Cậu gõ một tin than phiền về sếp, rồi gửi nhầm cho chính sếp. | He types a complaint about the boss, and sends it to the boss. | 他打了一条抱怨老板的消息，结果发给了老板。
+nhan_vat van_phong rung; nguoi=.om_dau.soc; hinh=📱; tieng=sai@nhầm
+> Một ổ bánh mì là đủ cứu cả ngày hôm đó. | One banh mi would have saved that whole day. | 一个越南法包，就能救回那一整天。
+ket bep ra; chu=Nhớ ăn sáng nhé | Eat your breakfast | 记得吃早餐; nhan=ăn sáng | breakfast | 早餐; nguoi=.an.vui; hinh=🥖
+
+== zack zack giai_thich m1 to_mo
+Lỡ nuốt kẹo cao su thì sao? | What if you swallow gum? | 吞了口香糖会怎样？
+* da_day Dạ dày :: <svg viewBox='0 0 100 100'><path d='M38 4 L52 4 L53 26 Q60 12 77 19 Q97 30 88 60 Q76 92 45 88 Q28 86 24 97 L9 93 Q14 70 36 70 Q52 68 46 47 Q38 32 38 4 Z' fill='#e8908a'/><path d='M57 34 Q68 24 78 34 Q84 48 74 64 Q62 80 46 79 Q62 66 58 48 Q55 40 57 34 Z' fill='#f4b3ab'/><path d='M66 40 Q72 50 62 66' stroke='#d9726e' stroke-width='3' fill='none'/></svg>
+> Bạn lỡ nuốt kẹo cao su. Nó có nằm trong bụng bảy năm không? | You swallowed your gum. Will it sit in your stomach for seven years? | 你不小心吞了口香糖。它会在肚子里待七年吗？
+mo_man tron vao; chu=7 năm trong bụng? | 7 years inside you? | 在肚子里七年？; nhan=7 năm | 7 years | 七年; nguoi=.om_dau.soc; hinh=🍬; tieng=uong@nuốt
+> Không. Dạ dày không tiêu hết được nó, nhưng vẫn đẩy nó đi tiếp. | No. Your stomach cannot fully digest it, but still pushes it along. | 不会。胃消化不了它，但还是会把它往前推。
+phong_to trong_nguoi vao; hinh=da_day dạ dày | stomach | 胃 + 🍬; tieng=nhot@đẩy
+> Vài ngày sau, nó ra ngoài như mọi thứ khác. | A few days later, it leaves like everything else. | 几天后，它和别的东西一样排出去。
+chuoi trong_nguoi phai; hinh=👄 nuốt | swallow | 吞下 + da_day đi qua | passes | 经过 + 🚽 ra ngoài | out | 排出
+> Nhưng đừng nuốt thường xuyên nhé. | Still, do not make it a habit. | 不过，别经常吞哦。
+ket tron ra; chu=Nhai xong thì bỏ | Chew, then bin it | 嚼完就扔掉; nhan=bỏ | bin | 扔掉; nguoi=.chi.vui; hinh=🗑️
+
+== ban_do ban_do danh_sach f3 hien_dai
+Tàu Bắc Nam đi qua đâu? | Hanoi to Saigon by train | 越南南北铁路
+> Từ Hà Nội, con tàu bắt đầu chuyến đi dài 1.726 cây số. | From Hanoi, the train sets off on a trip of 1,726 kilometres. | 列车从河内出发，开始一千七百二十六公里的旅程。
+so_lon duong vao; so=1.726 | km từ Hà Nội tới Sài Gòn | km from Hanoi to Saigon | 公里，河内到西贡; hinh=🚆; tieng=chuong
+> Cây số 688 là Huế. Cây số 791 là Đà Nẵng. | At kilometre 688, Hue. At kilometre 791, Da Nang. | 六百八十八公里到顺化，七百九十一公里到岘港。
+hanh_trinh duong phai; hinh=🚆 =1 + 🏙️ Hà Nội | Hanoi | 河内 + 🏯 Huế | Hue | 顺化 @Huế + 🌉 Đà Nẵng | Da Nang | 岘港 @Đà + 🏖️ Sài Gòn | Saigon | 西贡
+> Giữa hai ga đó, tàu ôm đèo Hải Vân, một bên núi, một bên biển. | Between those two, the train hugs the Hai Van Pass, mountain on one side, sea on the other. | 这两站之间，列车沿着海云岭走，一边是山，一边是海。
+nhieu_hinh nui phai; hinh=⛰️ núi | mountain | 山 @núi + 🌊 biển | sea | 海 @biển
+> Ga cuối là Sài Gòn. Bạn muốn xuống ở đâu? | The last stop is Saigon. Where would you get off? | 终点站是西贡。你想在哪一站下车？
+ket duong ra; chu=Bạn xuống ga nào? | Where do you get off? | 你在哪站下？; nhan=ga nào | Where | 哪站; hinh=🚆; nguoi=.vay.vui
+
+== mo_xe mo_xe giai_thich m3 hien_dai
+Bên trong một chiếc nón lá | Inside a Vietnamese leaf hat | 斗笠里面有什么
+* non_la Nón lá :: <svg viewBox='0 0 100 100'><path d='M50 14 L97 74 Q50 92 3 74 Z' fill='#efdcA6'/><path d='M50 14 L97 74 Q74 84 58 86 Z' fill='#dcc386'/><path d='M50 14 L20 79 M50 14 L36 84 M50 14 L50 86 M50 14 L64 84 M50 14 L80 79' stroke='#cdb06c' stroke-width='1.4' fill='none'/><path d='M36 32 Q50 38 64 32 M27 44 Q50 53 73 44 M18 55 Q50 68 82 55 M10 66 Q50 82 90 66' stroke='#b99550' stroke-width='1.8' fill='none'/></svg>
+* vanh_tre Vành tre :: <svg viewBox='0 0 100 100'><path d='M50 10 L96 78 M50 10 L4 78 M50 10 L50 92' stroke='#a97c3f' stroke-width='3' fill='none'/><ellipse cx='50' cy='28' rx='13' ry='4' fill='none' stroke='#c99a55' stroke-width='3'/><ellipse cx='50' cy='44' rx='24' ry='7' fill='none' stroke='#c99a55' stroke-width='3'/><ellipse cx='50' cy='61' rx='35' ry='10' fill='none' stroke='#c99a55' stroke-width='3'/><ellipse cx='50' cy='78' rx='46' ry='13' fill='none' stroke='#c99a55' stroke-width='4'/></svg>
+> Một chiếc nón lá nhìn rất đơn giản. Thử tách nó ra xem. | A leaf hat looks very simple. Let us take it apart. | 一顶斗笠看起来很简单。我们把它拆开看看。
+vat_the tron vao; hinh=non_la nón lá | leaf hat | 斗笠; tieng=vut_nhe@tách
+> Trong cùng là mười sáu vành tre vót tròn. Phủ lên là lá đã phơi khô, là phẳng. | Inside are sixteen thin bamboo hoops. Over them, dried and flattened leaves. | 最里面是十六圈竹篾。上面铺着晒干压平的叶子。
+danh_sach tron dung; hinh=vanh_tre 16 vành tre | 16 bamboo hoops | 16圈竹篾 @vành + 🍃 lá phơi khô | dried leaves | 晒干的叶子 @lá + 🧵 chỉ khâu tay | hand stitching | 手缝的线
+> Rồi từng mũi kim khâu tất cả lại bằng tay. | Then every stitch is sewn by hand. | 最后，一针一线，全靠手缝。
+phong_to tron vao; hinh=non_la khâu tay | sewn by hand | 手工缝制 + 🪡
+> Nhẹ tênh trên đầu, mà nặng bao nhiêu công. | So light on your head, and so much work inside. | 戴在头上很轻，里面却有那么多功夫。
+ket tron ra; chu=Nhẹ mà nhiều công | Light, but full of work | 轻，却费功夫; nhan=nhiều công | full of work | 费功夫; hinh=non_la
+
+== chan_troi chan_troi giai_thich m5 am_ap
+Chân trời cách bạn bao xa? | How far is the horizon? | 地平线有多远？
+> Đứng trên bãi biển, bạn tưởng chân trời ở rất xa. | Standing on the beach, you think the horizon is far away. | 站在海边，你以为地平线很远。
+mo_man tron vao; chu=Chân trời xa bao nhiêu? | How far is the horizon? | 地平线有多远？; nhan=bao nhiêu | How far | 多远
+> Thật ra nó chỉ cách bạn chưa tới năm cây số. | In fact it is less than five kilometres from you. | 其实，它离你不到五公里。
+so_lon tron dung; so=4,7 | km | km | 公里
+> Đi bộ một tiếng là tới. Nhưng tới nơi, nó lại lùi thêm năm cây nữa. | You could walk there in an hour. But when you arrive, it has moved five more. | 走一个小时就能到。可是等你到了，它又退了五公里。
+nhan_vat tron phai; nguoi=.di.binh_thuong
+> Có những thứ không phải để tới, mà để đi. | Some things are not for reaching. They are for walking toward. | 有些东西不是用来到达的，是用来往前走的。
+ket tron ra; chu=Để đi, không phải để tới | For the walk, not the arrival | 为了走，不为到; nhan=Để đi | the walk | 走

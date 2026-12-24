@@ -1,0 +1,416 @@
+{
+"vut": {
+"ten": "Vút",
+"dai": 0.15,
+"goc": "artisticdude",
+"giay_phep": "CC0"
+},
+"vut_nhanh": {
+"ten": "Vút nhanh",
+"dai": 0.15,
+"goc": "artisticdude",
+"giay_phep": "CC0"
+},
+"vut_nhe": {
+"ten": "Vút nhẹ",
+"dai": 0.07,
+"goc": "artisticdude",
+"giay_phep": "CC0"
+},
+"gio": {
+"ten": "Gió lùa",
+"dai": 1.11,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"bup": {
+"ten": "Búp",
+"dai": 0.36,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"bong_bong": {
+"ten": "Bong bóng",
+"dai": 0.7,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"bat": {
+"ten": "Bật",
+"dai": 0.1,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"tach": {
+"ten": "Tách",
+"dai": 0.1,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"cong_tac": {
+"ten": "Công tắc",
+"dai": 0.23,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"ting": {
+"ten": "Ting",
+"dai": 0.54,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"dung": {
+"ten": "Đúng rồi",
+"dai": 0.29,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"sai": {
+"ten": "Sai rồi",
+"dai": 0.5,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"hoi": {
+"ten": "Hỏi",
+"dai": 0.49,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"chuong": {
+"ten": "Chuông",
+"dai": 1.48,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"boing": {
+"ten": "Tưng",
+"dai": 0.32,
+"goc": "EZduzziteh",
+"giay_phep": "CC0"
+},
+"boing_dai": {
+"ten": "Boing",
+"dai": 1.6,
+"goc": "Aeva",
+"giay_phep": "CC0"
+},
+"ken_xe_dap": {
+"ten": "Kèn bóp",
+"dai": 0.71,
+"goc": "AntumDeluge",
+"giay_phep": "CC0"
+},
+"do_choi": {
+"ten": "Đồ chơi kêu",
+"dai": 0.77,
+"goc": "bart",
+"giay_phep": "CC0"
+},
+"dam": {
+"ten": "Đấm",
+"dai": 0.6,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"dam_nhe": {
+"ten": "Bụp",
+"dai": 0.43,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"kinh_vo": {
+"ten": "Kính vỡ",
+"dai": 0.43,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"kim_loai": {
+"ten": "Kim loại",
+"dai": 0.36,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"go": {
+"ten": "Gỗ",
+"dai": 0.31,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"dat_xuong": {
+"ten": "Đặt xuống",
+"dai": 0.5,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"da": {
+"ten": "Đá lăn",
+"dai": 0.49,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"giay_lat": {
+"ten": "Lật giấy",
+"dai": 0.77,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"giay_soat": {
+"ten": "Giấy sột soạt",
+"dai": 1.3,
+"goc": "OwlishMedia",
+"giay_phep": "CC0"
+},
+"giay_dan": {
+"ten": "Dán giấy",
+"dai": 0.28,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"keo_cat": {
+"ten": "Cắt",
+"dai": 0.6,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"phan": {
+"ten": "Phấn",
+"dai": 0.33,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"xoa_bang": {
+"ten": "Xóa bảng",
+"dai": 1.2,
+"goc": "Fupi",
+"giay_phep": "CC0"
+},
+"tien": {
+"ten": "Tiền xu",
+"dai": 0.85,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"chup_anh": {
+"ten": "Chụp ảnh",
+"dai": 0.48,
+"goc": "OwlishMedia",
+"giay_phep": "CC0"
+},
+"dien_thoai": {
+"ten": "Điện thoại",
+"dai": 1.19,
+"goc": "OwlishMedia",
+"giay_phep": "CC0"
+},
+"cua_mo": {
+"ten": "Mở cửa",
+"dai": 0.92,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"cua_dong": {
+"ten": "Đóng cửa",
+"dai": 0.68,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"khoa": {
+"ten": "Mở khóa",
+"dai": 0.64,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nuoc": {
+"ten": "Nước bắn",
+"dai": 0.72,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nhot": {
+"ten": "Nhớt",
+"dai": 0.57,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"uong": {
+"ten": "Uống",
+"dai": 0.5,
+"goc": "OwlishMedia",
+"giay_phep": "CC0"
+},
+"bep": {
+"ten": "Nồi niêu",
+"dai": 1.3,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"lua": {
+"ten": "Lửa",
+"dai": 2.6,
+"goc": "AntumDeluge",
+"giay_phep": "CC0"
+},
+"sam": {
+"ten": "Sấm",
+"dai": 4,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"buoc": {
+"ten": "Bước chân",
+"dai": 0.11,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"chay": {
+"ten": "Ngựa chạy",
+"dai": 2.4,
+"goc": "EZduzziteh",
+"giay_phep": "CC0"
+},
+"xe_no_may": {
+"ten": "Xe nổ máy",
+"dai": 1.6,
+"goc": "looneybits",
+"giay_phep": "CC0"
+},
+"xe_qua": {
+"ten": "Xe chạy qua",
+"dai": 4,
+"goc": "Yaroslav_Novikov",
+"giay_phep": "CC0"
+},
+"cho_sua": {
+"ten": "Chó sủa",
+"dai": 0.39,
+"goc": "pauliuw",
+"giay_phep": "CC0"
+},
+"meo": {
+"ten": "Mèo kêu",
+"dai": 1.1,
+"goc": "Kerzoven",
+"giay_phep": "CC0"
+},
+"vo_tay": {
+"ten": "Vỗ tay",
+"dai": 3.2,
+"goc": "eXpl0it3r",
+"giay_phep": "CC0"
+},
+"cuoi": {
+"ten": "Cười",
+"dai": 2.6,
+"goc": "Supergeek",
+"giay_phep": "CC0"
+},
+"cuoi_ac": {
+"ten": "Cười gian",
+"dai": 3.4,
+"goc": "Venn Stone",
+"giay_phep": "CC0"
+},
+"reo": {
+"ten": "Đám đông",
+"dai": 3,
+"goc": "StarNinjas",
+"giay_phep": "CC0"
+},
+"len_cap": {
+"ten": "Lên cấp",
+"dai": 1.2,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"game": {
+"ten": "Bíp game",
+"dai": 0.5,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"laser": {
+"ten": "Laser",
+"dai": 1,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"dich_chuyen": {
+"ten": "Dịch chuyển",
+"dai": 0.42,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"xuong_cap": {
+"ten": "Tụt xuống",
+"dai": 0.78,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"nhieu": {
+"ten": "Nhiễu",
+"dai": 0.02,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"phong_to": {
+"ten": "Phóng to",
+"dai": 0.23,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"thu_nho": {
+"ten": "Thu nhỏ",
+"dai": 0.23,
+"goc": "Kenney",
+"giay_phep": "CC0"
+},
+"nen_mua": {
+"ten": "Nền: mưa",
+"dai": 6.8,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nen_song": {
+"ten": "Nền: nước chảy",
+"dai": 8.7,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nen_bong": {
+"ten": "Nền: dưới nước",
+"dai": 7.3,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nen_chim": {
+"ten": "Nền: chim hót",
+"dai": 12,
+"goc": "isaiah658",
+"giay_phep": "CC0"
+},
+"nen_xe": {
+"ten": "Nền: xe cộ",
+"dai": 10,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nen_may": {
+"ten": "Nền: máy chạy",
+"dai": 8,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nen_gio": {
+"ten": "Nền: âm u",
+"dai": 10,
+"goc": "rubberduck",
+"giay_phep": "CC0"
+},
+"nen_ngoai_troi": {
+"ten": "Nền: ngoài trời",
+"dai": 12,
+"goc": "Kresiek The Furry",
+"giay_phep": "CC0"
+}
+}

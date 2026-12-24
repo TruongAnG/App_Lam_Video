@@ -1,0 +1,228 @@
+# 20 kiểu lấy từ stickman-video-director.
+
+== a1 a1 phan_tich m2 to_mo
+Cái xô thủng | The leaking bucket | 漏水的桶
+> Bạn không thiếu thời gian. Cái xô của bạn bị thủng. | You are not short of time. Your bucket has holes. | 你不是没时间，是你的桶漏了。
+nhan_vat tron vao; chu=Xô thủng | A leaking bucket | 桶漏了; nhan=thủng | leaking | 漏; nguoi=.suy_nghi.boi_roi; hinh=🪣
+> Năm phút lướt điện thoại. Mười phút chờ tin nhắn. | Five minutes of scrolling. Ten minutes waiting for a reply. | 刷五分钟手机，等十分钟回复。
+nhieu_hinh tron dung; hinh=📱 5 phút | 5 minutes | 5分钟 @Năm + 💬 10 phút | 10 minutes | 10分钟 @Mười
+> Chỉ cần vá một lỗ thôi, cuối ngày đã khác. | Patch just one hole, and the day ends differently. | 只要补上一个洞，一天就不一样了。
+ket tron ra; chu=Vá một lỗ trước đã | Patch one hole first | 先补一个洞; nhan=một lỗ | one hole | 一个洞; nguoi=.chong_nanh.vui; hinh=🩹
+
+== a2 a2 phan_tich m4 hien_dai
+Đứng mãi ở ngã ba | Standing at the fork | 站在岔路口
+> Bạn đứng ở ngã ba, sợ chọn sai. | You stand at a fork, afraid to choose wrong. | 你站在岔路口，怕选错。
+nhan_vat tron vao; nguoi=.suy_nghi.boi_roi; hinh=↖️ + ↗️
+> Một năm trôi qua, bạn vẫn đứng đó. | A year goes by, and you are still standing there. | 一年过去了，你还站在那里。
+nhan_vat tron dung; nguoi=.khoanh_tay.met; hinh=📅 + 🍂; tieng=giay_lat@năm
+> Đi nhầm đường thì quay lại được. Đứng yên thì chẳng tới đâu. | A wrong road can be walked back. Standing still goes nowhere. | 走错了可以回头，站着不动，哪儿也去不了。
+ket tron phai; chu=Cứ đi đã | Just start walking | 先走再说; nhan=đi | walking | 走; nguoi=.di.vui
+
+== a3 a3 ke_chuyen m5 dan_gian
+Đêm có ngọn lửa đầu tiên | The first night with fire | 有火的第一个夜晚
+> Đêm lạnh. Thú dữ rình ngoài kia. Con người chưa có lửa. | A cold night. Beasts prowl outside. Humans have no fire yet. | 寒冷的夜里，野兽在外面徘徊。人类还没有火。
+nhan_vat hang_dong vao; nguoi=.run.so; hinh=🐺; tieng=gio
+> Có lẽ một ngày kia sét đánh cháy cây, và có người không bỏ chạy. | Perhaps one day lightning set a tree on fire, and someone did not run. | 也许有一天，闪电点着了一棵树，有个人没有逃跑。
+nhan_vat rung rung; nguoi=.dung.soc; hinh=⚡ @sét + 🌳 + 🔥 @cháy; tieng=sam@sét
+> Tro trong một hang đá ở Nam Phi cho thấy, có thể một triệu năm trước người xưa đã dùng lửa. | Ash in a South African cave suggests people may have used fire a million years ago. | 南非一个山洞里的灰烬说明，一百万年前，古人可能就会用火了。
+so_lon hang_dong dung; so=1.000.000 | năm trước | years ago | 年前; hinh=🔥
+> Từ đêm đó, bóng tối biết sợ. | From that night on, the dark learned to fear. | 从那一夜起，黑暗也学会了害怕。
+ket hang_dong ra; chu=Bóng tối biết sợ | The dark learned fear | 黑暗也会怕; nhan=biết sợ | fear | 怕; nguoi=.gio_tay.vui; hinh=🔥; tieng=lua
+
+== a4 a4 ke_chuyen f1 am_ap
+Sáng nay mưa | A rainy morning | 今早下雨了
+> Sáng nay mưa. Tớ quyết định không vội. | It is raining this morning. I decide not to hurry. | 今早下雨了，我决定不着急。
+nhan_vat mua vao; nguoi=.dung.phe; hinh=🌂; tieng=nen_mua
+> Pha một ấm trà, nghe mưa gõ cửa sổ. | I make a pot of tea and listen to the rain on the window. | 泡一壶茶，听雨敲着窗户。
+nhan_vat bep dung; nguoi=.an.vui; hinh=🫖; tieng=nen_mua
+> Con mèo chiếm mất cái ghế. Thôi, ngồi dưới sàn cũng được. | The cat has taken the chair. Fine, the floor will do. | 猫占了椅子。算了，坐地上也行。
+ket phong_khach ra; chu=Ngồi sàn cũng được | The floor will do | 坐地上也行; nhan=cũng được | will do | 也行; nguoi=.ngoi.vui; hinh=🐈; tieng=meo@mèo
+
+== a5 a5 ke_chuyen m5 dan_gian
+Cân một con voi | How to weigh an elephant | 怎么称一头大象
+@ ma=be ten=Cậu bé|The boy|小男孩 ao=#c8553d kieu_ao=yem toc=mot_soi mau_toc=#2b2020 co=0.8
+> Chuyện kể rằng có người ra câu đố: làm sao cân được một con voi? | The story goes, someone once asked: how do you weigh an elephant? | 传说有人出了一道题：怎么才能称出一头大象的重量？
+vat_the co_dai vao; hinh=🐘 nặng bao nhiêu? | how heavy? | 有多重？
+> Một cậu bé dắt voi xuống thuyền, rồi khắc một vạch ngang mặt nước. | A boy led the elephant onto a boat, and cut a mark at the waterline. | 一个孩子把大象牵上船，在水面的地方刻了一道线。
+nhan_vat bien phai; nguoi=be.chi.vui; hinh=🐘 @voi + 🛶 @thuyền; tieng=nuoc@thuyền
+> Voi lên bờ. Cậu xếp đá vào thuyền, tới khi nước chạm đúng vạch. | The elephant stepped off. He loaded stones until the water met the mark. | 大象上了岸。他往船上放石头，直到水面碰到那道线。
+nhan_vat bien dung; nguoi=be.day.met; hinh=🪨 @đá + 🛶 @thuyền; tieng=da@đá
+> Cân từng hòn đá rồi cộng lại. Thế là xong con voi. | Weigh each stone and add them up. The elephant is done. | 把石头一块块称好，再加起来。大象就称完了。
+ket co_dai ra; chu=Thế là cân xong voi | Elephant, weighed | 大象称好了; nhan=voi | Elephant | 大象; nguoi=be.gio_tay.cuoi; hinh=⚖️
+
+== a6 a6 ke_chuyen m2 hoi_hop
+Bức tranh biến mất | The painting that vanished | 消失的名画
+@ ma=ke_trom ten=Kẻ trộm|The thief|小偷 mu=luoi_trai kieu_ao=yem ao=#7a5a2a rau=1 mau_rau=#2a1c12
+> Paris, tháng 8 năm 1911. Bức Mona Lisa biến mất khỏi bảo tàng Louvre. | Paris, August 1911. The Mona Lisa vanishes from the Louvre. | 一九一一年八月，巴黎。蒙娜丽莎从卢浮宫消失了。
+mo_man dem vao; chu=Bức tranh biến mất | The painting is gone | 名画不见了; nhan=biến mất | gone | 不见了; hinh=🖼️
+> Mãi tới hôm sau, người ta mới nhận ra. | Nobody noticed until the next day. | 直到第二天，人们才发现。
+nhan_vat phong_khach dung; nguoi=.om_dau.soc; hinh=🖼️; tieng=hoi
+> Kẻ trộm là người thợ từng làm ở bảo tàng. Hắn giấu bức tranh trong rương suốt hai năm. | The thief had once worked at the museum. He hid the painting in a trunk for two years. | 小偷曾在馆里干过活。他把画藏在箱子里，整整两年。
+nhan_vat dem phai; nguoi=ke_trom.di.ngau; hinh=🧳 hai năm | two years | 两年; tieng=buoc
+> Hắn bị bắt ở Florence, khi đem tranh đi bán. | He was caught in Florence, trying to sell it. | 他在佛罗伦萨卖画的时候，被抓住了。
+ket dem ra; chu=Bị bắt lúc bán tranh | Caught while selling it | 卖画时被抓; nhan=Bị bắt | Caught | 被抓; nguoi=ke_trom.gio_tay.so; hinh=🚨
+
+== a7 a7 ke_chuyen m1 vui
+Cái đồng hồ lì lợm | The stubborn alarm clock | 倔强的闹钟
+@ ma=ong_tron ten=Ông Tròn|Mr. Round|圆先生 co=1.05 rau=1 mau_rau=#2a2a2a
+* tu_lanh Tủ lạnh :: <svg viewBox='0 0 100 100'><rect x='28' y='88' width='9' height='6' fill='#4a5258'/><rect x='63' y='88' width='9' height='6' fill='#4a5258'/><rect x='24' y='6' width='52' height='84' rx='8' fill='#dfe7eb'/><rect x='64' y='6' width='12' height='84' rx='6' fill='#c3ced4'/><rect x='24' y='34' width='52' height='4' fill='#7d8a92'/><rect x='31' y='15' width='5' height='13' rx='2.5' fill='#5c6870'/><rect x='31' y='45' width='5' height='22' rx='2.5' fill='#5c6870'/><rect x='45' y='46' width='14' height='11' rx='1.5' fill='#f2c94c'/></svg>
+> Sáu giờ sáng, đồng hồ reo. Ông Tròn tắt đi. | Six a.m. The alarm rings. Mr. Round turns it off. | 早上六点，闹钟响了。圆先生把它关掉。
+nhan_vat phong_ngu vao; nguoi=ong_tron.dung.met; hinh=⏰; tieng=chuong@reo
+> Sáu giờ năm, nó reo to hơn. Ông nhét nó vào tủ lạnh. | At six-oh-five it rings louder. He stuffs it in the fridge. | 六点零五分，它响得更大声。他把它塞进了冰箱。
+nhan_vat bep rung; nguoi=ong_tron.day.gian; hinh=tu_lanh; tieng=chuong@reo,cua_dong@tủ
+> Sáu giờ mười, cả cái tủ lạnh cùng reo. | At six-ten, the whole fridge is ringing. | 六点十分，整个冰箱都在响。
+vat_the bep rung; chu=RENGGG! | RIIING! | 铃铃铃！; hinh=tu_lanh + ⏰; tieng=chuong
+> Ông dậy hẳn. Rồi nhớ ra hôm nay là Chủ nhật. | He gets up at last. Then he remembers it is Sunday. | 他终于起床了。然后想起来，今天是星期天。
+ket phong_ngu ra; chu=Hôm nay Chủ nhật | It is Sunday | 今天是星期天; nhan=Chủ nhật | Sunday | 星期天; nguoi=ong_tron.nga.choang; tieng=boing_dai
+
+== a8 a8 ke_chuyen f5 am_ap
+Con diều giấy báo | The newspaper kite | 旧报纸风筝
+@ ma=ba ten=Bà|Grandma|奶奶 toc=bui mau_toc=#e6e1da ao=#a678b4 kieu_ao=vay co=0.95
+@ ma=chau ten=Cháu|Me|我 toc=ngan mau_toc=#3a2a26 ao=#f2b632 kieu_ao=soc co=0.78
+@ ma=toi ten=Tôi|Me|我 toc=ngan mau_toc=#3a2a26 ao=#3f7fd0 kieu_ao=ao_so
+> Mùa hè năm ấy, bà dán cho tôi một con diều bằng giấy báo cũ. | That summer, Grandma made me a kite out of old newspaper. | 那年夏天，奶奶用旧报纸给我糊了一只风筝。
+nhan_vat dong_que vao; nguoi=ba.dung.vui + chau.gio_tay.cuoi; hinh=🪁; tieng=nen_chim
+> Nó bay lên, bà nheo mắt nhìn theo rồi cười. | It went up, and she squinted after it and smiled. | 它飞了起来，奶奶眯着眼睛看，笑了。
+nhan_vat troi phai; nguoi=chau.chay.cuoi; hinh=🪁; tieng=gio
+> Bây giờ tôi mua được những con diều đẹp hơn nhiều. | Now I can buy much prettier kites. | 现在，我买得起漂亮得多的风筝。
+nhan_vat thanh_pho dung; nguoi=toi.dung.nghi; hinh=🛍️ + 🪁
+> Nhưng không con nào bay cao bằng con diều năm ấy. | But none of them flies as high as that one did. | 却没有一只，飞得有那年那么高。
+ket dong_que ra; chu=Con diều năm ấy | The kite that summer | 那年的风筝; nhan=năm ấy | that summer | 那年; hinh=🪁
+
+== a9 a9 ke_chuyen m4 vu_tru
+Cánh cửa trong rừng đêm | The door in the night forest | 夜林里的门
+> Trong rừng có một cánh cửa, chỉ mở khi trăng lên. | In the forest there is a door that opens only when the moon is up. | 森林里有一扇门，只在月亮升起时打开。
+vat_the rung vao; hinh=🚪 + 🌕; tieng=nen_gio
+> Cậu cầm đèn bước vào. Nấm phát sáng dưới chân. | He steps in with a lamp. Mushrooms glow under his feet. | 他提着灯走进去，蘑菇在脚下发光。
+nhan_vat rung phai; nguoi=.di.boi_roi; hinh=🏮 @đèn + 🍄 @Nấm; tieng=buoc@bước
+> Cuối đường là một cái rương. Bên trong có tấm bản đồ. | At the end of the path is a chest. Inside is a map. | 路的尽头有一个箱子，里面放着一张地图。
+nhan_vat hang_dong vao; nguoi=.dung.soc; hinh=🗺️ tấm bản đồ | a map | 一张地图; tieng=khoa@rương
+> Trên bản đồ có một dấu chấm đang di chuyển. Dấu chấm đó là cậu. | On the map, a dot is moving. The dot is him. | 地图上有一个点在移动。那个点，就是他自己。
+ket rung ra; chu=Dấu chấm đó là cậu | The dot is him | 那个点就是他; nhan=là cậu | him | 他; nguoi=.om_dau.so; hinh=📍; tieng=dich_chuyen
+
+== a10 a10 ke_chuyen f4 am_ap
+Người tuyết muốn thấy mùa hè | The snowman who wanted summer | 想看夏天的雪人
+> Có một người tuyết chỉ ước một điều: được nhìn thấy mùa hè. | There was a snowman with one wish: to see the summer. | 有一个雪人，他只有一个愿望：看看夏天。
+vat_the bang_tuyet vao; hinh=⛄; tieng=ting@ước
+> Lũ trẻ mang cho nó một tấm ảnh bãi biển. | The children brought him a photo of a beach. | 孩子们给他带来一张海滩的照片。
+nhan_vat bang_tuyet dung; nguoi=.vay.cuoi; hinh=⛄ + 🏖️ @ảnh
+> Nó ngắm cả mùa đông, rồi tan ra, chảy thành suối, ra tới biển. | He looked at it all winter, then melted, became a stream, and reached the sea. | 他看了整整一个冬天，然后融化了，变成小溪，流进了大海。
+hanh_trinh nui phai; hinh=💧 =1 + ⛄ tan ra | melted | 融化 + 🏞️ thành suối | a stream | 小溪 + 🌊 ra biển | the sea | 大海; tieng=nen_song
+> Vậy là nó đã thấy mùa hè. | And so he saw the summer. | 就这样，他看到了夏天。
+ket bien ra; chu=Mùa hè đây rồi | Here is the summer | 夏天到了; nhan=Mùa hè | summer | 夏天; hinh=☀️
+
+== b1 b1 so_sanh f3 lofi
+Họp hay nhắn tin? | A meeting or a message? | 开会还是发消息？
+> Một cuộc họp một tiếng, có tám người ngồi. | A one-hour meeting with eight people in the room. | 八个人，开一个小时的会。
+dam_dong van_phong vao; nguoi=.ngoi.met
+> Bạn không mất một tiếng. Công ty mất tám tiếng. | You did not spend one hour. The company spent eight. | 花掉的不是一小时。公司花掉了八小时。
+so_sanh tron dung; hinh=🧍 bạn nghĩ | you think | 你以为 =1 + 👥 thực tế | reality | 实际上 =8; so= | tiếng | hours | 小时
+> Nếu một tin nhắn là đủ, hãy gửi tin nhắn. | If a message will do, send a message. | 如果一条消息就够了，那就发消息。
+ket tron ra; chu=Gửi tin nhắn thôi | Just send a message | 发条消息就好; nhan=tin nhắn | message | 消息; nguoi=.dien_thoai.vui; hinh=💬
+
+== b2 b2 mo_phong f1 lofi
+Cho điện thoại đi ngủ trước | Put your phone to bed first | 让手机先睡
+> Tối nay, cho điện thoại đi ngủ trước bạn ba mươi phút. | Tonight, put your phone to bed thirty minutes before you. | 今晚，让手机比你早睡三十分钟。
+nhan_vat phong_ngu vao; nguoi=.dien_thoai.met; hinh=📱 đi ngủ | bedtime | 睡觉
+> Nó ngủ ngoài phòng khách. Bạn ngủ trong phòng mình. | It sleeps in the living room. You sleep in yours. | 它睡客厅，你睡自己的房间。
+so_sanh phong_khach dung; hinh=📱 phòng khách | living room | 客厅 @khách + 🛏️ phòng ngủ | bedroom | 卧室 @phòng
+> Sáng ra, người đầu tiên bạn gặp là chính mình. | In the morning, the first person you meet is yourself. | 早上醒来，你第一个见到的，是自己。
+ket phong_ngu ra; chu=Chào buổi sáng, là mình | Good morning, me | 早安，自己; nhan=là mình | me | 自己; nguoi=.vay.vui; hinh=🌅
+
+== b3 b3 danh_sach m2 rung_ron
+Nội quy ca đêm | Night shift rules | 夜班守则
+> Nội quy ca đêm. Điều một: sau mười hai giờ, không nhìn vào camera số bốn. | Night shift rules. Rule one: after midnight, never look at camera four. | 夜班守则。第一条：十二点以后，不要看四号摄像头。
+mo_man van_phong vao; chu=Không nhìn camera số 4 | Never look at camera 4 | 别看4号摄像头; nhan=số 4 | 4 | 4号; hinh=📹; tieng=nen_gio
+> Điều hai: nghe gõ cửa ba tiếng thì mở. Bốn tiếng thì đừng. | Rule two: if you hear three knocks, open the door. If you hear four, do not. | 第二条：敲三下就开门，敲四下，不要开。
+nhan_vat van_phong dung; nguoi=.run.so; hinh=🚪; tieng=go@gõ,go@Bốn
+> Điều ba: ở đây không có camera số bốn. | Rule three: there is no camera four here. | 第三条：这里没有四号摄像头。
+ket van_phong rung; chu=Không có camera số 4 | There is no camera 4 | 没有4号摄像头; nhan=Không có | no | 没有; nguoi=.om_dau.soc; tieng=nhieu
+
+== b4 b4 mo_phong m1 hoi_hop
+Kẹt trong thang máy | Stuck in the lift | 困在电梯里
+> Thang máy khựng lại giữa tầng bảy và tầng tám. Đèn tắt. | The lift stops between floors seven and eight. The lights go out. | 电梯卡在七楼和八楼之间，灯灭了。
+mo_man tron vao; chu=Kẹt thang máy! | Stuck in the lift! | 电梯卡住了！; nhan=Kẹt | Stuck | 卡住; nguoi=.om_dau.so; hinh=🛗; tieng=kim_loai@khựng,cong_tac@tắt
+> Đừng cạy cửa. Thang có thể chạy lại bất cứ lúc nào. | Do not force the doors. The lift may move again at any moment. | 不要扒门。电梯随时可能再动。
+vat_the tron dung; chu=Đừng cạy cửa | Do not force the doors | 不要扒门; nhan=Đừng | Do not | 不要; hinh=🚫; tieng=sai
+> Bấm chuông báo, nói rõ bạn đang ở toà nhà nào. | Press the alarm, and say which building you are in. | 按下报警铃，说清楚你在哪栋楼。
+nhan_vat tron phai; nguoi=.chi.binh_thuong; hinh=🔔 bấm chuông | press the alarm | 按铃; tieng=chuong@chuông
+> Không khí vẫn lưu thông. Ngồi xuống, thở chậm, chờ người tới. | The air still flows. Sit down, breathe slowly, and wait. | 空气是流通的。坐下来，慢慢呼吸，等人来。
+ket tron ra; chu=Ngồi xuống, thở chậm | Sit down, breathe slowly | 坐下来，慢慢呼吸; nhan=thở chậm | breathe slowly | 慢慢呼吸; nguoi=.ngoi.phe
+
+== b5 b5 danh_sach m3 hien_dai
+Mua điện thoại cũ, xem ba chỗ này | Buying a used phone? Check these | 买二手手机看三点
+> Mua điện thoại cũ, nhớ xem ba chỗ này trước khi trả tiền. | Buying a used phone? Check three things before you pay. | 买二手手机，付钱之前先看三个地方。
+vat_the tron vao; chu=Xem 3 chỗ này | Check these 3 things | 先看3个地方; nhan=3 chỗ | 3 | 3个; hinh=📱
+> Một, máy đã thoát tài khoản của chủ cũ chưa. | One: is the old owner signed out? | 第一，原机主的账号退出了吗？
+man_hinh tron dung; hinh=👤 Tài khoản chủ cũ | Old owner's account | 原机主账号 + ✅ Đã đăng xuất | Signed out | 已退出; tieng=dung
+> Hai, pin còn khoẻ không. Ba, màn hình có chỗ nào không nhận chạm. | Two: is the battery healthy? Three: are there dead spots on the screen? | 第二，电池健康吗？第三，屏幕有没有触摸失灵的地方？
+nhieu_hinh tron dung; hinh=🔋 pin | battery | 电池 @pin + 👆 màn hình | screen | 屏幕 @màn
+> Thiếu một trong ba thì bớt giá, hoặc đi về. | If one fails, ask for less, or walk away. | 有一项不行，就砍价，或者走人。
+ket tron ra; chu=Không ổn thì đi về | Not right? Walk away | 不对劲就走人; nhan=đi về | Walk away | 走人
+
+== b6 b6 ke_chuyen f4 vui
+Mẹ gọi xuống ăn cơm | Mum calls you for dinner | 妈妈喊吃饭
+@ ma=me ten=Mẹ|Mum|妈妈 toc=bui mau_toc=#3a2a26 ao=#d96a8b kieu_ao=vay giong=f5 giong_zh=zf4
+@ ma=con ten=Con|You|你 toc=dung mau_toc=#2a2226 ao=#3f7fd0 kieu_ao=ao_so co=0.92 giong=m4 giong_zh=zm3
+> Xuống ăn cơm! | Dinner is ready! | 下来吃饭啦！
+nhan_vat bep vao; vai=me; nguoi=me.gio_tay.vui; hinh=🍚; chu=Xuống ăn cơm! | Dinner! | 吃饭啦！; nhan=ăn cơm | Dinner | 吃饭
+> Dạ! Con xuống liền! | Coming! Right now! | 来啦！马上来！
+nhan_vat phong_ngu rung; vai=con; nguoi=con.chay.cuoi; tieng=chay
+> Ủa mẹ, nồi cơm còn chưa cắm điện mà? | Wait, Mum, the rice cooker is not even plugged in? | 咦，妈，电饭锅还没插电呢？
+nhan_vat bep dung; vai=con; nguoi=con.nhun_vai.boi_roi; hinh=🍚 + 🔌 @điện; tieng=hoi
+> Ừ, thì xuống dọn bát đi con. | I know. Come and set the table. | 对呀，先来摆碗筷。
+ket bep vao; vai=me; chu=Xuống dọn bát | Set the table | 先摆碗筷; nhan=dọn bát | table | 碗筷; nguoi=me.chong_nanh.ngau; hinh=🥣; tieng=cuoi
+
+== b7 b7 ke_chuyen m4 game_8bit
+Bộ xương đi xin việc | A skeleton's job interview | 骷髅去面试
+@ ma=sep ten=Sếp|The boss|老板 kieu_ao=vest ao=#3d5a80 toc=ngan mau_toc=#2a2226 giong=m3 giong_zh=zm2
+@ ma=xuong ten=Bộ xương|The skeleton|骷髅 dau=oval ao=#23263d chi=#f4f4f4 giong=m4 giong_zh=zm3
++ xuong dau :: <svg><circle cx='-38' cy='-2' r='27' fill='#1a1c2c'/><circle cx='38' cy='-2' r='27' fill='#1a1c2c'/><path d='M0 18 L-9 34 L9 34 Z' fill='#1a1c2c'/></svg>
++ xuong than :: <svg><path d='M0 -78 L0 70' stroke='#f4f4f4' stroke-width='13' fill='none'/><path d='M-46 -52 Q0 -30 46 -52' stroke='#f4f4f4' stroke-width='11' fill='none'/><path d='M-46 -22 Q0 2 46 -22' stroke='#f4f4f4' stroke-width='11' fill='none'/><path d='M-40 10 Q0 32 40 10' stroke='#f4f4f4' stroke-width='11' fill='none'/><ellipse cx='0' cy='66' rx='40' ry='14' fill='#f4f4f4'/></svg>
+> Điểm mạnh của anh là gì? | What is your main strength? | 你最大的优点是什么？
+nhan_vat van_phong vao; vai=sep; nguoi=sep.khoanh_tay.nghi + xuong.dung.vui
+> Tôi không có gì để giấu. | I have nothing to hide. | 我没有什么可隐瞒的。
+vat_the van_phong vao; vai=xuong; hinh=🦴; nguoi=xuong.gio_tay.cuoi; tieng=game
+> Sao anh nghỉ chỗ cũ? | Why did you leave your last job? | 你为什么离开上一家公司？
+nhan_vat van_phong dung; vai=sep; nguoi=sep.suy_nghi.nghi; hinh=📋
+> Ở đó tôi làm tới tận xương. | They worked me to the bone. | 他们把我榨得只剩骨头了。
+nhan_vat van_phong rung; vai=xuong; nguoi=xuong.om_dau.met; hinh=💼; tieng=xuong_cap
+> Nhận! Mai đi làm, nhớ mặc ấm. | You are hired! Start tomorrow, and dress warm. | 录用了！明天来上班，记得多穿点。
+ket van_phong ra; vai=sep; chu=Được nhận! | You are hired! | 录用了！; nhan=nhận | hired | 录用; nguoi=xuong.nhay.cuoi; hinh=🧣; tieng=len_cap
+
+== b8 b8 ke_chuyen m5 hung_trang
+Icarus và mặt trời | Icarus and the sun | 伊卡洛斯与太阳
+@ ma=cha ten=Người cha|The father|父亲 toc=ngan mau_toc=#d8cfc0 rau=1 mau_rau=#d8cfc0 ao=#e8e0d0 kieu_ao=vay
+@ ma=icarus ten=Icarus|Icarus|伊卡洛斯 toc=xoan mau_toc=#7a4a22 ao=#c96f4a kieu_ao=vay
+> Người cha làm cho con trai đôi cánh bằng lông chim và sáp. | A father made his son a pair of wings, out of feathers and wax. | 父亲用羽毛和蜡，给儿子做了一双翅膀。
+nhan_vat co_dai vao; nguoi=cha.dung.vui + icarus.dung.vui; hinh=🪽 @cánh + 🕯️ @sáp
+> Ông dặn: con đừng bay gần mặt trời. | He warned him: do not fly close to the sun. | 他叮嘱说：不要飞近太阳。
+nhan_vat co_dai dung; nguoi=cha.chi_len.binh_thuong; hinh=☀️
+> Nhưng bầu trời đẹp quá. Icarus cứ thế bay cao mãi. | But the sky was too beautiful. Icarus flew higher and higher. | 可是天空太美了，伊卡洛斯越飞越高。
+nhan_vat troi phai; nguoi=icarus.bay.cuoi; hinh=☀️; tieng=gio@bay
+> Sáp chảy ra. Vùng biển nơi cậu rơi xuống được đặt theo tên cậu. | The wax melted. The sea where he fell was given his name. | 蜡融化了。他坠落的那片海，从此以他的名字命名。
+ket bien ra; chu=Biển Icarus | The Icarian Sea | 伊卡里亚海; nhan=Icarus | Icarian | 伊卡里亚; hinh=🪶; tieng=nuoc@rơi
+
+== b9 b9 giai_thich m3 lofi
+Lãi kép trong 20 giây | Compound interest in 20 seconds | 二十秒看懂复利
+> Bạn gửi 100 triệu, lãi 6 phần trăm một năm. | You deposit 100 dollars, at 6 percent a year. | 你存一百块钱，年利率百分之六。
+vat_the tron vao; hinh=🏦 100 triệu, 6% | $100 at 6% | 100元，6%; tieng=tien
+> Năm đầu được 6 triệu. Từ năm sau, chính 6 triệu đó cũng đẻ ra lãi. | The first year earns 6. From the next year, that 6 earns interest too. | 第一年赚六块。从第二年起，这六块也会生利息。
+chuoi tron phai; hinh=💵 gốc | savings | 本金 + 🌱 lãi | interest | 利息 + 🌳 lãi của lãi | interest on interest | 利滚利
+> Để yên mười hai năm, tiền gấp đôi. | Leave it alone for twelve years, and it doubles. | 放着不动，十二年就翻一倍。
+duong_di tron dung; hinh=. lúc gửi | today | 存入时 =100 + . 4 năm | 4 years | 4年 =126 + . 8 năm | 8 years | 8年 =159 + 🏦 12 năm | 12 years | 12年 =201; tieng=phan
+> Bí quyết chỉ có một: đừng rút ra. | There is only one secret: do not touch it. | 秘诀只有一个：别取出来。
+ket tron ra; chu=Đừng rút ra | Do not touch it | 别取出来; nhan=Đừng | not | 别; nguoi=.khoanh_tay.vui
+
+== b10 b10 ke_chuyen f1 lofi
+Quán mì lúc nửa đêm | The midnight noodle stall | 深夜面摊
+@ ma=chu_ba ten=Chú Ba|Uncle Ba|三叔 toc=ngan mau_toc=#8a8580 ao=#d8d2c4 kieu_ao=yem rau=1 mau_rau=#8a8580 giong=m5 giong_zh=zm4
+@ ma=co_gai ten=Cô gái|The girl|姑娘 toc=dai mau_toc=#2a2226 ao=#5a7fa8 kieu_ao=hoodie
+> Mười hai giờ đêm, chỉ còn quán mì của chú Ba sáng đèn. | Midnight. Only Uncle Ba's noodle stall still has its light on. | 半夜十二点，只有三叔的面摊还亮着灯。
+nhan_vat pho_viet vao; nguoi=chu_ba.dung.vui; hinh=🏮; tieng=nen_xe
+> Cô gái gọi một tô, rồi cứ ngồi nhìn điện thoại. | A girl orders a bowl, then just stares at her phone. | 一个姑娘点了一碗面，一直盯着手机看。
+nhan_vat pho_viet dung; nguoi=co_gai.dien_thoai.buon; hinh=🍜
+> Thêm quả trứng này, chú mời. | Here, one more egg. This one is on me. | 多加个蛋，这个我请。
+nhan_vat pho_viet vao; vai=chu_ba; nguoi=chu_ba.cam_tay.vui + co_gai.dung.soc; hinh=🥚; tieng=dat_xuong
+> Có những đêm, một quả trứng là đủ để đi tiếp. | Some nights, one egg is enough to keep going. | 有些夜晚，一个蛋就够你继续走下去。
+ket dem ra; chu=Một quả trứng là đủ | One egg is enough | 一个蛋就够了; nhan=là đủ | enough | 够了; nguoi=co_gai.di.vui; hinh=🍜

@@ -1,0 +1,9 @@
+/target
+/target_web
+/trang
+/tai_ve
+# bộ giọng nặng, lấy về bằng `cargo giong`
+/app/giong/*.wasm
+/app/giong/muc_luc.json
+/app/giong_trung
+/bang_mau.png

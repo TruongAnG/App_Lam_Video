@@ -1,0 +1,10 @@
+[package]
+name = "tieng"
+version = "0.1.0"
+edition = "2021"
+description = "Âm thanh: giải mã, trộn giọng với nhạc và tiếng động, nén AAC, đóng gói MP4"
+[dependencies]
+loi = { path = "../loi" }
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac", "isomp4", "wav", "pcm", "adpcm", "flac", "ogg", "vorbis", "opt-simd"] }
+[dev-dependencies]
+serde_json = "1"

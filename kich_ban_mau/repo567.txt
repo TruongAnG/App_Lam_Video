@@ -1,0 +1,65 @@
+# last30days-skill, opus-video-skills, video-shotcraft.
+
+== tin_30 tin_30 danh_sach f2 vui
+Bầu trời 30 ngày qua | The sky, last 30 days | 过去30天的天空
+> Ba chuyện trên trời trong ba mươi ngày vừa qua. | Three things that happened in the sky over the last thirty days. | 过去三十天，天上发生的三件事。
+mo_man dem vao; chu=3 chuyện trên trời | 3 things in the sky | 天上的3件事; nhan=3 chuyện | 3 things | 3件事; nguoi=.chi_len.cuoi; hinh=🌌
+> Số ba: đêm 13 tháng 12, mưa sao băng Geminids lên tới đỉnh. | Number three: on the night of December 13, the Geminid meteor shower peaked. | 第三件：十二月十三日夜里，双子座流星雨达到高峰。
+vat_the dem phai; hinh=🌠 mưa sao băng | meteor shower | 流星雨; tieng=vut_nhanh
+> Số hai: đông chí, đêm dài nhất trong năm. | Number two: the solstice, the longest night of the year. | 第二件：冬至，一年里最长的夜晚。
+nhan_vat dem dung; nguoi=.run.binh_thuong; hinh=🦉
+> Số một: trăng tròn ngay trước Giáng sinh, lại còn là siêu trăng. | Number one: a full moon right before Christmas, and a supermoon at that. | 第一件：圣诞节前的满月，还是一轮超级月亮。
+vat_the dem vao; hinh=🌕 siêu trăng | supermoon | 超级月亮 + 🎄; tieng=ting
+> Bạn đã ngẩng lên lần nào chưa? | Did you look up even once? | 你抬头看过一次吗？
+ket dem ra; chu=Bạn ngẩng lên chưa? | Did you look up? | 你抬头了吗？; nhan=ngẩng lên | look up | 抬头; nguoi=.chi_len.vui
+
+== chu_dong chu_dong san_pham m1 hien_dai
+Khai trương Quán Mây | Cloud Cafe opens | 云上咖啡开业
+> Cà phê. Nhưng ở trên mây. | Coffee. But up in the clouds. | 咖啡。不过，在云上。
+mo_man tron vao; chu=Cà phê trên mây | Coffee in the clouds | 云上的咖啡; nhan=trên mây | clouds | 云上; hinh=☁️; tieng=vut
+> Rang mỗi sáng. Pha từng ly. | Roasted every morning. Brewed one cup at a time. | 每天早上烘焙。一杯一杯地冲。
+nhieu_hinh tron dung; hinh=🫘 rang mỗi sáng | fresh roast | 每日烘焙 @Rang + ☕ pha từng ly | cup by cup | 逐杯手冲 @Pha; tieng=vut_nhanh@Rang,vut_nhanh@Pha
+> Khai trương thứ Bảy này. | Opening this Saturday. | 本周六开业。
+chu_lon tron vao; chu=Thứ Bảy này | This Saturday | 本周六; nhan=Thứ Bảy | Saturday | 周六; tieng=dam
+> Quán Mây. Hẹn bạn trên đó. | Cloud Cafe. See you up there. | 云上咖啡。上面见。
+ket tron ra; chu=Hẹn bạn trên đó | See you up there | 上面见; nhan=trên đó | up there | 上面; hinh=☕
+
+== mau_nuoc mau_nuoc loi_tho f1 am_ap
+Mưa về | The rain returns | 雨来了
+> Mưa về gõ cửa mái hiên, | The rain comes knocking on the eaves, | 雨来敲响屋檐，
+nhan_vat mua vao; nguoi=.ngoi.phe; hinh=🏠; tieng=nen_mua
+> đánh rơi một nửa chiều nghiêng xuống đường. | and spills half the slanting evening on the road. | 把半个斜斜的黄昏，洒落在路上。
+vat_the duong phai; hinh=🌆; tieng=nen_mua
+> Ai đi qua ngõ thân thương, | Someone walks the lane they love, | 谁走过那条熟悉的小巷，
+nhan_vat pho_viet trai; nguoi=.di.nghi; hinh=☂️; tieng=nen_mua
+> mà nghe ướt cả mùi hương hoa nhài. | and even the scent of jasmine is wet. | 连茉莉的花香，都被淋湿了。
+ket pho_viet ra; chu=Mùi hương hoa nhài | The scent of jasmine | 茉莉花香; nhan=hoa nhài | jasmine | 茉莉; hinh=🌼; tieng=nen_mua
+
+== in_muc in_muc san_pham f1 am_ap
+Sổ tay Lá | The Leaf notebook | 叶子笔记本
+> Đây là Lá, cuốn sổ làm từ giấy tái chế. | This is Leaf, a notebook made from recycled paper. | 这是叶子，一本用再生纸做的笔记本。
+mo_man tron vao; chu=Sổ tay Lá | The Leaf notebook | 叶子笔记本; nhan=Lá | Leaf | 叶子; hinh=📔; tieng=giay_lat
+> Mở ra là nằm phẳng. Viết bút mực không lem. | It opens flat. Ink does not bleed. | 打开就能平放。墨水不会洇。
+danh_sach tron dung; hinh=📖 mở phẳng | opens flat | 平摊打开 @phẳng + 🖋️ không lem mực | no bleeding | 不洇墨 @lem + ♻️ giấy tái chế | recycled paper | 再生纸
+> Lá. Để viết những điều đáng giữ. | Leaf. For the things worth keeping. | 叶子。写下值得留住的事。
+ket tron ra; chu=Viết điều đáng giữ | Write what is worth keeping | 写下值得留住的; nhan=đáng giữ | worth keeping | 值得; hinh=🍃
+
+== sp_sang sp_sang san_pham f2 hien_dai
+App Heo Đất | The Piggy app | 小猪账本
+> Lương vừa về, đã đi đâu mất rồi? | Payday came. Where did it all go? | 工资刚到，钱去哪儿了？
+mo_man tron vao; chu=Lương đi đâu mất? | Where did it go? | 钱去哪儿了？; nhan=đi đâu | Where | 去哪儿; hinh=💸; tieng=tien
+> Nói một câu, Heo Đất ghi lại từng khoản. | Say one sentence, and Piggy logs every expense. | 说一句话，小猪账本就记下每一笔。
+man_hinh tron dung; hinh=🍜 Phở, 45 nghìn | Noodles, 45 | 面，45 + ⛽ Xăng, 80 nghìn | Petrol, 80 | 加油，80 + 🎬 Vé phim, 90 nghìn | Cinema, 90 | 电影，90; tieng=ting
+> Cuối tháng, nhìn một cái là thấy tiền đi đâu. | At the end of the month, one look shows where it went. | 到了月底，看一眼就知道钱花在哪里。
+bieu_do tron dung; hinh=🍜 ăn uống | food | 吃饭 =42 + 🛍️ mua sắm | shopping | 购物 =25 + ⛽ đi lại | travel | 出行 =18 + 🎬 vui chơi | fun | 娱乐 =15; so= | % | % | %
+> Heo Đất. Nuôi tiền, không nuôi lo. | Piggy. Feed your savings, not your worries. | 小猪账本。养钱，不养焦虑。
+ket tron ra; chu=Nuôi tiền, không nuôi lo | Feed savings, not worries | 养钱，不养焦虑; nhan=không nuôi lo | not worries | 不养焦虑; hinh=🐷
+
+== sp_toi sp_toi san_pham m2 hien_dai
+Tai nghe Lặng | Hush headphones | 静谧耳机
+> Thành phố ồn ào. Bạn thì không cần phải thế. | The city is loud. You do not have to be. | 城市很吵。你不必如此。
+mo_man tron vao; chu=Thành phố ồn ào | The city is loud | 城市很吵; nhan=ồn ào | loud | 吵; hinh=🏙️; tieng=nen_xe
+> Tai nghe Lặng. Chống ồn chủ động. Pin ba mươi giờ. | Hush headphones. Active noise cancelling. Thirty hours of battery. | 静谧耳机。主动降噪。续航三十小时。
+nhieu_hinh tron dung; hinh=🎧 chống ồn | noise off | 降噪 @Chống + 🔋 30 giờ | 30 hours | 30小时 @Pin; tieng=cong_tac@Lặng
+> Đeo vào, và nghe thấy chính mình. | Put them on, and hear yourself. | 戴上它，听见自己。
+ket tron ra; chu=Nghe chính mình | Hear yourself | 听见自己; nhan=chính mình | yourself | 自己; hinh=🎧
