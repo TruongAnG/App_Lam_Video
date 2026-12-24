@@ -1,6 +1,6 @@
 # Xưởng video
 
-App làm video từ một câu đề tài hoặc từ lời bạn viết sẵn. Chạy ngay trong trình duyệt, viết bằng Rust.
+App làm video từ một câu đề tài hoặc từ lời bạn viết sẵn. Tải về là chạy trên Windows, viết bằng Rust.
 
 Bạn gõ đề tài (hoặc dán bài, đưa link, ảnh, tệp chữ), app chia cảnh, chọn hình, đọc giọng, thêm nhạc và tiếng động,
 rồi xuất ra tệp MP4. Video dọc, vuông hay ngang đều được.
@@ -10,6 +10,16 @@ rồi xuất ra tệp MP4. Video dọc, vuông hay ngang đều được.
 Vài video mẫu làm bằng app:
 
 ![Tám ảnh bìa video mẫu, mỗi cái một kiểu hình](app/anh_dai_dien.jpg)
+
+## Tải về dùng ngay (Windows 10 và 11)
+
+1. Mở [trang tải về](../../releases/latest), bấm vào tệp `Xuong-video-windows.zip`.
+2. Bấm chuột phải vào tệp vừa tải, chọn **Giải nén tất cả** (Extract All).
+3. Mở thư mục vừa giải nén, bấm đúp `Xuong-video.exe`.
+   Nếu Windows hiện khung xanh "Windows protected your PC", bấm **More info** rồi **Run anyway**. Khung này hiện vì app chưa mua chữ ký số.
+4. Bấm **Nối AI** ở góc trên, làm theo ba bước để lấy khoá miễn phí của Google. Chỉ làm một lần.
+
+App không cài gì vào Windows, đóng cửa sổ là tắt hẳn. Muốn gỡ thì xoá thư mục đã giải nén và thư mục `%LOCALAPPDATA%\XuongVideo`.
 
 ## Có gì trong app
 
@@ -23,7 +33,20 @@ Vài video mẫu làm bằng app:
 - **Trợ lý** hỏi đáp, sửa cảnh, vẽ hình, làm ảnh bìa, tạo nhân vật mới hoặc vẽ lại nhân vật từ ảnh bạn đưa.
 - 1.842 hình, 69 tiếng động, 12 bài nhạc nền, phụ đề chạy theo lời, xuất thêm tệp `.srt`.
 
-## Chạy trên máy của bạn
+## Phần AI dùng gì
+
+| | Bản tải về | Đặt thành trang riêng trong claude.ai |
+|---|---|---|
+| Viết, soát, vẽ, trả lời | Gemini của Google, thêm Groq nếu muốn, bằng khoá miễn phí của bạn | Claude của tài khoản đang mở trang |
+| Tìm tư liệu | Google nếu khoá cho phép, không thì Wikipedia và tin báo của GDELT; đọc được link bạn dán | Tìm trên mạng của Claude |
+| Lưu video đang làm | Trên máy | Theo tài khoản, mở máy nào cũng thấy |
+
+Khoá nằm trong tệp `%LOCALAPPDATA%\XuongVideo\ai_config.json` trên máy bạn và chỉ gửi tới đúng hãng cấp khoá. Với gói miễn phí, Google có thể dùng
+nội dung bạn gửi để cải thiện sản phẩm của họ, nên đừng đưa chuyện riêng tư vào.
+
+Chưa nối AI thì vẫn xem và sửa 59 mẫu, dựng video từ lời bạn gõ, đọc giọng, thêm nhạc và xuất MP4 được. Các phần này chạy ngay trên máy, không cần mạng.
+
+## Tự dựng từ mã nguồn
 
 Cần: [Rust](https://rustup.rs) và Chrome hoặc Edge. Trên Windows, khi cài Rust nếu nó hỏi cài thêm
 "Visual Studio C++ Build Tools" thì đồng ý.
@@ -41,14 +64,18 @@ cargo mo
 2. `cargo xay` dựng app ra thư mục `trang/`. Lần đầu mất vài phút. Đang sửa mã và muốn thử nhanh thì dùng `cargo xay nhanh`.
 3. `cargo mo` mở app ở http://127.0.0.1:8123. Chỉ máy này vào được.
 
-### Phần nào cần claude.ai
+Muốn ra tệp chạy như bản tải về (làm trên Windows, sau khi đã chạy `cargo giong` và `cargo xay`):
 
-Tổ AI, trợ lý, tạo nhân vật bằng AI, tìm trên mạng, dịch và lưu vào tài khoản dùng Claude của trang claude.ai, nên chỉ chạy khi
-thư mục `trang/` được đặt thành một trang riêng (artifact) trong claude.ai. Trang đó cần khai các quyền: `sample` (kèm tìm web và
-ảnh), `db`, `user`, `downloads`, `microphone`, `ui`.
+```
+cargo build --release -p ung_dung
+cargo dong_goi target/release/xuong-video.exe
+```
 
-Chạy trên máy thì những phần này tắt. Còn lại vẫn đủ: xem và sửa 59 mẫu, dựng video từ lời bạn gõ, đọc giọng, nhạc, xuất MP4.
-Video đang làm được lưu trong trình duyệt.
+Tệp zip nằm ở `target/Xuong-video-windows.zip`. Mỗi lần có thay đổi ở nhánh `main`, GitHub cũng tự dựng, mở thử trên một máy Windows, và đưa lên
+trang tải về khi số bản trong `ung_dung/Cargo.toml` tăng.
+
+Muốn đặt thành trang riêng (artifact) trong claude.ai thì đưa cả thư mục `trang/` lên và khai các quyền: `sample` (kèm tìm web và ảnh), `db`, `user`,
+`downloads`, `microphone`, `ui`.
 
 ## Trong repo có gì
 
@@ -58,14 +85,15 @@ Video đang làm được lưu trong trình duyệt.
 | `giong/` | Giọng đọc: chạy hai mô hình Supertonic 3 và Kokoro bằng Rust |
 | `tieng/` | Âm thanh: giải mã, trộn giọng với nhạc, chỉnh độ to, nén AAC, đóng gói MP4 |
 | `web/` | Giao diện (Leptos) và các luồng nền chạy trong trình duyệt |
-| `cong_cu/` | Các lệnh `cargo xay`, `cargo giong`, `cargo mo` và phần làm lại video mẫu |
+| `ung_dung/` | Tệp chạy của bản tải về: mở cửa sổ app, giữ khoá, hỏi Gemini và Groq, tìm tư liệu |
+| `cong_cu/` | Các lệnh `cargo xay`, `cargo giong`, `cargo mo`, `cargo dong_goi`, bài thử trọn đường và phần làm lại video mẫu |
 | `app/` | Hình, phông chữ, tiếng động, nhạc, video mẫu |
 | `kich_ban_mau/` | Kịch bản chữ của 59 video mẫu, mỗi mẫu ba thứ tiếng |
 | `phong/` | Phông chữ gắn sẵn trong lõi |
 | `va/` | Một thư viện nhân ma trận được sửa cho nhanh hơn trong trình duyệt |
 
-Mọi thứ từ vẽ hình, đọc giọng, trộn tiếng tới đóng gói MP4 đều là Rust biên dịch sang WebAssembly. Riêng việc nén hình H.264 dùng bộ
-nén có sẵn trong trình duyệt. Hai tệp `web/index.html` và `web/tho.js` chỉ có vài dòng để bật lõi Rust lên.
+Mọi thứ từ vẽ hình, đọc giọng, trộn tiếng tới đóng gói MP4 đều là Rust biên dịch sang WebAssembly. Cửa sổ app dùng Edge hoặc Chrome có sẵn trên
+máy, và việc nén hình H.264 dùng bộ nén của trình duyệt đó. Hai tệp `web/index.html` và `web/tho.js` chỉ có vài dòng để bật lõi Rust lên.
 
 ### Muốn thêm
 
@@ -77,6 +105,7 @@ nén có sẵn trong trình duyệt. Hai tệp `web/index.html` và `web/tho.js`
 
 Chạy các bài kiểm: `cargo test --release`. Vẽ thử cả 52 kiểu hình với dữ liệu thiếu, thừa, sai đủ kiểu (chừng một phút):
 `cargo test --release -p cong_cu -- --ignored`.
+Thử trọn đường như người dùng, từ mở app tới lưu MP4: `cargo run --release -p cong_cu -- thu <tệp chạy>`.
 
 ## Giọng đọc và quyền dùng
 

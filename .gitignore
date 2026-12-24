@@ -1,5 +1,6 @@
 /target
 /target_web
+/target_ud
 /trang
 /tai_ve
 # bộ giọng nặng, lấy về bằng `cargo giong`

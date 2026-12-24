@@ -222,6 +222,7 @@ pub async fn bat_dau_thu() -> Result<(), String> {
     ghi_nho("xin_mic", &format!("{}|{}", js_sys::Date::now(), m().s.da.with_untracked(|d| d.ma.clone())));
     let md = cua_so().navigator().media_devices().map_err(|_| "Trình duyệt này không cho thu âm ở đây".to_string())?;
     let l = goi_cho(&md, "getUserMedia", &[vat(&[("audio", true.into())]).into()]).await.map_err(|e| match chuoi(&e, "name").as_str() {
+        "NotAllowedError" if crate::ai::ban_tai_ve() => "Chưa dùng được micro. Bấm Bắt đầu thu lần nữa rồi chọn cho phép. Vẫn không được thì vào Cài đặt của Windows, mục Quyền riêng tư, bật micro cho ứng dụng".to_string(),
         "NotAllowedError" => "Chưa dùng được micro. Vừa bấm Cho phép xong thì bấm Bắt đầu thu lần nữa. Vẫn không được, hoặc đang mở trong app Claude trên điện thoại, thì thu bằng app ghi âm rồi bấm «Đưa tệp giọng vào»".to_string(),
         "NotFoundError" => "Máy này không có micro nào đang cắm".to_string(),
         _ => format!("Không bật được micro: {}", loi_js(e)),

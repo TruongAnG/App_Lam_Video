@@ -34,6 +34,7 @@ pub enum Hop {
     Nguon,
     ThuAm,
     GiayPhep,
+    NoiAi,
 }
 /// Dòng báo ngắn ở góc dưới
 #[derive(Clone, PartialEq, Debug)]
@@ -65,6 +66,8 @@ pub struct S {
     pub luu: RwSignal<bool>,
     pub lam: RwSignal<Option<crate::to_ai::Lam>>,
     pub co_ai: RwSignal<crate::ai::CoAi>,
+    /// bản tải về: đã nối những hãng AI nào
+    pub noi: RwSignal<Option<crate::ai::Noi>>,
     /// đề bài đang gõ cho video tiếp theo, tách khỏi video đang mở
     pub de: RwSignal<De>,
     /// cảnh đang chọn để sửa
@@ -106,6 +109,7 @@ impl S {
             luu: RwSignal::new(true),
             lam: RwSignal::new(None),
             co_ai: RwSignal::new(crate::ai::CoAi::ChuaRo),
+            noi: RwSignal::new(None),
             de: RwSignal::new(nho("de_bai").and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()),
             chon: RwSignal::new(0),
             mau: RwSignal::new(vec![]),

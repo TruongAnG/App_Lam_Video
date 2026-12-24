@@ -58,6 +58,7 @@ pub fn xay(nhanh: bool) {
         fs::copy(g.join("web/tho.js"), trang.join("tho.js"))?;
         fs::copy(g.join("NGUON_VA_GIAY_PHEP.txt"), trang.join("giay_phep.txt"))?;
         fs::copy(g.join("app/anh_dai_dien.jpg"), trang.join("thumb.jpg"))?;
+        fs::copy(g.join("app/bieu_tuong.png"), trang.join("bieu_tuong.png"))?;
         fs::copy(g.join("app/giao_dien.css"), trang.join("giao_dien.css"))?;
         for t in ["chu", "chu_ve", "hinh", "tieng", "nhac", "mau", "giong", "giong_trung"] {
             let tu = g.join("app").join(t);

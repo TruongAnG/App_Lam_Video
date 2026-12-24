@@ -72,8 +72,8 @@ fn moi_js(ten: &str, vao: &[JsValue]) -> Result<JsValue, String> {
     }
     Reflect::construct(&f, &a).map_err(loi_js)
 }
-/// Tìm cấu hình H.264 mà máy này nén được
-async fn cau_hinh(w: i32, h: i32, nhip: f64) -> Result<js_sys::Object, String> {
+/// Tìm cấu hình H.264 mà máy này nén được. `mem` là chỉ nhận bộ nén chạy bằng phần mềm.
+async fn cau_hinh(w: i32, h: i32, nhip: f64, mem: bool) -> Result<js_sys::Object, String> {
     let ve: JsValue = lay(&js_sys::global(), "VideoEncoder");
     if ve.is_undefined() {
         return Err("Trình duyệt này chưa nén được video. Hãy mở bằng Chrome, Edge, Cốc Cốc hoặc Safari bản mới".into());
@@ -81,7 +81,7 @@ async fn cau_hinh(w: i32, h: i32, nhip: f64) -> Result<js_sys::Object, String> {
     let px = w as f64 * h as f64;
     let bit = (px * nhip * 0.13).clamp(2_500_000.0, 12_000_000.0).round();
     for ma in ["avc1.640028", "avc1.4d0028", "avc1.420028", "avc1.64002a", "avc1.42002a", "avc1.42e01f"] {
-        for hw in ["no-preference", "prefer-software"] {
+        for hw in ["no-preference", "prefer-software"].into_iter().skip(mem as usize) {
             let c = vat(&[
                 ("codec", ma.into()),
                 ("width", w.into()),
@@ -101,6 +101,19 @@ async fn cau_hinh(w: i32, h: i32, nhip: f64) -> Result<js_sys::Object, String> {
     }
     Err("Máy này không có bộ nén H.264 cho cỡ hình này. Thử chọn bản 720p".into())
 }
+/// Vì sao phần nén hình không xong
+enum Hong {
+    /// bộ nén của máy trục trặc, đổi bộ nén khác thì có thể được
+    BoNen(String),
+    Khac(String),
+}
+impl From<String> for Hong {
+    fn from(e: String) -> Hong {
+        Hong::Khac(e)
+    }
+}
+const DA_DUNG: &str = "đã dừng";
+
 /// Nhịp khung của phim: kiểu vẽ chậm nhịp vẫn xuất 24 hoặc 30 hình một giây cho dễ đăng
 pub fn nhip_phim(fps: f32) -> (u32, u32) {
     let f = fps.min(30.0).round().max(1.0) as u32;
@@ -153,7 +166,6 @@ impl May {
         t: &mut TienDo,
         song: &dyn Fn() -> bool,
     ) -> Result<web_sys::Blob, String> {
-        const HUY_: &str = "đã dừng";
         // 1. giọng
         let da = self.s.da.get_untracked();
         if da.canh.is_empty() {
@@ -176,7 +188,7 @@ impl May {
                     futures_util::future::Either::Right((_, l)) => {
                         v = l;
                         if !song() {
-                            return Err(HUY_.into());
+                            return Err(DA_DUNG.into());
                         }
                         let da = me.s.da.get_untracked();
                         t.xong = 1.0 - me.chua_doc(&da).len() as f64 / n;
@@ -194,7 +206,7 @@ impl May {
             }
         }
         if !song() {
-            return Err(HUY_.into());
+            return Err(DA_DUNG.into());
         }
         // 2. tiếng
         t.buoc = Buoc::Tieng;
@@ -219,10 +231,47 @@ impl May {
         // 3. hình
         let (da, moc) = (self.s.da.get_untracked(), self.s.moc.get_untracked());
         let (w, h) = da.co(canh);
+        let (nhip, _) = nhip_phim(kieu::lay(&da.kieu).fps);
+        let (avcc, mut kh) = match self.nen_hinh(&da, &moc, w, h, false, td, t, song).await {
+            // bộ nén của card màn hình có khi nhận việc rồi hỏng giữa chừng: làm lại bằng bộ nén phần mềm
+            Err(Hong::BoNen(_)) => self.nen_hinh(&da, &moc, w, h, true, td, t, song).await,
+            r => r,
+        }
+        .map_err(|e| match e {
+            Hong::BoNen(e) => format!("Bộ nén của máy dừng giữa chừng ({e}). Chọn bản HD rồi thử lại"),
+            Hong::Khac(e) => e,
+        })?;
+        // 4. đóng gói
+        t.buoc = Buoc::Goi;
+        t.con = None;
+        td.set(Some(t.clone()));
+        kh.sort_by_key(|k| k.luc);
+        let b = dong_goi(
+            &HinhNen { w: w as u32, h: h as u32, nhip: nhip as f64, cau_hinh: &avcc, khung: &kh },
+            Some(&TiengNen { hz: tieng::HZ, kenh: 2, so_mau, goi: &goi_aac }),
+        );
+        let p = web_sys::BlobPropertyBag::new();
+        p.set_type("video/mp4");
+        let v = Array::of1(&Uint8Array::from(&b[..]));
+        web_sys::Blob::new_with_u8_array_sequence_and_options(&v, &p).map_err(loi_js)
+    }
+    /// Vẽ từng khung rồi nén H.264. Trả về phần mở đầu của bộ nén và các khung đã nén.
+    #[allow(clippy::too_many_arguments)]
+    async fn nen_hinh(
+        self: &Rc<Self>,
+        da: &DuAn,
+        moc: &[Moc],
+        w: i32,
+        h: i32,
+        mem: bool,
+        td: RwSignal<Option<TienDo>>,
+        t: &mut TienDo,
+        song: &dyn Fn() -> bool,
+    ) -> Result<(Vec<u8>, Vec<KhungNen>), Hong> {
         let (nhip, lap) = nhip_phim(kieu::lay(&da.kieu).fps);
         let dai = self.s.dai();
         let n = (dai * nhip as f64 / lap as f64).ceil() as usize;
-        let ch = cau_hinh(w, h, nhip as f64).await?;
+        let ch = cau_hinh(w, h, nhip as f64, mem).await?;
         let khung: Rc<RefCell<Vec<KhungNen>>> = Default::default();
         let avcc: Rc<RefCell<Vec<u8>>> = Default::default();
         let hong: Rc<RefCell<Option<String>>> = Default::default();
@@ -251,18 +300,19 @@ impl May {
         });
         let h2 = hong.clone();
         let bao_hong = Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
-            *h2.borrow_mut() = Some(format!("Bộ nén dừng: {}", loi_js(e)));
+            *h2.borrow_mut() = Some(loi_js(e));
         });
+        let hong = || hong.borrow().clone();
         let enc = moi_js(
             "VideoEncoder",
             &[vat(&[("output", nhan_goi.as_ref().clone()), ("error", bao_hong.as_ref().clone())]).into()],
         )?;
-        goi(&enc, "configure", &[ch.into()]).map_err(loi_js)?;
+        goi(&enc, "configure", &[ch.into()]).map_err(|e| Hong::BoNen(loi_js(e)))?;
         let (dj, mj) =
-            (serde_json::to_string(&da).unwrap_or_default(), serde_json::to_string(&moc).unwrap_or_default());
+            (serde_json::to_string(da).unwrap_or_default(), serde_json::to_string(moc).unwrap_or_default());
         let tho: Vec<_> = self.ve.borrow().iter().filter(|w| !w.hong.get()).cloned().collect();
         if tho.is_empty() {
-            return Err("Luồng vẽ đã dừng, hãy mở lại trang".into());
+            return Err(Hong::Khac("Luồng vẽ đã dừng, hãy mở lại trang".into()));
         }
         for v in &tho {
             v.goi(
@@ -305,7 +355,7 @@ impl May {
             let r = nhan(cho_.pop_front().unwrap()).await?;
             if !song() {
                 let _ = goi(&enc, "close", &[]);
-                return Err(HUY_.into());
+                return Err(Hong::Khac(DA_DUNG.into()));
             }
             let du = lay(&r, "du");
             for _ in 0..lap {
@@ -330,20 +380,25 @@ impl May {
                     &[vf.clone(), vat(&[("keyFrame", (so_khung % (nhip * 2) == 0).into())]).into()],
                 );
                 let _ = goi(&vf, "close", &[]);
-                if let Some(e) = hong.borrow().clone() {
-                    return Err(e);
+                if let Some(e) = hong() {
+                    return Err(Hong::BoNen(e));
                 }
-                r.map_err(loi_js)?;
+                r.map_err(|e| Hong::BoNen(loi_js(e)))?;
                 so_khung += 1;
             }
+            let (cu, luc) = (khung.borrow().len(), gio());
             while so(&enc, "encodeQueueSize") > 10.0 {
                 cho(4).await;
-                if let Some(e) = hong.borrow().clone() {
-                    return Err(e);
+                if let Some(e) = hong() {
+                    return Err(Hong::BoNen(e));
+                }
+                if khung.borrow().len() == cu && gio() - luc > 20_000.0 {
+                    let _ = goi(&enc, "close", &[]);
+                    return Err(Hong::BoNen("không thấy trả hình về".into()));
                 }
                 if !song() {
                     let _ = goi(&enc, "close", &[]);
-                    return Err(HUY_.into());
+                    return Err(Hong::Khac(DA_DUNG.into()));
                 }
             }
             if i % 6 == 5 {
@@ -354,24 +409,12 @@ impl May {
                 td.set(Some(t.clone()));
             }
         }
-        goi_cho(&enc, "flush", &[]).await.map_err(|e| hong.borrow().clone().unwrap_or_else(|| loi_js(e)))?;
+        goi_cho(&enc, "flush", &[]).await.map_err(|e| Hong::BoNen(hong().unwrap_or_else(|| loi_js(e))))?;
         let _ = goi(&enc, "close", &[]);
-        // 4. đóng gói
-        t.buoc = Buoc::Goi;
-        t.con = None;
-        td.set(Some(t.clone()));
-        let mut kh = khung.borrow_mut();
-        kh.sort_by_key(|k| k.luc);
-        if avcc.borrow().is_empty() || kh.is_empty() {
-            return Err("Bộ nén không trả về hình".into());
+        let (avcc, khung) = (avcc.take(), khung.take());
+        if avcc.is_empty() || khung.is_empty() {
+            return Err(Hong::BoNen("không trả hình về".into()));
         }
-        let b = dong_goi(
-            &HinhNen { w: w as u32, h: h as u32, nhip: nhip as f64, cau_hinh: &avcc.borrow(), khung: &kh },
-            Some(&TiengNen { hz: tieng::HZ, kenh: 2, so_mau, goi: &goi_aac }),
-        );
-        let p = web_sys::BlobPropertyBag::new();
-        p.set_type("video/mp4");
-        let v = Array::of1(&Uint8Array::from(&b[..]));
-        web_sys::Blob::new_with_u8_array_sequence_and_options(&v, &p).map_err(loi_js)
+        Ok((avcc, khung))
     }
 }

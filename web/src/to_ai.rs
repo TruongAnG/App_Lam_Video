@@ -156,6 +156,8 @@ pub struct Lam {
     pub loi: Option<String>,
     pub hong_o: usize,
     pub tu_lieu: TuLieu,
+    /// các trang đọc được từ link người dùng đưa
+    pub link: Vec<crate::ai::Trang>,
     pub nguon: Vec<(String, String)>,
     pub y: YTuong,
     pub kb: KichBan,
@@ -186,6 +188,7 @@ impl Lam {
             loi: None,
             hong_o: 0,
             tu_lieu: Default::default(),
+            link: vec![],
             nguon: vec![],
             y: Default::default(),
             kb: Default::default(),
@@ -610,26 +613,45 @@ impl May {
     }
     async fn lam_(self: &Rc<Self>, tu: usize, h: &Huy) -> Result<(), LoiAi> {
         let goc = self.s.da.get_untracked();
-        let de = self.s.de.get_untracked();
+        let mut de = self.s.de.get_untracked();
         let ngu = if de.ngu.is_empty() { goc.ngu.clone() } else { de.ngu.clone() };
         let co_y = !de.y.trim().is_empty();
-        let co_tl = !de.tu_lieu.trim().is_empty();
-        let giu = de.cach == "giu" && co_tl;
+        let giu = de.cach == "giu" && !de.tu_lieu.trim().is_empty();
         let xem = |s: &'static str| self.dem(s);
+        // bản tải về đọc được link trong đề bài và tư liệu
+        let mut da_doc = String::new();
+        if !giu {
+            if tu <= TIM {
+                self.buoc(TIM, Tt::Dang, "");
+                let (trang, hong) = crate::ai::doc_link(&format!("{}\n{}", de.y, de.tu_lieu), h).await;
+                if !trang.is_empty() {
+                    da_doc = format!("Đã đọc {} link bạn đưa. ", trang.len());
+                }
+                if !hong.is_empty() {
+                    da_doc += &format!("Không đọc được {}. ", hong.join("; "));
+                }
+                self.lam(|l| {
+                    l.nguon = trang.iter().map(|t| (t.ten.clone(), t.link.clone())).collect();
+                    l.link = trang;
+                });
+            }
+            let link = self.s.lam.with_untracked(|l| l.as_ref().map(|l| l.link.clone()).unwrap_or_default());
+            de.tu_lieu += &crate::ai::ghep_trang(&link);
+        }
+        let co_tl = !de.tu_lieu.trim().is_empty();
         // 1. tư liệu
         if tu <= TIM {
             if !de.tim || !crate::ai::tim_duoc() || (giu && !co_y) {
-                self.buoc(
-                    TIM,
-                    Tt::Bo,
-                    if de.tim && !giu {
-                        "Chỗ này chưa tìm được trên mạng, dùng điều AI đã biết"
-                    } else {
-                        "Không cần tìm"
-                    },
-                );
+                let ghi = if de.tim && !giu {
+                    "Chỗ này chưa tìm được trên mạng, dùng điều AI đã biết"
+                } else if da_doc.is_empty() {
+                    "Không cần tìm"
+                } else {
+                    ""
+                };
+                self.buoc(TIM, Tt::Bo, format!("{da_doc}{ghi}").trim_end());
             } else {
-                self.buoc(TIM, Tt::Dang, "Đang đọc trên mạng");
+                self.buoc(TIM, Tt::Dang, format!("{da_doc}Đang tìm trên mạng"));
                 let mut d = de.clone();
                 let mut them = vec![];
                 if co_tl {
@@ -647,9 +669,10 @@ impl May {
                     }
                 }
                 if d.y.trim().is_empty() && them.is_empty() {
-                    self.buoc(TIM, Tt::Bo, "Dùng tư liệu của bạn");
+                    self.buoc(TIM, Tt::Bo, format!("{da_doc}Dùng tư liệu của bạn"));
                 } else {
-                    let (mut t, ng) = hoi_json::<TuLieu>(Hoi::moi(p_tim(&d, &them)).tim(true).huy(h), None).await?;
+                    let q = Hoi { moi: d.moi, ..Hoi::moi(p_tim(&d, &them)).tim(true).huy(h) };
+                    let (mut t, ng) = hoi_json::<TuLieu>(q, None).await?;
                     t.y.retain(|y| !y.noi.trim().is_empty());
                     let trang: std::collections::BTreeSet<&str> =
                         t.y.iter()
@@ -657,30 +680,17 @@ impl May {
                             .filter(|u| u.starts_with("http"))
                             .chain(ng.iter().map(|n| n.1.as_str()))
                             .collect();
-                    self.buoc(TIM, Tt::Xong, format!("Giữ {} ý từ {} trang", t.y.len(), trang.len()));
-                    let nguon: Vec<(String, String)> = {
-                        let mut v: Vec<(String, String)> =
-                            t.y.iter()
-                                .filter(|y| y.nguon.starts_with("http"))
-                                .map(|y| {
-                                    (
-                                        if y.ten_nguon.is_empty() { y.nguon.clone() } else { y.ten_nguon.clone() },
-                                        y.nguon.clone(),
-                                    )
-                                })
-                                .collect();
-                        for n in ng {
-                            if !v.iter().any(|x| x.1 == n.1) {
-                                v.push(n);
+                    self.buoc(TIM, Tt::Xong, format!("{da_doc}Giữ {} ý từ {} trang", t.y.len(), trang.len()));
+                    self.lam(|l| {
+                        let y = t.y.iter().filter(|y| y.nguon.starts_with("http"));
+                        let ten = |y: &Y| if y.ten_nguon.is_empty() { y.nguon.clone() } else { y.ten_nguon.clone() };
+                        for n in y.map(|y| (ten(y), y.nguon.clone())).chain(ng) {
+                            if !l.nguon.iter().any(|x| x.1 == n.1) {
+                                l.nguon.push(n);
                             }
                         }
-                        v.dedup_by(|a, b| a.1 == b.1);
-                        v.truncate(20);
-                        v
-                    };
-                    self.lam(|l| {
+                        l.nguon.truncate(20);
                         l.tu_lieu = t;
-                        l.nguon = nguon
                     });
                 }
             }
@@ -707,10 +717,7 @@ impl May {
                     }
                 };
                 if y.huong.is_empty() {
-                    return Err(LoiAi {
-                        ma: "rong".into(),
-                        chu: "Chưa nghĩ được hướng nào, thử ghi đề tài rõ hơn".into(),
-                    });
+                    return Err(LoiAi::moi("rong", "Chưa nghĩ được hướng nào, thử ghi đề tài rõ hơn"));
                 }
                 // hướng được chọn phải là hướng cao điểm nhất
                 let cao = y.huong.iter().map(|h| h.diem).fold(0.0, f32::max);
@@ -749,7 +756,7 @@ impl May {
                 kb.cau.retain(|c| !c.trim().is_empty());
                 bo_so_thu_tu(&mut kb.cau);
                 if kb.cau.is_empty() {
-                    return Err(LoiAi { ma: "rong".into(), chu: "Kịch bản trống, bấm làm lại".into() });
+                    return Err(LoiAi::moi("rong", "Kịch bản trống, bấm làm lại"));
                 }
                 let n: usize = kb.cau.iter().map(|c| dem_tieng(&ngu, c)).sum();
                 self.buoc(VIET, Tt::Xong, format!("«{}», {} câu, {n} {}", kb.ten, kb.cau.len(), so_tieng(&ngu, 1).1));
@@ -763,8 +770,8 @@ impl May {
             } else {
                 self.buoc(SOAT, Tt::Dang, "");
                 let mut kb = self.s.lam.with_untracked(|l| l.as_ref().map(|l| l.kb.clone()).unwrap_or_default());
-                let (r, _) =
-                    hoi_json::<Soat>(Hoi::moi(p_soat(&kb, &de, &ngu, &tl)).tim(de.tim && !co_tl).huy(h), None).await?;
+                let q = Hoi { soat: true, ..Hoi::moi(p_soat(&kb, &de, &ngu, &tl)).tim(de.tim && !co_tl).huy(h) };
+                let (r, _) = hoi_json::<Soat>(q, None).await?;
                 let (mut n, mut ly_do) = (0, vec![]);
                 let mut moi = kb.cau.clone();
                 for s in &r.sua {

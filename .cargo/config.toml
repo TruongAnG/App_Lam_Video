@@ -2,6 +2,11 @@
 xay = "run --release -q -p cong_cu -- xay"
 giong = "run --release -q -p cong_cu -- giong"
 mo = "run --release -q -p cong_cu -- mo"
+dong_goi = "run --release -q -p cong_cu -- dong_goi"
 
 [target.wasm32-unknown-unknown]
 rustflags = ["-C", "target-feature=+simd128"]
+
+# bản Windows chạy được cả trên máy chưa cài Visual C++
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -96,7 +96,7 @@ fn TuLieu(mo: bool) -> impl IntoView {
         <details class="gap" open=mo>
             <summary>"Tư liệu của bạn"<span>{move || de.with(|d| { let n = d.tu_lieu.split_whitespace().count(); match (n, d.anh.len()) { (0, 0) => "không bắt buộc".to_string(), (n, 0) => format!("{n} chữ"), (0, a) => format!("{a} ảnh"), (n, a) => format!("{n} chữ, {a} ảnh") } })}</span></summary>
             <div class="trong">
-                <textarea rows="6" aria-label="Tư liệu của bạn" placeholder="Dán bài viết, ghi chú, kịch bản có sẵn, kết quả tìm được ở nơi khác…" prop:value=move || de.with(|d| d.tu_lieu.clone()) on:input=move |e| { let v = event_target_value(&e); m().sua_de(|d| d.tu_lieu = v) }></textarea>
+                <textarea rows="6" aria-label="Tư liệu của bạn" placeholder=move || if s.noi.with(|n| n.is_some()) { "Dán bài viết, ghi chú, kịch bản có sẵn, hoặc link để AI tự mở đọc…" } else { "Dán bài viết, ghi chú, kịch bản có sẵn, kết quả tìm được ở nơi khác…" } prop:value=move || de.with(|d| d.tu_lieu.clone()) on:input=move |e| { let v = event_target_value(&e); m().sua_de(|d| d.tu_lieu = v) }></textarea>
                 <div class="tha" class:keo=move || keo.get() on:dragover=move |e| { e.prevent_default(); keo.set(true) } on:dragleave=move |_| keo.set(false)
                     on:drop=move |e| { e.prevent_default(); keo.set(false); if let Some(f) = e.data_transfer().and_then(|d| d.files()) { nhan(nhap::ds_tep(&f)) } }>
                     <button class="nut nho_ co_net" on:click=move |_| if let Some(t) = tep.get_untracked() { t.click() }><Net ten="tai_len"/><span>"Chọn tệp chữ hoặc ảnh"</span></button>
@@ -235,6 +235,11 @@ pub fn Chan() -> impl IntoView {
             else if dang.get() { view! { <button class="nut" on:click=move |_| s.lam.set(None)>"Sửa đề bài, làm video khác"</button> }.into_any() }
             else { view! {
                 {move || match s.co_ai.get() {
+                    CoAi::Khong if s.noi.with(|n| n.is_some()) => view! {
+                        <button class="nut chinh" on:click=move |_| s.hop.set(Hop::NoiAi)>"Nối AI để làm video"</button>
+                        <p class="phu giua">"Chỉ làm một lần, miễn phí, chừng hai phút."</p>
+                        <button class="nut lien_ket" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng nhanh, không dùng AI"</button>
+                    }.into_any(),
                     CoAi::Khong => view! { <button class="nut chinh" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng video từ lời trên"</button><p class="phu giua">"Phần AI chỉ chạy khi mở app trong claude.ai. Ở đây app tự chia cảnh và chọn hình theo lời bạn gõ."</p> }.into_any(),
                     c => view! {
                         <button class="nut chinh" disabled=move || !co() || c == CoAi::ChuaRo on:click=move |_| { let _ = m().ctx(); spawn_local(m().lam_video(0)) }>{if c == CoAi::ChuaRo { "Đang kết nối AI…" } else { "Làm video" }}</button>

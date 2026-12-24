@@ -41,7 +41,7 @@ pub fn DangLam() -> impl IntoView {
                 }
             }).collect_view()}
         </ol>
-        {move || (chay.get() && ai::dang_cho()).then(|| view! { <p class="phu dang_nghi" role="status"><i class="quay"></i>"Claude đang bận. App chờ vài giây rồi tự hỏi lại."</p> })}
+        {move || (chay.get() && ai::dang_cho()).then(|| view! { <p class="phu dang_nghi" role="status"><i class="quay"></i>{ai::ten()}" đang bận. App chờ một lát rồi tự hỏi lại."</p> })}
     }
 }
 

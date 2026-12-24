@@ -4,6 +4,7 @@ mod chung;
 mod hop;
 mod lam;
 mod nhan_vat;
+mod noi_ai;
 mod noi_dung;
 mod tieng;
 mod tro_ly;
@@ -22,6 +23,7 @@ use wasm_bindgen_futures::spawn_local;
 pub fn App() -> impl IntoView {
     let s = m().s;
     phim_tat();
+    noi_ai::link_ngoai();
     view! {
         <div class="app" data-the=move || match s.the.get() { The::NoiDung => "nd", The::Canh => "canh", The::NhanVat => "nv", The::Tieng => "tieng", The::TroLy => "tro" }>
             <Dau/>
@@ -54,6 +56,7 @@ pub fn App() -> impl IntoView {
                 Hop::Nguon => view! { <hop::Nguon/> }.into_any(),
                 Hop::ThuAm => view! { <hop::ThuAm/> }.into_any(),
                 Hop::GiayPhep => view! { <hop::GiayPhep/> }.into_any(),
+                Hop::NoiAi => view! { <noi_ai::NoiAi/> }.into_any(),
             }}
             // đang mở cửa sổ thì lời báo hiện trong chính cửa sổ đó
             {move || (s.hop.get() == Hop::Khong).then(|| view! { <BaoTin/> })}
@@ -110,6 +113,7 @@ fn Dau() -> impl IntoView {
                 on:focus=move |_| m().nho()
                 on:input=move |e| { let v = event_target_value(&e); m().sua(|d| d.ten = v) }/>
             <span class="tt_luu phu" aria-live="polite">{move || if !s.da.with(|d| crate::du_an::cua_toi(&d.ma)) { "Video mẫu" } else if s.luu.get() { "Đã lưu" } else { "Đang lưu…" }}</span>
+            <noi_ai::NutAi/>
             <button class="nut tron co_net" on:click=move |_| s.hop.set(Hop::KieuHinh)><Net ten="luoi"/><span>"Kiểu hình"</span></button>
             <button class="nut tron co_net" on:click=move |_| s.hop.set(Hop::Video)><Net ten="thu_muc"/><span>"Video của tôi"</span></button>
             <button class="nut tron vuong" aria-label="Hoàn tác" title="Hoàn tác" disabled=move || s.lui.get().0 == 0 on:click=move |_| m().hoan_tac()><Net ten="lui"/></button>
@@ -313,7 +317,7 @@ pub fn chay() {
     goc.set_inner_html("");
     leptos::mount::mount_to(goc.unchecked_into(), || {
         let s = crate::may::S::moi();
-        crate::ai::dat_tin(s.co_ai);
+        crate::ai::dat_tin(s.co_ai, s.noi);
         let may = crate::may::May::mo(s);
         spawn_local(async move {
             may.nap_mau().await;

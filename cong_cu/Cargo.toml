@@ -9,11 +9,16 @@ publish = false
 loi = { path = "../loi" }
 tieng = { path = "../tieng" }
 giong = { path = "../giong" }
+ung_dung = { path = "../ung_dung" }
 serde_json = "1"
 png = "0.18"
 flate2 = "1"
 sha2 = "0.10"
 tar = "0.4"
 bzip2 = "0.6"
+base64 = "0.22"
+tungstenite = "0.30"
+ureq = { version = "3.6", default-features = false }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # phải đúng bằng số bản của wasm-bindgen trong web/Cargo.toml
 wasm-bindgen-cli-support = "=0.2.130"

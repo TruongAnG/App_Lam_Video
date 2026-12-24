@@ -1,0 +1,79 @@
+# Dựng bản Windows, mở thử trên máy Windows thật, rồi đưa lên trang tải về.
+# Chỉ đưa lên khi số bản trong ung_dung/Cargo.toml chưa từng được phát hành.
+name: Bản Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            target_web
+            tai_ve
+          key: windows-${{ hashFiles('Cargo.lock') }}
+          restore-keys: windows-
+      - run: rustup target add wasm32-unknown-unknown
+      - name: Tải bộ giọng
+        run: cargo giong
+      - name: Dựng app
+        run: cargo xay
+      - name: Chạy các bài kiểm
+        run: cargo test --release
+      - name: Hỏi thử Wikipedia và kho tin thật
+        continue-on-error: true
+        run: cargo test --release -p ung_dung -- --ignored --nocapture
+      - name: Dựng tệp chạy và gói lại
+        run: |
+          cargo build --release -p ung_dung
+          cargo dong_goi target/release/xuong-video.exe $env:RUNNER_TEMP/Xuong-video-windows.zip
+          Expand-Archive $env:RUNNER_TEMP/Xuong-video-windows.zip $env:RUNNER_TEMP
+      - name: Thử như người dùng, từ mở app tới lưu MP4
+        run: cargo run --release -q -p cong_cu -- thu $env:RUNNER_TEMP/Xuong-video/Xuong-video.exe
+      - name: Chụp màn hình lúc bấm đúp
+        if: always()
+        continue-on-error: true
+        run: |
+          Start-Process $env:RUNNER_TEMP/Xuong-video/Xuong-video.exe
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $k = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $a = New-Object System.Drawing.Bitmap $k.Width, $k.Height
+          [System.Drawing.Graphics]::FromImage($a).CopyFromScreen($k.Location, [System.Drawing.Point]::Empty, $k.Size)
+          New-Item -ItemType Directory -Force target/thu | Out-Null
+          $a.Save("$pwd/target/thu/man_hinh.png")
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: anh-thu
+          path: target/thu
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'push'
+        with:
+          name: Xuong-video-windows
+          path: ${{ runner.temp }}/Xuong-video-windows.zip
+          compression-level: 0
+      - name: Đưa lên trang tải về
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ban = "v" + (Select-String -Path ung_dung/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ((gh release list --limit 200 --json tagName --jq '.[].tagName') -contains $ban) { "Bản $ban đã có trên trang tải về"; exit 0 }
+          gh release create $ban $env:RUNNER_TEMP/Xuong-video-windows.zip --target $env:GITHUB_SHA --title "Xưởng video $ban" --notes-file .github/ban_tai_ve.md

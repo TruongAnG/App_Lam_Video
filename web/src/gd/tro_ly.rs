@@ -1,5 +1,5 @@
 //! Ngăn "Trợ lý": hỏi đáp, nhờ sửa video, vẽ hình, làm ảnh, tạo nhân vật.
-use super::{chung::*, nhan_vat::HinhNguoi};
+use super::{chung::*, nhan_vat::HinhNguoi, noi_ai::NhacAi};
 use crate::{
     ai::{self, CoAi},
     du_an::tai_ve,
@@ -79,7 +79,7 @@ fn MotTin(t: Memo<Tin>, toi: bool) -> impl IntoView {
         <article class="mot_tin" class:toi=toi class:loi=move || t.with(|t| t.loi)>
             {move || t.with(|t| t.anh_vao.clone()).into_iter().map(|u| view! { <img class="anh_gui" src=u alt="Ảnh bạn gửi"/> }).collect_view()}
             <div class="chu_tin">{move || t.with(|t| chu_dep(&t.chu))}</div>
-            {move || t.with(|t| t.dang).then(|| view! { <p class="phu dang_nghi"><i class="quay"></i>{move || if ai::dang_cho() { "Claude đang bận, app sắp tự hỏi lại…" } else if t.with(|t| t.chu.is_empty()) { "Đang nghĩ…" } else { "Đang làm…" }}</p> })}
+            {move || t.with(|t| t.dang).then(|| view! { <p class="phu dang_nghi"><i class="quay"></i>{move || if ai::dang_cho() { format!("{} đang bận, app sắp tự hỏi lại…", ai::ten()) } else if t.with(|t| t.chu.is_empty()) { "Đang nghĩ…".into() } else { "Đang làm…".into() }}</p> })}
             {move || t.with(|t| t.hinh.clone()).into_iter().map(|h| view! { <TheHinh h/> }).collect_view()}
             {move || t.with(|t| t.anh.clone()).into_iter().map(|d| view! { <TheAnh d/> }).collect_view()}
             {move || t.with(|t| t.nv.clone()).into_iter().map(|n| { let (a, b) = (n.clone(), n.clone()); view! {
@@ -234,7 +234,7 @@ pub fn OGui() -> impl IntoView {
     };
     view! {
         <div class="chan gui_">
-            {move || (ai::co_ai() == CoAi::Khong).then(|| view! { <p class="phu giua">"Trợ lý chỉ trả lời khi mở app trong claude.ai."</p> })}
+            <NhacAi viec="Trợ lý"/>
             {move || { let v = s.anh_gui.get(); (!v.is_empty()).then(|| view! { <div class="hang_anh">{v.into_iter().enumerate().map(|(i, u)| view! { <figure><img src=u alt="Ảnh sắp gửi"/><button class="nut vuong nho_" aria-label="Bỏ ảnh này" on:click=move |_| { ANH.with(|a| { if i < a.borrow().len() { a.borrow_mut().remove(i); } }); s.anh_gui.update(|v| { if i < v.len() { v.remove(i); } }) }><Net ten="dong"/></button></figure> }).collect_view()}</div> }) }}
             <div class="o_gui">
                 <button class="nut tron vuong" aria-label="Gửi kèm ảnh" title="Gửi kèm ảnh" on:click=move |_| if let Some(t) = tep.get_untracked() { t.click() }><Net ten="anh"/></button>

@@ -1,0 +1,27 @@
+[package]
+name = "ung_dung"
+version = "0.1.0"
+edition = "2021"
+description = "Xưởng video chạy trên máy: cửa sổ app, máy chủ trong máy, nối AI bằng khoá của người dùng"
+publish = false
+
+[[bin]]
+name = "xuong-video"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+# Windows và macOS dùng phần bảo mật đường truyền có sẵn của hệ điều hành, nơi khác dùng rustls
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default", "win-system-proxy", "gzip"] }
+
+[target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+winresource = { version = "0.1", default-features = false }

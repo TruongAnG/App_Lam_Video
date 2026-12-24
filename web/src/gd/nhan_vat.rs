@@ -1,5 +1,5 @@
 //! Ngăn "Nhân vật": nhờ AI tạo mới, vẽ lại từ ảnh, chỉnh tay, cất để dùng lại.
-use super::{canh::ODong, chung::*};
+use super::{canh::ODong, chung::*, noi_ai::NhacAi};
 use crate::{
     ai, du_lieu as dl,
     js::*,
@@ -174,7 +174,7 @@ fn TaoMoi(bo: RwSignal<Vec<NhanVat>>) -> impl IntoView {
                 <input node_ref=tep type="file" accept="image/png,image/jpeg,image/webp" hidden on:change=move |_| if let Some(t) = tep.get_untracked() { if let Some(f) = t.files().and_then(|f| f.get(0)) { nhan(f) } t.set_value(""); }/>
             </div>
             <button class="nut chinh tren" disabled=move || trong() || mo.with(|x| x.dang) || !matches!(ai::co_ai(), ai::CoAi::Co { .. }) on:click=move |_| ve()>{move || if mo.with(|x| x.dang) { "Đang vẽ, chừng nửa phút…" } else { "Vẽ nhân vật" }}</button>
-            {move || (ai::co_ai() == ai::CoAi::Khong).then(|| view! { <p class="phu duoi">"Phần này cần mở app trong claude.ai. Bạn vẫn tự chọn tóc, áo, mũ được ở dưới."</p> })}
+            <NhacAi viec="Phần này" them="Bạn vẫn tự chọn tóc, áo, mũ được ở dưới."/>
             {move || { let l = mo.with(|x| x.loi.clone()); (!l.is_empty()).then(|| view! { <p class="chu_loi" role="alert">{l}</p> }) }}
         </div>
         {move || mo.with(|x| x.kq.clone()).map(|n| { let (a, b, c) = (n.clone(), n.clone(), n.clone()); view! {
