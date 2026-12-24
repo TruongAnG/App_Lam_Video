@@ -12,7 +12,7 @@ const DOC: &str = "XƯỞNG VIDEO
 Mở app
   Bấm đúp vào Xuong-video.exe. Đóng cửa sổ là app tự tắt.
   Nếu Windows hiện khung xanh «Windows protected your PC», bấm More info (Thông tin thêm) rồi Run anyway (Vẫn chạy).
-  Khung này hiện vì app chưa mua chữ ký số, không phải vì có mã độc. Mã nguồn để công khai cho ai cũng xem được.
+  Khung này hiện vì app chưa mua chữ ký số.
 
 AI
   Mở lên là app tự tìm các AI mạnh đang cho dùng miễn phí, không cần khoá. Tên con đang dùng hiện ở góc trên.
@@ -23,6 +23,7 @@ Máy cần gì
   Windows 10 hoặc 11, có Edge hoặc Chrome (Windows nào cũng có sẵn Edge).
   Giọng đọc, hình, dựng video đều chạy ngay trên máy, không cần mạng.
   AI trong máy: RAM 8 GB là đủ, bộ xử lý từ khoảng năm 2015, trống 3 GB ổ đĩa, không cần card đồ hoạ.
+  Vài dòng Pentium và Celeron không chạy được, app sẽ báo ngay trong hộp AI.
 
 Dữ liệu nằm ở đâu
   Video đã lưu, khoá AI và AI trong máy nằm trong %LOCALAPPDATA%\\XuongVideo. Xoá thư mục đó là xoá hết dữ liệu của app.

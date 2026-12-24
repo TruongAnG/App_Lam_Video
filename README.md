@@ -59,7 +59,7 @@ Không cần khoá, không cần mạng, hỏi bao nhiêu cũng được, và kh
 | Cần gì | Mức |
 |---|---|
 | RAM | Máy 8 GB là đủ. AI lấy khoảng 1,4 GB lúc đang viết, rảnh 3 phút thì tự trả lại |
-| Bộ xử lý | Đời có AVX2: Intel từ khoảng 2013, AMD từ khoảng 2015. Càng nhiều nhân càng nhanh |
+| Bộ xử lý | Đời có AVX2: Intel Core từ khoảng 2013, AMD từ khoảng 2015, trừ vài dòng Pentium và Celeron. Càng nhiều nhân càng nhanh |
 | Card đồ hoạ | Không cần |
 | Ổ đĩa | Khoảng 3 GB |
 
