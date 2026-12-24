@@ -142,8 +142,9 @@ const VIEC: [(&str, &str); 5] = [
         "noi_ai",
         "$('.nut_ai').click(); await cho(() => $('dialog[open] summary'), 10); await cho(() => !$('dialog .dang_tim'), 120);
          const ds = [...document.querySelectorAll('.ds_ai li')].map((l) => l.innerText.replace(/\\n+/g, ' ')).join(', ');
-         if (!$('#khoa_gemini')?.offsetParent) $('dialog summary').click();
-         const o = await cho(() => $('#khoa_gemini'), 10); go(o, 'khoa-thu'); o.closest('.o_khoa').querySelector('.chinh').click();
+         if (!$('dialog details').open) $('dialog summary').click();
+         const o = await cho(() => $('#khoa_gemini'), 10); go(o, 'khoa-thu');
+         (await cho(() => o.closest('.o_khoa').querySelector('.chinh:enabled'), 10)).click();
          const b = await cho(() => $('dialog .chu_loi'), 60); return 'AI tìm được: ' + (ds || 'chưa có con nào') + '. Khoá sai: ' + b.innerText;",
     ),
     (
