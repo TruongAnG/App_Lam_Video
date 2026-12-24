@@ -1,0 +1,10 @@
+[package]
+name = "nao"
+version = "0.1.0"
+edition = "2021"
+description = "Con AI chạy ngay trong máy: đọc tệp mô hình Gemma 4 rồi tự tính bằng CPU, không cần mạng, không cần khoá"
+publish = false
+
+[dependencies]
+rten-simd = "0.28"
+rten-vecmath = "0.28"

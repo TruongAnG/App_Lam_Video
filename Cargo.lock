@@ -1413,6 +1413,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nao"
+version = "0.1.0"
+dependencies = [
+ "rten-simd",
+ "rten-vecmath",
+]
+
+[[package]]
 name = "native-tls"
 version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"

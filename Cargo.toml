@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["loi", "tieng", "giong", "web", "cong_cu", "ung_dung"]
+members = ["loi", "tieng", "giong", "web", "cong_cu", "ung_dung", "nao"]
 exclude = ["va"]
 
 [profile.release]
