@@ -51,6 +51,10 @@ pub fn phut(t: f64) -> String {
 pub fn so_viet(v: f64, le: usize) -> String {
     format!("{v:.le$}").replace('.', ",")
 }
+/// Điểm 1 tới 10: «9 điểm», «7,5 điểm»
+pub fn diem_viet(d: f64) -> String {
+    format!("{} điểm", so_viet(d, if d.fract() < 0.05 || d.fract() > 0.95 { 0 } else { 1 }))
+}
 
 /// Hàng nút chọn một
 #[component]

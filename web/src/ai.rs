@@ -28,6 +28,8 @@ pub struct ConAi {
     pub noi: String,
     pub giay: f64,
     pub dat: bool,
+    /// Điểm bài viết thử do các AI chấm chéo, 1 tới 10; 0 là chưa được chấm
+    pub diem: f64,
     pub nghi: bool,
 }
 /// Phần tự tìm AI miễn phí: các con tìm được, đang tìm tới đâu
@@ -38,6 +40,8 @@ pub struct MienPhi {
     pub dang: bool,
     pub da: u32,
     pub tong: u32,
+    /// Thử xong rồi, các con đang chấm bài cho nhau
+    pub cham: bool,
 }
 /// AI trong máy: `tt` là chua, tai, kiem, co hoặc loi
 #[derive(Clone, Default, PartialEq, Debug, Deserialize)]
@@ -277,14 +281,14 @@ pub async fn tim_ai() -> Result<(), String> {
     sai("tim_ai", json!({})).await
 }
 /// Tìm lại rồi chờ tới khi thử xong hết. `nghe` nhận số con đã thử và tổng số.
-pub async fn tim_ai_xong(nghe: impl Fn(u32, u32)) -> Result<MienPhi, String> {
+pub async fn tim_ai_xong(nghe: impl Fn(&MienPhi)) -> Result<MienPhi, String> {
     tim_ai().await?;
     loop {
         let m = noi_im().map(|n| n.mien_phi).unwrap_or_default();
         if !m.dang {
             return Ok(m);
         }
-        nghe(m.da, m.tong);
+        nghe(&m);
         cho(500).await;
     }
 }

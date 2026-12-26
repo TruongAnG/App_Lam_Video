@@ -4,7 +4,9 @@ name: Bản Windows
 on:
   push:
     branches: [main]
+    paths-ignore: ['README.md', '.gitignore']
   pull_request:
+    paths-ignore: ['README.md', '.gitignore']
   workflow_dispatch:
 permissions:
   contents: write
@@ -63,12 +65,14 @@ jobs:
         with:
           name: anh-thu
           path: target/thu
+          retention-days: 7
       - uses: actions/upload-artifact@v7
-        if: github.event_name != 'push'
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Xuong-video-windows
           path: ${{ runner.temp }}/Xuong-video-windows.zip
           compression-level: 0
+          retention-days: 3
       - name: Đưa lên trang tải về
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:

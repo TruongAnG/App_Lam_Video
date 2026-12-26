@@ -13,6 +13,7 @@ use crate::{
     js::*,
     may::{dan, m, Hop, The},
 };
+pub use chung::diem_viet;
 use chung::*;
 use leptos::{html, prelude::*};
 pub use nhan_vat::NvMoi;

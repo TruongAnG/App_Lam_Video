@@ -156,10 +156,10 @@ fn MienPhi() -> impl IntoView {
     let so = move || k.with(|k| k.ds.iter().filter(|c| c.dat).count());
     view! {
         <h3 class="tren2">"AI miễn phí tìm được"</h3>
-        <p class="phu">"Lúc mở lên, app tự đi hỏi thử các AI mạnh đang cho dùng miễn phí. Con mạnh nhất được dùng trước, hết lượt thì app tự đổi sang con kế."</p>
-        {move || dang.get().then(|| { let (da, tong) = k.with(|k| (k.da, k.tong)); view! { <div class="dang_tim" role="status"><i class="quay"></i><span>{if tong == 0 { "Đang xem ai cho dùng miễn phí…".to_string() } else { format!("Đang hỏi thử, xong {da} trên {tong}") }}</span></div> } })}
+        <p class="phu">"Lúc mở lên, app tự đi tìm các AI đang cho dùng miễn phí. Mỗi con viết thử một kịch bản rồi chấm chéo cho nhau. Con điểm cao được dùng trước, hết lượt thì app tự đổi sang con kế."</p>
+        {move || dang.get().then(|| { let (da, tong, cham) = k.with(|k| (k.da, k.tong, k.cham)); view! { <div class="dang_tim" role="status"><i class="quay"></i><span>{if tong == 0 { "Đang xem ai cho dùng miễn phí…".to_string() } else if cham { "Các AI đang chấm bài cho nhau…".into() } else { format!("Đang cho viết thử, xong {da} trên {tong}") }}</span></div> } })}
         <ol class="ds_ai">{move || k.with(|k| k.ds.clone()).into_iter().filter(|c| c.dat).map(|c| view! {
-            <li class:nghi=c.nghi><b>{c.ten}</b><span>{c.noi}</span><span class="gio">{if c.nghi { "đang hết lượt".to_string() } else { format!("{} giây", so_viet(c.giay.max(1.0), 0)) }}</span></li>
+            <li class:nghi=c.nghi><b>{c.ten}</b><span>{c.noi}</span><span class="gio">{if c.nghi { "đang hết lượt".to_string() } else if c.diem > 0.0 { format!("{}, {} giây", diem_viet(c.diem), so_viet(c.giay.max(1.0), 0)) } else { format!("{} giây", so_viet(c.giay.max(1.0), 0)) }}</span></li>
         }).collect_view()}</ol>
         {move || (!dang.get() && so() == 0).then(|| view! { <p class="phu">"Chưa tìm được con nào. Xem lại mạng rồi bấm tìm lại."</p> })}
         <button class="nut nho_ co_net tren" disabled=move || dang.get() on:click=move |_| viec(ai::tim_ai())><Net ten="xoay"/><span>"Tìm lại"</span></button>

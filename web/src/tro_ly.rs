@@ -260,11 +260,13 @@ impl May {
     }
     /// Đi hỏi thử các AI đang cho dùng miễn phí rồi kể lại con nào làm được việc
     async fn tim_ai_giup(self: &Rc<Self>, so: u32) {
-        self.tin(so, |t| t.chu = "Để mình đi hỏi thử các AI đang cho dùng miễn phí.".into());
+        self.tin(so, |t| t.chu = "Để mình đi xem AI nào đang cho dùng miễn phí.".into());
         let me = self.clone();
-        let r = crate::ai::tim_ai_xong(move |da, tong| {
-            if tong > 0 {
-                me.tin(so, |t| t.chu = format!("Mình đang hỏi thử {tong} AI mạnh nhất, đã xong {da}."));
+        let r = crate::ai::tim_ai_xong(move |m| {
+            if m.cham {
+                me.tin(so, |t| t.chu = "Viết thử xong rồi, các AI đang chấm bài cho nhau.".into());
+            } else if m.tong > 0 {
+                me.tin(so, |t| t.chu = format!("Mình cho {} AI viết thử một kịch bản, đã xong {}.", m.tong, m.da));
             }
         })
         .await;
@@ -279,11 +281,22 @@ impl May {
                         .iter()
                         .enumerate()
                         .map(|(i, c)| {
-                            format!("{}. **{}**, của {}, trả lời sau {:.0} giây", i + 1, c.ten, c.noi, c.giay.max(1.0))
+                            let diem = if c.diem > 0.0 {
+                                format!(", {}", crate::gd::diem_viet(c.diem))
+                            } else {
+                                String::new()
+                            };
+                            format!(
+                                "{}. **{}** ở {}{diem}, trả lời sau {:.0} giây",
+                                i + 1,
+                                c.ten,
+                                c.noi,
+                                c.giay.max(1.0)
+                            )
                         })
                         .collect();
                     format!(
-                        "Mình hỏi thử {} AI, có {} con viết tiếng Việt được:\n{}\n\nApp dùng con đứng đầu trước, con nào hết lượt thì tự đổi sang con kế. Bạn không phải làm gì thêm.",
+                        "Mình cho {} AI viết thử, có {} con viết tiếng Việt được. Điểm là do các con chấm chéo cho nhau, không biết bài nào của ai:\n{}\n\nApp dùng con đứng đầu trước, con nào hết lượt thì tự đổi sang con kế. Bạn không phải làm gì thêm.",
                         m.ds.len().max(m.tong as usize),
                         tot.len(),
                         ds.join("\n")
