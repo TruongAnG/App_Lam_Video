@@ -9,5 +9,5 @@ rustybuzz = { version = "0.20", default-features = false, features = ["std"] }
 unicode-bidi = "0.3"
 unicode-normalization = "0.1"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 svgtypes = "0.16"

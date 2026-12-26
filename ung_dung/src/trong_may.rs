@@ -1,5 +1,5 @@
 //! AI chạy ngay trong máy: tải tệp mô hình về một lần, mở khi cần, rảnh vài phút thì tự đóng để trả lại RAM.
-use crate::ai::{doc_dap, khoa_an_toan, may_goi, Loi};
+use crate::hang::{doc_dap, khoa_an_toan, may_goi, Loi};
 use nao::{Cach, Het, Nao, Vai};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -119,7 +119,7 @@ fn con_trong(_: &std::path::Path) -> Option<u64> {
 }
 /// Số byte RAM của máy
 #[cfg(windows)]
-fn ram() -> Option<u64> {
+pub fn ram() -> Option<u64> {
     use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
     // SAFETY: cấu trúc toàn số, để 0 hết là hợp lệ, và đã ghi đúng cỡ trước khi gọi
     unsafe {
@@ -129,7 +129,7 @@ fn ram() -> Option<u64> {
     }
 }
 #[cfg(not(windows))]
-fn ram() -> Option<u64> {
+pub fn ram() -> Option<u64> {
     let s = fs::read_to_string("/proc/meminfo").ok()?;
     let l = s.lines().find(|l| l.starts_with("MemTotal"))?;
     Some(l.split_whitespace().nth(1)?.parse::<u64>().ok()? * 1024)
@@ -193,7 +193,7 @@ impl Chung {
             v["token"].as_str().filter(|_| ma == 200).ok_or_else(|| Loi::moi("khac", format!("kho báo mã {ma}")))?;
         let link = format!("{}/v2/ai/gemma4/blobs/sha256:{}", self.kho.kho, self.kho.sha);
         let r = self.may.get(link).config().max_redirects(0).max_redirects_will_error(false).build();
-        let r = r.header("authorization", format!("Bearer {the}")).call().map_err(crate::ai::loi_mang)?;
+        let r = r.header("authorization", format!("Bearer {the}")).call().map_err(crate::hang::loi_mang)?;
         let toi = r.headers().get("location").and_then(|l| l.to_str().ok());
         toi.map(String::from).ok_or_else(|| Loi::moi("khac", format!("kho báo mã {}", r.status().as_u16())))
     }

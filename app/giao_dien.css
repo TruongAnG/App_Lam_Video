@@ -111,6 +111,7 @@ progress { width: 100%; height: 8px; accent-color: var(--chinh); }
 .ds_ai li span { color: var(--mo); font-size: 15px; }
 .ds_ai li .gio { margin-left: auto; }
 .ds_ai li.nghi b { color: var(--mo); font-weight: 400; }
+.dung_truoc { margin-top: 14px; }
 .tai_ai { margin-top: 10px; }
 .trong h4 { margin: 18px 0 2px; font-size: 16px; }
 

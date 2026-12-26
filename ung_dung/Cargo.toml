@@ -1,8 +1,8 @@
 [package]
 name = "ung_dung"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
-description = "Xưởng video chạy trên máy: cửa sổ app, máy chủ trong máy, nối AI bằng khoá của người dùng"
+description = "Xưởng video cho Windows: phần mềm có cửa sổ riêng, viết trọn bằng Rust, không dùng trình duyệt"
 publish = false
 
 [[bin]]
@@ -10,10 +10,21 @@ name = "xuong-video"
 path = "src/main.rs"
 
 [dependencies]
+loi = { path = "../loi" }
+tieng = { path = "../tieng" }
+giong = { path = "../giong" }
 nao = { path = "../nao" }
+base64 = "0.22"
+eframe = { version = "=0.38.1", default-features = false, features = ["wgpu", "accesskit", "clipboard", "x11"] }
+flate2 = "1"
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 num_cpus = "1.17"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 
 # Windows và macOS dùng phần bảo mật đường truyền có sẵn của hệ điều hành, nơi khác dùng rustls
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
@@ -24,7 +35,14 @@ ureq = { version = "3.6", default-features = false, features = ["rustls-no-provi
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+cpal = "=0.18.2"
+raw-window-handle = "0.6"
+rfd = { version = "=0.18.0", default-features = false }
+windows = { version = "=0.101.0", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+egui_kittest = { version = "=0.38.1", features = ["wgpu"] }
 
 [build-dependencies]
 winresource = { version = "0.1", default-features = false }

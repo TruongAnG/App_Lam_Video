@@ -4,7 +4,6 @@ mod chung;
 mod hop;
 mod lam;
 mod nhan_vat;
-mod noi_ai;
 mod noi_dung;
 mod tieng;
 mod tro_ly;
@@ -13,7 +12,6 @@ use crate::{
     js::*,
     may::{dan, m, Hop, The},
 };
-pub use chung::diem_viet;
 use chung::*;
 use leptos::{html, prelude::*};
 pub use nhan_vat::NvMoi;
@@ -24,7 +22,6 @@ use wasm_bindgen_futures::spawn_local;
 pub fn App() -> impl IntoView {
     let s = m().s;
     phim_tat();
-    noi_ai::link_ngoai();
     view! {
         <div class="app" data-the=move || match s.the.get() { The::NoiDung => "nd", The::Canh => "canh", The::NhanVat => "nv", The::Tieng => "tieng", The::TroLy => "tro" }>
             <Dau/>
@@ -57,7 +54,7 @@ pub fn App() -> impl IntoView {
                 Hop::Nguon => view! { <hop::Nguon/> }.into_any(),
                 Hop::ThuAm => view! { <hop::ThuAm/> }.into_any(),
                 Hop::GiayPhep => view! { <hop::GiayPhep/> }.into_any(),
-                Hop::NoiAi => view! { <noi_ai::NoiAi/> }.into_any(),
+                Hop::NoiAi | Hop::CaiDat => ().into_any(),
             }}
             // đang mở cửa sổ thì lời báo hiện trong chính cửa sổ đó
             {move || (s.hop.get() == Hop::Khong).then(|| view! { <BaoTin/> })}
@@ -114,7 +111,6 @@ fn Dau() -> impl IntoView {
                 on:focus=move |_| m().nho()
                 on:input=move |e| { let v = event_target_value(&e); m().sua(|d| d.ten = v) }/>
             <span class="tt_luu phu" aria-live="polite">{move || if !s.da.with(|d| crate::du_an::cua_toi(&d.ma)) { "Video mẫu" } else if s.luu.get() { "Đã lưu" } else { "Đang lưu…" }}</span>
-            <noi_ai::NutAi/>
             <button class="nut tron co_net" on:click=move |_| s.hop.set(Hop::KieuHinh)><Net ten="luoi"/><span>"Kiểu hình"</span></button>
             <button class="nut tron co_net" on:click=move |_| s.hop.set(Hop::Video)><Net ten="thu_muc"/><span>"Video của tôi"</span></button>
             <button class="nut tron vuong" aria-label="Hoàn tác" title="Hoàn tác" disabled=move || s.lui.get().0 == 0 on:click=move |_| m().hoan_tac()><Net ten="lui"/></button>
@@ -228,16 +224,10 @@ fn Man() -> impl IntoView {
         </section>
     }
 }
-/// Đọc giọng cho mọi câu chưa có
+/// Đọc giọng cho mọi câu chưa có. Mở đường tiếng ngay trong lúc bấm, trình duyệt mới cho phát.
 pub fn doc_het() {
-    let k = m();
-    let _ = k.ctx();
-    spawn_local(async move {
-        let n = k.s.da.with_untracked(|d| d.canh.len());
-        if let Err(e) = k.doc_canh((0..n).collect()).await {
-            k.loi(e);
-        }
-    });
+    let _ = m().ctx();
+    m().doc_het();
 }
 
 /// Thanh thời gian chia theo cảnh; bấm hoặc kéo để nhảy
@@ -318,7 +308,7 @@ pub fn chay() {
     goc.set_inner_html("");
     leptos::mount::mount_to(goc.unchecked_into(), || {
         let s = crate::may::S::moi();
-        crate::ai::dat_tin(s.co_ai, s.noi);
+        crate::ai::dat_tin(s.co_ai);
         let may = crate::may::May::mo(s);
         spawn_local(async move {
             may.nap_mau().await;

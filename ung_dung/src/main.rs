@@ -1,25 +1,19 @@
-//! Tệp chạy của Xưởng video: bật máy chủ trong máy, mở cửa sổ app, đóng cửa sổ thì tự tắt.
-#![cfg_attr(windows, windows_subsystem = "windows")]
-use std::{
-    net::TcpListener,
-    path::PathBuf,
-    process::Child,
-    thread,
-    time::{Duration, Instant},
-};
+//! Xưởng video, bản cho Windows: mở cửa sổ rồi giao cho phần giao diện.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+use eframe::{egui, egui_wgpu, wgpu};
+use std::{path::PathBuf, sync::Arc};
 use ung_dung::{
-    ai::{Ai, Noi},
-    cua_so, khoa,
-    may_chu::{self, MayChu},
-    BAN, CONG,
+    gd::Xuong,
+    hang::{Ai, Noi},
+    he, khoa, nen, TEN,
 };
 
-/// Thư mục `trang` nằm cạnh tệp chạy, hoặc ở gốc repo khi đang phát triển
+/// Thư mục hình, nhạc, giọng nằm cạnh tệp chạy
 fn tim_trang() -> Option<PathBuf> {
     let canh = std::env::current_exe().ok()?.parent()?.join("trang");
     let goc = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../trang"));
     let ds = if cfg!(debug_assertions) { vec![canh, goc] } else { vec![canh] };
-    ds.into_iter().find(|t| t.join("index.html").is_file())
+    ds.into_iter().find(|t| t.join("hinh/muc_luc.json").is_file())
 }
 /// Địa chỉ các hãng AI; bản dựng để thử thì đổi được để khỏi gọi ra ngoài
 fn noi() -> Noi {
@@ -33,6 +27,8 @@ fn noi() -> Noi {
             ("OVH", &mut n.ovh),
             ("KILO", &mut n.kilo),
             ("OPENROUTER", &mut n.openrouter),
+            ("FPT", &mut n.fpt),
+            ("ZAI", &mut n.zai),
             ("KHO_CUA", &mut n.kho.cua),
             ("KHO", &mut n.kho.kho),
             ("KHO_SHA", &mut n.kho.sha),
@@ -49,77 +45,77 @@ fn noi() -> Noi {
     }
     n
 }
-/// Mở được cổng thì trả về cổng; app đang mở sẵn thì trả về cổng của nó.
-/// `rieng` là luôn bật một bản mới, dù đang có bản khác chạy.
-fn chon_cong(rieng: bool) -> Option<Result<(TcpListener, u16), u16>> {
-    for cong in CONG..CONG + 10 {
-        let het = Instant::now() + Duration::from_secs(16);
-        loop {
-            if let Ok(n) = TcpListener::bind(("127.0.0.1", cong)) {
-                return Some(Ok((n, cong)));
-            }
-            if rieng {
-                break;
-            }
-            match may_chu::dang_chay(cong) {
-                // bản khác vừa đóng cửa sổ, chờ nó tắt hẳn rồi thế chỗ
-                Some((ban, 0)) if ban != BAN && Instant::now() < het => thread::sleep(Duration::from_millis(500)),
-                Some(_) => return Some(Err(cong)),
-                None => break,
-            }
+/// Lỗi nặng thì ghi lại để còn biết đường sửa, và nói cho người dùng biết thay vì tắt lặng lẽ
+fn bat_loi(du_lieu: PathBuf) {
+    let chinh = std::thread::current().id();
+    std::panic::set_hook(Box::new(move |e| {
+        let _ = std::fs::write(du_lieu.join("loi.txt"), format!("{TEN} {}\n{e}\n", ung_dung::BAN));
+        if std::thread::current().id() == chinh {
+            he::bao(&format!(
+                "App vừa gặp lỗi và phải tắt. Video của bạn vẫn còn trong máy.\n\nNếu lỗi lặp lại, gửi giúp mình tệp này:\n{}",
+                du_lieu.join("loi.txt").display()
+            ));
         }
-    }
-    None
+    }));
 }
-/// Chờ tới khi không còn cửa sổ nào mở
-fn cho_dong(may: &MayChu, mut trinh_duyet: Option<Child>) {
-    let mut da_mo = false;
-    let mut vang = Instant::now();
-    loop {
-        thread::sleep(Duration::from_millis(500));
-        if may.dang_mo() > 0 {
-            (da_mo, vang) = (true, Instant::now());
-            continue;
-        }
-        // trình duyệt còn chạy thì có thể trang chỉ đang tải lại, hoặc đang ngủ
-        let con = trinh_duyet.as_mut().is_some_and(|c| matches!(c.try_wait(), Ok(None)));
-        let cho = if con || !da_mo { 600 } else { 8 };
-        if vang.elapsed() > Duration::from_secs(cho) {
-            return;
-        }
+fn cua_so() -> eframe::NativeOptions {
+    // cỡ và chỗ đứng của lần mở trước
+    let cu: Vec<f32> =
+        nen::nho("cua_so").map(|t| t.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_default();
+    let mut v = egui::ViewportBuilder::default()
+        .with_title(TEN)
+        .with_app_id("xuong-video")
+        .with_min_inner_size([980.0, 620.0])
+        .with_clamp_size_to_monitor_size(true)
+        .with_inner_size([1440.0, 900.0]);
+    if let [w, h, to] = cu[..] {
+        v = v.with_inner_size([w.max(980.0), h.max(620.0)]).with_maximized(to > 0.0);
     }
+    if let Ok(a) = image::load_from_memory(include_bytes!("../../app/bieu_tuong.png")) {
+        let a = a.into_rgba8();
+        v = v.with_icon(egui::IconData { width: a.width(), height: a.height(), rgba: a.into_raw() });
+    }
+    // card đồ hoạ tiết kiệm điện là đủ; máy không có DirectX 12 thì dùng OpenGL
+    let mut tao = egui_wgpu::WgpuSetupCreateNew::without_display_handle();
+    tao.power_preference = wgpu::PowerPreference::LowPower;
+    if cfg!(windows) {
+        tao.instance_descriptor.backends = wgpu::Backends::DX12 | wgpu::Backends::GL;
+    }
+    let mut o = eframe::NativeOptions { viewport: v, centered: true, ..Default::default() };
+    o.wgpu_options.wgpu_setup = egui_wgpu::WgpuSetup::CreateNew(tao);
+    o
 }
 
 fn main() {
-    let khong_cua_so = std::env::args().any(|a| a == "--khong-cua-so");
-    let Some(trang) = tim_trang() else {
-        return cua_so::bao(
-            "Không thấy thư mục «trang» nằm cạnh app.\n\nCó thể bạn đang mở app ngay trong tệp zip. Bấm chuột phải vào tệp zip, chọn Giải nén tất cả (Extract All), rồi mở app trong thư mục vừa giải nén.",
-        );
-    };
     let du_lieu = khoa::thu_muc();
     let _ = std::fs::create_dir_all(&du_lieu);
-    let link = |cong: u16| format!("http://127.0.0.1:{cong}/");
-    match chon_cong(khong_cua_so) {
-        None => {
-            cua_so::bao("App chưa bật được vì các cổng trong máy đều đang bận. Khởi động lại máy rồi mở lại giúp mình.")
-        }
-        Some(Err(cong)) => {
-            cua_so::mo(&link(cong), &du_lieu);
-        }
-        Some(Ok((nghe, cong))) => {
-            let may = MayChu::moi(trang, cong, Ai::moi(du_lieu.clone(), noi()));
-            let m = may.clone();
-            thread::spawn(move || m.chay(nghe));
-            may.tim_ai(false);
-            if khong_cua_so {
-                println!("{}", link(cong));
-                loop {
-                    thread::park();
+    bat_loi(du_lieu.clone());
+    if !he::mot_ban(&du_lieu) {
+        return;
+    }
+    let Some(trang) = tim_trang() else {
+        he::bao("Không thấy thư mục «trang» nằm cạnh app. Cài lại app rồi mở lại nhé.");
+        return;
+    };
+    nen::dat_noi(&trang, &du_lieu);
+    let ai = Arc::new(Ai::moi(du_lieu, noi()));
+    let r = eframe::run_native(
+        TEN,
+        cua_so(),
+        Box::new(move |c| {
+            #[cfg(windows)]
+            {
+                use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+                if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) {
+                    ung_dung::nhap::dat_cua_so(h.hwnd.get());
                 }
             }
-            let c = cua_so::mo(&link(cong), &du_lieu);
-            cho_dong(&may, c);
-        }
+            let the = c.wgpu_render_state.as_ref().map(|r| r.adapter.get_info());
+            let mem = the.as_ref().is_some_and(|i| i.device_type == wgpu::DeviceType::Cpu);
+            Ok(Box::new(Xuong::moi(&c.egui_ctx, ai, mem)))
+        }),
+    );
+    if let Err(e) = r {
+        he::bao(&format!("Không mở được cửa sổ: {e}.\n\nCập nhật trình điều khiển card đồ hoạ rồi thử lại nhé."));
     }
 }

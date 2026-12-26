@@ -5,7 +5,7 @@ use loi::{
     kieu::{lay, Ch, Chat},
     ve::chuyen,
 };
-use std::rc::Rc;
+use std::sync::Arc;
 /// Một tiếng động trên dòng thời gian; `keo` là độ dài khi tiếng được lặp làm nền
 #[derive(Clone, Debug, PartialEq)]
 pub struct SuKien {
@@ -214,13 +214,13 @@ fn lap(x: &[f32], vong: usize, n: usize) -> Vec<f32> {
 }
 /// Vật liệu để trộn
 pub struct Lieu<'a> {
-    pub giong: &'a [Vec<f32>],
+    pub giong: &'a [&'a [f32]],
     pub nhac: Option<&'a Am>,
     /// một vòng nhạc dài bao nhiêu giây
     pub vong: f32,
 }
 /// Trộn thành hai kênh, độ to chung khoảng −14 LUFS
-pub fn tron(da: &DuAn, moc: &[Moc], l: &Lieu, lay_tieng: &mut dyn FnMut(&str) -> Option<Rc<Am>>) -> [Vec<f32>; 2] {
+pub fn tron(da: &DuAn, moc: &[Moc], l: &Lieu, lay_tieng: &mut dyn FnMut(&str) -> Option<Arc<Am>>) -> [Vec<f32>; 2] {
     let hz = HZ as f32;
     let dai = moc.last().map_or(0.0, |m| m.dau + m.dai) + 0.25;
     let n = (dai * hz) as usize;

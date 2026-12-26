@@ -44,11 +44,24 @@ App không cài gì vào Windows, đóng cửa sổ là tắt hẳn. Muốn gỡ
 ### AI miễn phí app tự tìm
 
 Lúc mở lên (mỗi ngày một lần, hoặc khi bạn bấm tìm lại), app hỏi thử các AI mạnh đang được chính hãng cho dùng miễn phí mà không cần khoá: ở
-OVHcloud AI Endpoints và Kilo Gateway. Con nào viết được tiếng Việt thì vào danh sách, con mạnh nhất dùng trước, hết lượt thì app tự đổi sang con kế.
-Muốn thêm lượt thì dán khoá miễn phí của Gemini, OpenRouter hoặc Groq vào nút AI ở góc trên.
+OVHcloud AI Endpoints và Kilo Gateway. Mỗi con viết thử một kịch bản tiếng Việt năm câu, rồi ba con nhanh nhất chấm chéo mà không biết bài nào của ai.
+Con điểm cao và trả lời nhanh được dùng trước, hết lượt thì app tự đổi sang con kế.
 
-App chỉ dùng cửa miễn phí mà hãng công bố, không lách giới hạn. Hãng có thể đổi luật bất cứ lúc nào, nên danh sách mỗi ngày mỗi khác.
-Có nơi lưu lại nội dung bạn gửi để cải thiện sản phẩm của họ, nên đừng đưa chuyện riêng tư vào.
+App chỉ dùng cửa miễn phí mà hãng công bố, không lách giới hạn, và bỏ qua các con mà hãng ghi là chỉ để dùng thử. Hãng có thể đổi luật bất cứ lúc nào,
+nên danh sách mỗi ngày mỗi khác. Có nơi lưu lại nội dung bạn gửi để cải thiện sản phẩm của họ, nên đừng đưa chuyện riêng tư vào.
+
+### Thêm AI mạnh bằng khoá của bạn
+
+Bấm nút AI ở góc trên, mở **Dùng khoá của riêng bạn**, dán khoá của nơi nào bạn có. Có khoá rồi thì chọn được con nào làm trước ở ô **Ưu tiên dùng**.
+
+| Nơi | Có gì | Lưu ý |
+|---|---|---|
+| [FPT AI Factory](https://neo.fpt.ai) | GLM-5.4 và Qwen4-35B-A3B | FPT cho miễn phí theo đợt. App chỉ gọi đúng hai con này. Hết đợt thì bấm bỏ nối, vì lúc đó FPT trừ vào số dư của bạn. Mỗi khoá có thể chỉ gọi được một con, nên dán được nhiều khoá |
+| [Gemini](https://aistudio.google.com/apikey) | Gemini 4 và các đời trước | Gói miễn phí ít lượt mỗi ngày, nên app để dành nó cho việc viết kịch bản và xem lại bản cuối, việc khác giao cho AI khác |
+| [OpenRouter](https://openrouter.ai/settings/keys) | Các con có đuôi `:free` | 50 lượt mỗi ngày nếu không nạp tiền |
+| [Z.ai](https://z.ai/manage-apikey/apikey-list) | GLM-4.7-Flash, GLM-4.6V-Flash | Hai con hãng ghi là miễn phí |
+| [Groq](https://console.groq.com/keys) | GPT-OSS và vài con khác | Rất nhanh, ít lượt mỗi ngày |
+
 Khoá nằm trong tệp `%LOCALAPPDATA%\XuongVideo\ai_config.json` trên máy bạn và chỉ gửi tới đúng hãng cấp khoá.
 
 ### AI chạy trong máy

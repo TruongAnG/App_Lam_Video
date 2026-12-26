@@ -1,14 +1,18 @@
 //! Tự đi tìm AI mạnh đang cho dùng miễn phí. App chỉ hỏi những nơi công bố chính thức là cho dùng không mất tiền,
 //! lấy danh sách họ đang có, cho mỗi con viết thử một kịch bản ngắn, rồi để vài con chấm chéo mà không biết bài nào của
 //! ai. Con điểm cao và trả lời nhanh thì được dùng trước.
-use crate::ai::{doc_dap, khoa_an_toan, Hoi, Loi};
+use crate::{
+    hang::{doc_dap, khoa_an_toan, loi_mang, Hoi, Loi},
+    khoa::Khoa,
+};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
     fs,
+    io::{BufRead, BufReader},
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed},
+        atomic::{AtomicUsize, Ordering::Relaxed},
         Mutex,
     },
     thread,
@@ -16,18 +20,51 @@ use std::{
 };
 use ureq::Agent;
 
+/// Một AI biết chắc là miễn phí ở nơi vừa cho vừa bán
+struct San {
+    ma: &'static str,
+    vao: u64,
+    ra: u64,
+    anh: bool,
+}
 /// Một nơi cho dùng AI
 pub struct NoiCho {
     pub ma: &'static str,
     pub ten: &'static str,
-    /// Số lượt mỗi phút cho mỗi mô hình khi không có khoá; 0 là hãng không nói theo phút
+    /// Số lượt mỗi phút cho mỗi mô hình; 0 là hãng không nói theo phút
     phut: usize,
+    /// Phải có khoá mới hỏi được
+    khoa: bool,
+    /// Nơi vừa cho vừa bán mà danh sách không ghi giá: app chỉ gọi các con này, để không bao giờ tiêu tiền của người dùng
+    chi: &'static [San],
 }
-/// OVHcloud và Kilo cho hỏi không cần tài khoản; OpenRouter cần khoá, nhưng khoá lấy miễn phí
+/// OVHcloud và Kilo cho hỏi không cần tài khoản. Ba nơi sau cần khoá, nhưng khoá lấy miễn phí.
 pub const CAC_NOI: &[NoiCho] = &[
-    NoiCho { ma: "ovh", ten: "OVHcloud", phut: 2 },
-    NoiCho { ma: "kilo", ten: "Kilo", phut: 0 },
-    NoiCho { ma: "openrouter", ten: "OpenRouter", phut: 20 },
+    NoiCho { ma: "ovh", ten: "OVHcloud", phut: 2, khoa: false, chi: &[] },
+    NoiCho { ma: "kilo", ten: "Kilo", phut: 0, khoa: false, chi: &[] },
+    NoiCho { ma: "openrouter", ten: "OpenRouter", phut: 20, khoa: true, chi: &[] },
+    // đang miễn phí theo đợt khuyến mãi, có ghi hạn
+    NoiCho {
+        ma: "fpt",
+        ten: "FPT",
+        phut: 0,
+        khoa: true,
+        chi: &[
+            San { ma: "GLM-5.4", vao: 1_048_576, ra: 128_000, anh: true },
+            San { ma: "Qwen4-35B-A3B", vao: 1_048_576, ra: 64_000, anh: true },
+        ],
+    },
+    // bảng giá của Z.ai ghi hai con này là Free
+    NoiCho {
+        ma: "zai",
+        ten: "Z.ai",
+        phut: 0,
+        khoa: true,
+        chi: &[
+            San { ma: "glm-4.7-flash", vao: 200_000, ra: 128_000, anh: false },
+            San { ma: "glm-4.6v-flash", vao: 128_000, ra: 32_000, anh: true },
+        ],
+    },
 ];
 fn noi_cho(ma: &str) -> &'static NoiCho {
     CAC_NOI.iter().find(|n| n.ma == ma).unwrap_or(&CAC_NOI[0])
@@ -49,6 +86,8 @@ pub struct Con {
     pub thu: Option<(f32, bool)>,
     /// Điểm bài viết thử, 1 tới 10, do các AI chấm chéo cho nhau
     pub diem: Option<f32>,
+    /// Bài viết thử, giữ lại để khi có con mới thì chấm chung một lượt
+    bai: Vec<String>,
 }
 impl Con {
     fn khoa(&self) -> String {
@@ -135,10 +174,6 @@ fn manh(ma: &str) -> i32 {
     }
     d.round() as i32
 }
-/// Cửa chung tự bốc một con bất kỳ, nên không biết trước hay dở. Chỉ dùng khi các con đã thử đều bận.
-fn boc_tham(ma: &str) -> bool {
-    ma.contains("auto") || ma.contains("router")
-}
 /// Tên để người đọc: bỏ tên hãng đứng trước, chữ «free», ngày tháng, chữ Instruct và số tham số hoạt động
 fn ten_dep(ma: &str, ten: &str) -> String {
     let bo = |w: &str| {
@@ -150,7 +185,7 @@ fn ten_dep(ma: &str, ten: &str) -> String {
     let hoa = |w: &str| {
         let t = w.to_uppercase();
         let co = t.ends_with('B') && t.as_bytes()[0].is_ascii_digit();
-        if co || matches!(t.as_str(), "GPT" | "OSS" | "VL") {
+        if co || matches!(t.as_str(), "GPT" | "GLM" | "OSS" | "VL") {
             t
         } else {
             let mut c = w.chars();
@@ -167,12 +202,7 @@ fn ten_dep(ma: &str, ten: &str) -> String {
     let ten = if ten.trim().is_empty() || ten == ma { ma_ngan } else { ten };
     let mut v =
         [ten.rsplit(": ").next().unwrap_or(ten), ten.split(": ").next().unwrap_or(ten), ma].into_iter().map(gon);
-    let ten: String = v.find(|s| !s.is_empty()).unwrap_or_else(|| ma.into()).chars().take(48).collect();
-    if ten == "Auto" {
-        "Kilo Auto".into()
-    } else {
-        ten
-    }
+    v.find(|s| !s.is_empty()).unwrap_or_else(|| ma.into()).chars().take(48).collect()
 }
 /// Lọc danh sách của một nơi: chỉ giữ AI viết chữ, không mất tiền, đủ lớn và đọc được đề bài dài
 fn loc(noi: &'static NoiCho, ds: &[Value]) -> Vec<Con> {
@@ -204,10 +234,22 @@ fn loc(noi: &'static NoiCho, ds: &[Value]) -> Vec<Con> {
         "decide",
         "span-",
         "toolcall",
-        "openrouter/free",
+        // NVIDIA ghi rõ các cửa miễn phí của mình chỉ để dùng thử, không cho dùng vào việc thật
+        "nvidia/",
+        // cửa chung tự bốc một con bất kỳ, có khi trúng con chỉ cho dùng thử
+        "-auto/",
+        "openrouter/",
+        // bản nhanh, có tính tiền
+        "flashx",
+        // tên gọi tắt, trỏ sang một con khác đã có trong danh sách
         "~",
     ];
-    let mien_phi = |m: &Value| {
+    // con đã biết chắc là miễn phí ở nơi vừa cho vừa bán
+    let san = |t: &str| noi.chi.iter().find(|s| t.rsplit('/').next().is_some_and(|t| t.eq_ignore_ascii_case(s.ma)));
+    let mien_phi = |m: &Value, t: &str| {
+        if !noi.chi.is_empty() {
+            return san(t).is_some();
+        }
         if noi.ma == "ovh" {
             return true;
         }
@@ -224,7 +266,10 @@ fn loc(noi: &'static NoiCho, ds: &[Value]) -> Vec<Con> {
         .filter_map(|m| {
             let ma = m["id"].as_str().or_else(|| m["name"].as_str())?.to_string();
             let t = ma.to_lowercase();
-            if KHONG.iter().any(|k| t.contains(k)) || !mien_phi(m) || (noi.ma == "openrouter" && !t.ends_with(":free"))
+            if KHONG.iter().any(|k| t.contains(k))
+                || !mien_phi(m, &t)
+                || (noi.ma == "openrouter" && !t.ends_with(":free"))
+                || m["description"].as_str().is_some_and(|d| d.to_lowercase().contains("trial use only"))
             {
                 return None;
             }
@@ -235,19 +280,21 @@ fn loc(noi: &'static NoiCho, ds: &[Value]) -> Vec<Con> {
             }
             let anh = co_loai(kt, "input_modalities", "image")
                 .or_else(|| co_loai(m, "input_modalities", "image"))
+                .or_else(|| san(&t).map(|s| s.anh))
                 .unwrap_or_else(|| {
                     ["-vl", "mistral-small-3", "gemma-3", "gemma-4", "qwen3.5", "qwen3.6", "qwen3.7", "qwen3.8"]
                         .iter()
                         .any(|k| t.contains(k))
                 });
             let so = |ds: &[&Value]| ds.iter().find_map(|x| x.as_u64()).filter(|x| *x > 0);
-            let vao = so(&[&m["context_length"], &m["max_model_len"], &m["context_window"]]).unwrap_or(32_000);
+            let vao = so(&[&m["context_length"], &m["max_model_len"], &m["context_window"]])
+                .unwrap_or(san(&t).map_or(32_000, |s| s.vao));
             let ra = so(&[
                 &m["top_provider"]["max_completion_tokens"],
                 &m["max_output_length"],
                 &m["max_completion_tokens"],
             ])
-            .unwrap_or(vao / 2);
+            .unwrap_or(san(&t).map_or(vao / 2, |s| s.ra));
             let manh = manh(&ma);
             (vao >= 16_000 && manh >= 30).then(|| Con {
                 noi: noi.ma,
@@ -259,6 +306,7 @@ fn loc(noi: &'static NoiCho, ds: &[Value]) -> Vec<Con> {
                 anh,
                 thu: None,
                 diem: None,
+                bai: vec![],
             })
         })
         .collect();
@@ -289,18 +337,77 @@ fn viet(c: &Con, h: &Hoi, them: bool) -> Value {
             .collect();
     let ra = c.ra.min(if h.kho { 16_000 } else { 8_000 }).min((c.vao / 2).max(2_000));
     let mut v = json!({ "model": c.ma, "messages": loi, "max_tokens": ra });
+    if c.noi == "fpt" {
+        // cổng của FPT cắt ngang câu nào im lặng quá lâu, nên xin gửi dần từng đoạn
+        v["stream"] = json!(true);
+    }
     if them {
         let t = c.ma.to_lowercase();
         let muc = if h.kho { "medium" } else { "low" };
-        if c.noi != "ovh" {
-            v["reasoning"] = json!({ "effort": muc });
-        } else if t.contains("gpt-oss") {
-            v["reasoning_effort"] = json!(muc);
-        } else if ["qwen3", "glm", "deepseek-v", "nemotron"].iter().any(|k| t.contains(k)) {
-            v["chat_template_kwargs"] = json!({ "enable_thinking": false, "thinking": false });
+        match c.noi {
+            "zai" => v["thinking"] = json!({ "type": if h.kho { "enabled" } else { "disabled" } }),
+            "fpt" => v["reasoning_effort"] = json!(if h.kho { "high" } else { "low" }),
+            "ovh" if t.contains("gpt-oss") => v["reasoning_effort"] = json!(muc),
+            "ovh" => {
+                if ["qwen", "glm", "deepseek-v", "nemotron"].iter().any(|k| t.contains(k)) {
+                    v["chat_template_kwargs"] = json!({ "enable_thinking": false, "thinking": false });
+                }
+            }
+            _ => v["reasoning"] = json!({ "effort": muc }),
         }
     }
     v
+}
+/// Có nơi bọc câu trả lời thêm một lớp {"code":200,"message":"…","data":{…}}. Trả về mã thật và phần bên trong.
+fn mo_boc(ma: u16, mut v: Value) -> (u16, Value) {
+    if !v["choices"].is_null() {
+        return (ma, v);
+    }
+    // OpenRouter và Kilo có khi báo lỗi trong thân mà mã vẫn là 200
+    let trong = v["code"].as_u64().or_else(|| v["error"]["code"].as_u64()).filter(|c| (400..600).contains(c));
+    let ma = match (ma, trong) {
+        (200, Some(c)) => c as u16,
+        (200, None) if v["error"].is_object() => 502,
+        _ => ma,
+    };
+    if v["data"].is_object() {
+        v = v["data"].take();
+    }
+    (ma, v)
+}
+/// Ghép câu trả lời gửi dần (mỗi dòng `data: {…}` một mẩu) lại thành khuôn của câu trả lời gửi một lần
+fn ghep_dan(dong: impl Iterator<Item = std::io::Result<String>>) -> Result<Value, Loi> {
+    let (mut chu, mut het) = (String::new(), Value::Null);
+    for l in dong {
+        let l = l.map_err(|_| Loi::moi("upstream_error", "AI trả lời lâu quá"))?;
+        let Some(d) = l.strip_prefix("data:").map(str::trim) else { continue };
+        if d == "[DONE]" {
+            break;
+        }
+        let (ma, v) = mo_boc(200, serde_json::from_str(d).unwrap_or(Value::Null));
+        if ma != 200 {
+            return Ok(json!({ "code": ma, "message": v["message"], "error": v["error"] }));
+        }
+        let c = &v["choices"][0];
+        chu.push_str(c["delta"]["content"].as_str().unwrap_or(""));
+        if c["finish_reason"].is_string() {
+            het = c["finish_reason"].clone();
+        }
+    }
+    if het.is_null() {
+        return Err(Loi::moi("upstream_error", "AI đang trả lời thì bị ngắt"));
+    }
+    Ok(json!({ "choices": [{ "message": { "content": chu }, "finish_reason": het }] }))
+}
+/// Như `doc_dap`, thêm kiểu trả lời gửi dần
+fn doc_dap_dan(r: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<(u16, f64, Value), Loi> {
+    let r = r.map_err(loi_mang)?;
+    let dan = r.headers().get("content-type").is_some_and(|v| v.as_bytes().starts_with(b"text/event-stream"));
+    if !dan {
+        return doc_dap(Ok(r));
+    }
+    let than = r.into_body().into_with_config().limit(20_000_000).reader();
+    Ok((200, 0.0, ghep_dan(BufReader::new(than).lines())?))
 }
 /// Phần trả lời, bỏ đoạn AI tự nghĩ nếu nó viết lẫn vào
 fn doc_chu(v: &Value) -> (String, bool) {
@@ -309,8 +416,8 @@ fn doc_chu(v: &Value) -> (String, bool) {
     let chu = chu.rsplit_once("</think>").map_or(chu, |x| x.1).trim();
     (chu.to_string(), c["finish_reason"] == "length")
 }
-/// Hỏng ở đâu: chỉ con này bận, hay cả nơi này đã hết lượt
-#[derive(Debug, PartialEq)]
+/// Hỏng ở đâu: chỉ con này bận, hay cả nơi này đã hết lượt. Xếp từ nhẹ tới nặng.
+#[derive(Debug, PartialEq, PartialOrd)]
 enum Hong {
     /// Chờ bấy nhiêu giây thì hỏi lại con này được
     Ban(f64),
@@ -319,12 +426,13 @@ enum Hong {
     /// Cả nơi này không dùng được, nghỉ một tiếng
     BoNoi,
 }
-fn hieu(noi: &NoiCho, co_khoa: bool, ma: u16, cho: f64, v: &Value) -> Hong {
+fn hieu(noi: &NoiCho, ma: u16, cho: f64, v: &Value) -> Hong {
     let e = &v["error"];
     let chu = format!(
-        "{} {} {}",
+        "{} {} {} {}",
         e["message"].as_str().or(e.as_str()).unwrap_or(""),
         v["message"].as_str().unwrap_or(""),
+        v["description"].as_str().unwrap_or(""),
         e["code"]
     )
     .to_lowercase();
@@ -343,20 +451,30 @@ fn hieu(noi: &NoiCho, co_khoa: bool, ma: u16, cho: f64, v: &Value) -> Hong {
             20.0
         }),
         // «You need to sign in to use this model»: chỉ con này đòi đăng nhập, con khác vẫn dùng được
-        401 | 403 if chu.contains("paid_model") || chu.contains("this model") => Hong::BoCon,
-        401 | 403 if noi.ma != "openrouter" || !chu.contains("moderation") => Hong::BoNoi,
-        402 if co_khoa => Hong::BoNoi,
+        401 | 403
+            if ["paid_model", "this model", "access model", "not allowed for", "moderation"]
+                .iter()
+                .any(|k| chu.contains(k)) =>
+        {
+            Hong::BoCon
+        }
+        401 | 403 => Hong::BoNoi,
+        402 if noi.khoa => Hong::BoNoi,
         500..=599 | 408 => Hong::Ban(20.0),
         _ => Hong::BoCon,
     }
 }
 
 const NGHI: Duration = Duration::from_secs(3600);
+/// Một câu hỏi được chờ lâu nhất bấy nhiêu giây
+const LAU: u64 = 180;
 /// Danh sách cũ hơn một ngày thì tìm lại
 const HAN: u64 = 24 * 3600;
 const PHUT: Duration = Duration::from_secs(61);
 /// Chờ một bài thử lâu nhất bấy nhiêu giây: chậm hơn thì cũng không đáng dùng
 const CHO_THU: u64 = 35;
+/// Nơi người dùng tự nối khoá thì chờ lâu hơn, vì họ đã chọn nó; lúc đông khách nó xếp hàng gần một phút
+const CHO_THU_KHOA: u64 = 100;
 /// Sau chừng này thì không bắt đầu thử thêm con nào nữa
 const LAU_NHAT: Duration = Duration::from_secs(60);
 
@@ -371,18 +489,24 @@ struct So {
     vua: HashMap<String, Vec<Instant>>,
     /// Con trả lời câu gần nhất
     cuoi: String,
+    /// Nơi có nhiều khoá: khoá thứ mấy gọi được con này
+    khoa_tot: HashMap<String, usize>,
+    /// Nơi vừa báo khoá không dùng được nữa
+    khoa_hong: Option<&'static str>,
+    /// Số vòng tìm đang chạy, trong đó bao nhiêu vòng đang chấm bài; đã thử bao nhiêu con trên tổng số
+    dang: usize,
+    cham: usize,
+    da: usize,
+    tong: usize,
+    /// Vòng mới nhất của mỗi nơi. Vòng cũ hơn mà xong sau thì bỏ kết quả của nó.
+    vong: HashMap<&'static str, u64>,
+    so_vong: u64,
 }
 pub struct TimAi {
     may: Agent,
     noi: Vec<(&'static str, String)>,
     tep: PathBuf,
     so: Mutex<So>,
-    dang: AtomicBool,
-    /// Tìm tới đâu: đã thử bao nhiêu con trên tổng số
-    da: AtomicUsize,
-    tong: AtomicUsize,
-    /// Đã thử xong, các con đang chấm bài cho nhau
-    cham: AtomicBool,
 }
 fn bay_gio() -> u64 {
     SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs())
@@ -401,6 +525,7 @@ fn doc_tep(p: &Path) -> Option<(u64, Vec<Con>)> {
             anh: c["anh"] == true,
             thu: c["giay"].as_f64().map(|g| (g as f32, c["dat"] == true)),
             diem: c["diem"].as_f64().map(|d| d as f32),
+            bai: c["bai"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect(),
         })
     });
     Some((v["luc"].as_u64()?, ds.collect()))
@@ -427,9 +552,9 @@ fn doc_bai(chu: &str) -> Option<Vec<String>> {
     ((4..=7).contains(&cau.len()) && tieng >= 7 * cau.len() && cau.iter().all(|c| dau(c) >= 2)).then_some(cau)
 }
 /// Đề chấm: gộp mọi bài, chỉ ghi A, B, C để không ai biết bài của ai
-fn de_cham(bai: &[(String, Vec<String>)]) -> String {
+fn de_cham(bai: &[Vec<String>]) -> String {
     let ds: Vec<String> =
-        bai.iter().zip('A'..='Z').map(|((_, cau), ten)| format!("Bài {ten}:\n{}", cau.join("\n"))).collect();
+        bai.iter().zip('A'..='Z').map(|(cau, ten)| format!("Bài {ten}:\n{}", cau.join("\n"))).collect();
     format!(
         "Dưới đây là các kịch bản video ngắn tiếng Việt cùng một đề tài: vì sao mèo hay gạt đồ xuống đất. Chấm điểm từng bài từ 1 tới 10. Tiêu chí: tiếng Việt tự nhiên như người Việt nói, không như máy dịch; ý hợp lý, đúng thực tế; có câu mở đầu cuốn người xem. Bài khá hơn phải được điểm cao hơn, đừng cho mọi bài điểm giống nhau. Trả về đúng một khối JSON, không thêm chữ nào khác: {{\"A\":7,\"B\":4}}\n\n{}",
         ds.join("\n\n")
@@ -463,7 +588,7 @@ impl TimAi {
         let tep = du_lieu.join("ai_mien_phi.json");
         let (luc, ds) = doc_tep(&tep).unwrap_or_default();
         let so = Mutex::new(So { ds, luc, ..Default::default() });
-        TimAi { may, noi, tep, so, dang: false.into(), da: 0.into(), tong: 0.into(), cham: false.into() }
+        TimAi { may, noi, tep, so }
     }
     fn goc(&self, noi: &str) -> &str {
         self.noi.iter().find(|n| n.0 == noi).map_or("", |n| n.1.as_str())
@@ -472,41 +597,58 @@ impl TimAi {
         let nay = Instant::now();
         [c.noi, &c.khoa()].iter().any(|k| so.nghi.get(*k).is_some_and(|t| *t > nay))
     }
+    /// Có đủ khoá để hỏi con này không
+    fn du_khoa(khoa: &Khoa, c: &Con) -> bool {
+        !noi_cho(c.noi).khoa || !khoa.cua(c.noi).is_empty()
+    }
     /// Các con có thể gọi lúc này, con nên gọi trước đứng trước
-    fn ds(&self, khoa: &str, anh: bool) -> Vec<Con> {
+    fn ds(&self, khoa: &Khoa, anh: bool) -> Vec<Con> {
         let so = khoa_an_toan(&self.so);
         let mut v: Vec<Con> = so
             .ds
             .iter()
-            .filter(|c| {
-                (c.noi != "openrouter" || !khoa.is_empty()) && (!anh || c.anh) && !matches!(c.thu, Some((_, false)))
-            })
+            .filter(|c| Self::du_khoa(khoa, c) && (!anh || c.anh) && !matches!(c.thu, Some((_, false))))
             .filter(|c| !Self::con_nghi(&so, c))
             .cloned()
             .collect();
-        v.sort_by_key(Con::hang);
+        v.sort_by_key(|c| (c.khoa() != khoa.dung_truoc, c.hang()));
         v
     }
-    pub fn co(&self, khoa: &str, anh: bool) -> bool {
+    pub fn co(&self, khoa: &Khoa, anh: bool) -> bool {
         !self.ds(khoa, anh).is_empty()
     }
     /// Con sẽ được gọi trước tiên, kèm tên nơi cho dùng
-    pub fn dau(&self, khoa: &str) -> Option<(String, &'static str)> {
+    pub fn dau(&self, khoa: &Khoa) -> Option<(String, &'static str)> {
         self.ds(khoa, false).into_iter().next().map(|c| (c.ten, noi_cho(c.noi).ten))
     }
-    pub fn dang_tim(&self) -> bool {
-        self.dang.load(Relaxed)
+    /// Con người dùng chọn dùng trước có gọi được lúc này không
+    pub fn co_dung_truoc(&self, khoa: &Khoa, anh: bool) -> bool {
+        self.ds(khoa, anh).first().is_some_and(|c| c.khoa() == khoa.dung_truoc)
     }
-    pub fn tinh_trang(&self, khoa: &str) -> Value {
+    /// Có con nào mang mã này không
+    pub fn biet(&self, ma: &str) -> bool {
+        khoa_an_toan(&self.so).ds.iter().any(|c| c.khoa() == ma)
+    }
+    pub fn khoa_hong(&self) -> Option<&'static str> {
+        khoa_an_toan(&self.so).khoa_hong
+    }
+    /// Khoá của một nơi vừa đổi: quên những gì biết về khoá cũ
+    pub fn doi_khoa(&self, noi: &str) {
+        let mut so = khoa_an_toan(&self.so);
+        so.khoa_tot.clear();
+        so.khoa_hong = so.khoa_hong.filter(|n| *n != noi);
+        so.nghi.retain(|k, _| !k.starts_with(noi));
+    }
+    pub fn tinh_trang(&self, khoa: &Khoa) -> Value {
         let so = khoa_an_toan(&self.so);
-        let mut ds: Vec<&Con> = so.ds.iter().filter(|c| c.noi != "openrouter" || !khoa.is_empty()).collect();
-        ds.sort_by_key(|c| c.hang());
+        let mut ds: Vec<&Con> = so.ds.iter().filter(|c| Self::du_khoa(khoa, c)).collect();
+        ds.sort_by_key(|c| (c.khoa() != khoa.dung_truoc, c.hang()));
         let ds: Vec<Value> = ds
             .iter()
-            .filter(|c| c.thu.is_some())
-            .map(|c| json!({ "ten": c.ten, "noi": noi_cho(c.noi).ten, "giay": c.thu.map(|t| t.0), "dat": c.thu.is_some_and(|t| t.1), "diem": c.diem.unwrap_or(0.0), "nghi": Self::con_nghi(&so, c) }))
+            .filter(|c| c.thu.is_some() || noi_cho(c.noi).khoa)
+            .map(|c| json!({ "ma": c.khoa(), "truoc": c.khoa() == khoa.dung_truoc, "ten": c.ten, "noi": noi_cho(c.noi).ten, "giay": c.thu.map_or(0.0, |t| t.0), "dat": c.thu.is_none_or(|t| t.1), "chua_thu": c.thu.is_none(), "diem": c.diem.unwrap_or(0.0), "nghi": Self::con_nghi(&so, c) }))
             .collect();
-        json!({ "ds": ds, "dang": self.dang_tim(), "da": self.da.load(Relaxed), "tong": self.tong.load(Relaxed), "cham": self.cham.load(Relaxed),
+        json!({ "ds": ds, "dang": so.dang > 0, "da": so.da, "tong": so.tong, "cham": so.dang > 0 && so.cham == so.dang,
             "tuoi": if so.luc == 0 { Value::Null } else { json!(bay_gio().saturating_sub(so.luc)) } })
     }
     /// Còn phải chờ bao nhiêu giây nữa mới được hỏi con này
@@ -521,30 +663,54 @@ impl TimAi {
         (PHUT.saturating_sub(v[v.len() - n].elapsed())).as_secs_f64().max(0.5)
     }
     /// Hỏi đúng một con, chờ tối đa `han` giây. Trả về phần trả lời, hoặc nó hỏng kiểu gì.
-    fn goi(&self, c: &Con, h: &Hoi, khoa: &str, han: u64) -> Result<Result<(String, bool), Hong>, Loi> {
-        khoa_an_toan(&self.so).vua.entry(c.khoa()).or_default().push(Instant::now());
+    /// Nơi có nhiều khoá thì thử từng khoá, bắt đầu từ khoá lần trước gọi được.
+    fn goi(&self, c: &Con, h: &Hoi, khoa: &Khoa, han: u64) -> Result<Result<(String, bool), Hong>, Loi> {
+        let noi = noi_cho(c.noi);
+        let ds = if noi.khoa { khoa.cua(noi.ma) } else { vec![""] };
+        let dau = {
+            let mut so = khoa_an_toan(&self.so);
+            so.vua.entry(c.khoa()).or_default().push(Instant::now());
+            so.khoa_tot.get(&c.khoa()).copied().unwrap_or(0)
+        };
+        let mut hong = Hong::BoNoi;
+        let mut sai = 0;
+        for i in 0..ds.len() {
+            let thu = (dau + i) % ds.len();
+            match self.goi_khoa(c, h, ds[thu], han)? {
+                Ok(r) => {
+                    let mut so = khoa_an_toan(&self.so);
+                    so.khoa_tot.insert(c.khoa(), thu);
+                    so.khoa_hong = so.khoa_hong.filter(|n| *n != noi.ma);
+                    return Ok(Ok(r));
+                }
+                Err((ma, e)) => {
+                    sai += usize::from(ma == 401 && e == Hong::BoNoi);
+                    if e < hong {
+                        hong = e;
+                    }
+                }
+            }
+        }
+        if noi.khoa && sai == ds.len() && sai > 0 {
+            khoa_an_toan(&self.so).khoa_hong = Some(noi.ma);
+        }
+        Ok(Err(hong))
+    }
+    fn goi_khoa(&self, c: &Con, h: &Hoi, khoa: &str, han: u64) -> Result<Result<(String, bool), (u16, Hong)>, Loi> {
         let mut them = true;
         loop {
             let v = viet(c, h, them);
-            let kem = v.get("reasoning").is_some()
-                || v.get("reasoning_effort").is_some()
-                || v.get("chat_template_kwargs").is_some();
-            let mut q = self
-                .may
-                .post(format!("{}/chat/completions", self.goc(c.noi)))
-                .header("content-type", "application/json");
-            let co_khoa = c.noi == "openrouter";
-            if co_khoa {
+            let kem = ["reasoning", "reasoning_effort", "chat_template_kwargs", "thinking"]
+                .iter()
+                .any(|k| v.get(k).is_some());
+            let q = self.may.post(format!("{}/chat/completions", self.goc(c.noi)));
+            let mut q = q.header("content-type", "application/json");
+            if !khoa.is_empty() {
                 q = q.header("authorization", format!("Bearer {khoa}"));
             }
             let q = q.config().timeout_global(Some(Duration::from_secs(han))).build();
-            let (ma, cho, r) = doc_dap(q.send(v.to_string()))?;
-            // OpenRouter và Kilo có khi báo lỗi trong thân mà mã vẫn là 200
-            let ma = if ma == 200 && r["error"].is_object() {
-                r["error"]["code"].as_u64().unwrap_or(502) as u16
-            } else {
-                ma
-            };
+            let (ma, cho, r) = doc_dap_dan(q.send(v.to_string()))?;
+            let (ma, r) = mo_boc(ma, r);
             if ma == 200 {
                 return Ok(Ok(doc_chu(&r)));
             }
@@ -552,21 +718,21 @@ impl TimAi {
                 them = false;
                 continue;
             }
-            let hong = hieu(noi_cho(c.noi), co_khoa, ma, cho, &r);
+            let hong = hieu(noi_cho(c.noi), ma, cho, &r);
             #[cfg(test)]
             println!(
                 "  {} báo {ma}, chờ {cho}, hiểu là {hong:?}: {}",
                 c.khoa(),
                 r.to_string().chars().take(300).collect::<String>()
             );
-            return Ok(Err(hong));
+            return Ok(Err((ma, hong)));
         }
     }
     fn cho_nghi(&self, k: String, bao_lau: Duration) {
         khoa_an_toan(&self.so).nghi.insert(k, Instant::now() + bao_lau);
     }
     /// Hỏi lần lượt các AI miễn phí, mạnh trước. Trả về câu trả lời và tên con đã trả lời.
-    pub fn hoi(&self, h: &Hoi, khoa: &str) -> Result<(String, bool, String), Loi> {
+    pub fn hoi(&self, h: &Hoi, khoa: &Khoa) -> Result<(String, bool, String), Loi> {
         // chừng 2,2 chữ cái tiếng Việt là một token
         let nang = h.loi.iter().map(|x| x.1.chars().count()).sum::<usize>() as u64 * 10 / 22;
         let mut cho = f64::MAX;
@@ -589,9 +755,23 @@ impl TimAi {
                 continue;
             }
             goi += 1;
-            match self.goi(&c, h, khoa, 150) {
+            let luc = Instant::now();
+            let mut r = self.goi(&c, h, khoa, LAU);
+            for giay in [5, 10] {
+                // con được chọn dùng trước mà đang nghẽn thì chờ mấy giây rồi hỏi lại, chưa vội đổi con khác
+                if c.khoa() == khoa.dung_truoc && matches!(r, Ok(Err(Hong::Ban(g))) if g <= 20.0) {
+                    thread::sleep(Duration::from_secs(giay));
+                    r = self.goi(&c, h, khoa, LAU);
+                }
+            }
+            match r {
                 Ok(Ok((chu, cut))) if !chu.is_empty() => {
-                    khoa_an_toan(&self.so).cuoi = c.khoa();
+                    let mut so = khoa_an_toan(&self.so);
+                    so.cuoi = c.khoa();
+                    // lúc đi tìm nó đang nghẽn nên chưa thử được, giờ trả lời được là đạt
+                    if let Some(x) = so.ds.iter_mut().find(|x| x.khoa() == c.khoa() && x.thu.is_none()) {
+                        x.thu = Some((luc.elapsed().as_secs_f32(), true));
+                    }
                     return Ok((chu, cut, c.ten));
                 }
                 Ok(Ok(_)) => cuoi = Some(Loi::moi("empty_completion", c.ten.clone())),
@@ -615,137 +795,226 @@ impl TimAi {
         Err(cuoi.unwrap_or(Loi { het_luot: true, ..Loi::moi("rate_limited", "AI miễn phí") }))
     }
 
-    fn lay_ds(&self, noi: &'static NoiCho, khoa: &str) -> Vec<Con> {
-        let mut q = self.may.get(format!("{}/models", self.goc(noi.ma)));
-        if noi.ma == "openrouter" {
-            if khoa.is_empty() {
-                return vec![];
-            }
+    fn xem(&self, noi: &NoiCho, duong: &str, khoa: &str) -> Result<(u16, f64, Value), Loi> {
+        let mut q = self.may.get(format!("{}/{duong}", self.goc(noi.ma)));
+        if !khoa.is_empty() {
             q = q.header("authorization", format!("Bearer {khoa}"));
         }
-        match doc_dap(q.config().timeout_global(Some(Duration::from_secs(25))).build().call()) {
-            Ok((200, _, v)) => loc(noi, v["data"].as_array().or_else(|| v.as_array()).map_or(&[][..], |a| a)),
-            _ => vec![],
+        doc_dap(q.config().timeout_global(Some(Duration::from_secs(25))).build().call())
+    }
+    fn lay_ds(&self, noi: &'static NoiCho, khoa: &Khoa) -> Vec<Con> {
+        let ds_khoa = if noi.khoa { khoa.cua(noi.ma) } else { vec![""] };
+        let mut v: Vec<Con> = vec![];
+        let mut xem_duoc = false;
+        for k in &ds_khoa {
+            if let Ok((200, _, r)) = self.xem(noi, "models", k) {
+                xem_duoc = true;
+                let ds = [&r["data"], &r["data"]["data"], &r].into_iter().find_map(Value::as_array);
+                v.extend(loc(noi, ds.map_or(&[][..], |a| a)));
+            }
+        }
+        // nơi không cho xem danh sách thì vẫn thử các con đã biết là miễn phí
+        for s in noi.chi.iter().filter(|_| !ds_khoa.is_empty() && !xem_duoc) {
+            if !v.iter().any(|c| c.ma.eq_ignore_ascii_case(s.ma)) {
+                let ma = s.ma.to_string();
+                v.push(Con {
+                    noi: noi.ma,
+                    ten: ten_dep(&ma, ""),
+                    manh: manh(&ma),
+                    ma,
+                    vao: s.vao,
+                    ra: s.ra,
+                    anh: s.anh,
+                    thu: None,
+                    diem: None,
+                    bai: vec![],
+                });
+            }
+        }
+        let mut co = std::collections::HashSet::new();
+        v.retain(|c| co.insert(c.ma.clone()));
+        v
+    }
+    /// Thử một khoá mới trước khi lưu
+    pub fn thu_khoa(&self, ma: &str, khoa: &str) -> Result<(), Loi> {
+        let noi = noi_cho(ma);
+        // ai cũng xem được danh sách của OpenRouter, nên phải hỏi đúng chỗ xem khoá
+        match self.xem(noi, if noi.ma == "openrouter" { "key" } else { "models" }, khoa)?.0 {
+            200 | 429 => Ok(()),
+            401 | 403 => Err(Loi::moi("khoa_sai", noi.ten)),
+            ma => Err(Loi::moi("upstream_error", format!("{} báo mã {ma}", noi.ten))),
         }
     }
-    /// Đi một vòng: lấy danh sách, cho từng con viết thử, chấm chéo, ghi lại kết quả. Đang có vòng khác chạy thì thôi.
-    /// `ep` là tìm lại dù danh sách còn mới.
-    pub fn tim(&self, khoa: &str, ep: bool) {
+    /// Đi tìm. Danh sách còn mới thì thôi, trừ khi `ep`. Nơi nào đang có vòng khác chạy thì để vòng đó làm.
+    /// Các nơi không cần khoá đi chung một vòng; nơi người dùng nối khoá đi riêng, để nơi chậm không bắt ai phải chờ.
+    pub fn tim(&self, khoa: &Khoa, ep: bool) {
+        let mut chung: Vec<&'static NoiCho> = vec![];
+        let mut rieng: Vec<&'static NoiCho> = vec![];
         {
             let so = khoa_an_toan(&self.so);
             let moi = bay_gio().saturating_sub(so.luc) < HAN && so.ds.iter().any(|c| matches!(c.thu, Some((_, true))));
-            let thieu = !khoa.is_empty() && so.ds.iter().all(|c| c.noi != "openrouter");
-            if moi && !ep && !thieu {
-                return;
+            for n in CAC_NOI.iter().filter(|n| !n.khoa || !khoa.cua(n.ma).is_empty()) {
+                let thieu = n.khoa && so.ds.iter().all(|c| c.noi != n.ma);
+                if (ep || !moi || thieu) && !so.vong.contains_key(n.ma) {
+                    if n.chi.is_empty() { &mut chung } else { &mut rieng }.push(n);
+                }
             }
         }
-        if self.dang.swap(true, Relaxed) {
-            return;
+        thread::scope(|s| {
+            let mut vong: Vec<Vec<&'static NoiCho>> = rieng.into_iter().map(|n| vec![n]).collect();
+            vong.insert(0, chung);
+            for v in vong.into_iter().filter(|v| !v.is_empty()) {
+                s.spawn(move || self.mot_vong(&v, khoa));
+            }
+        });
+    }
+    /// Vừa nối khoá ở một nơi: chỉ thử các con của nơi đó, những con khác giữ nguyên
+    pub fn tim_noi(&self, ma: &str, khoa: &Khoa) {
+        self.mot_vong(&[noi_cho(ma)], khoa);
+    }
+    fn mot_vong(&self, noi: &[&'static NoiCho], khoa: &Khoa) {
+        let so_vong = {
+            let mut so = khoa_an_toan(&self.so);
+            if so.dang == 0 {
+                (so.da, so.tong) = (0, 0);
+            }
+            so.dang += 1;
+            so.so_vong += 1;
+            let v = so.so_vong;
+            for n in noi {
+                so.vong.insert(n.ma, v);
+            }
+            v
+        };
+        let con_moi = |so: &So, noi: &str| so.vong.get(noi) == Some(&so_vong);
+        if self.cho_viet_thu(noi, khoa, &con_moi) {
+            khoa_an_toan(&self.so).cham += 1;
+            self.cham_bai(khoa);
+            khoa_an_toan(&self.so).cham -= 1;
         }
-        self.da.store(0, Relaxed);
-        self.tong.store(0, Relaxed);
+        let mut so = khoa_an_toan(&self.so);
+        so.dang -= 1;
+        so.vong.retain(|_, v| *v != so_vong);
+        if noi.iter().any(|n| !n.khoa) && !so.ds.is_empty() {
+            so.luc = bay_gio();
+        }
+        let ds: Vec<Value> = so
+            .ds
+            .iter()
+            .map(|c| json!({ "noi": c.noi, "ma": c.ma, "ten": c.ten, "manh": c.manh, "vao": c.vao, "ra": c.ra, "anh": c.anh, "giay": c.thu.map(|t| t.0), "dat": c.thu.map(|t| t.1), "diem": c.diem, "bai": c.bai }))
+            .collect();
+        let _ = fs::write(&self.tep, json!({ "luc": so.luc, "ds": ds }).to_string());
+    }
+    /// Lấy danh sách của các nơi trong vòng này rồi cho từng con viết thử. Trả về false nếu không thấy con nào.
+    fn cho_viet_thu(&self, noi: &[&'static NoiCho], khoa: &Khoa, con_moi: &(dyn Fn(&So, &str) -> bool + Sync)) -> bool {
         let mut ds: Vec<Con> = thread::scope(|s| {
-            let h: Vec<_> = CAC_NOI.iter().map(|n| s.spawn(move || self.lay_ds(n, khoa))).collect();
+            let h: Vec<_> = noi.iter().map(|n| s.spawn(move || self.lay_ds(n, khoa))).collect();
             h.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
         });
-        if !ds.is_empty() {
-            ds.sort_by_key(|c| -c.manh);
-            {
-                // dùng được ngay danh sách mới trong lúc còn đang thử; con đã thử lần trước thì tạm giữ kết quả cũ
-                let mut so = khoa_an_toan(&self.so);
-                so.nghi.clear();
-                for c in &mut ds {
-                    if let Some(x) = so.ds.iter().find(|x| x.noi == c.noi && x.ma == c.ma) {
-                        (c.thu, c.diem) = (x.thu, x.diem);
-                    }
-                }
-                so.ds = ds.clone();
-            }
-            // OpenRouter chỉ cho ít lượt mỗi ngày, nên con nào Kilo cũng có thì lấy luôn kết quả bên Kilo
-            let trung = |c: &Con| c.noi == "openrouter" && ds.iter().any(|x| x.noi == "kilo" && x.ma == c.ma);
-            let mut dem: HashMap<&str, usize> = HashMap::new();
-            let chon: Vec<Con> = ds
-                .iter()
-                .filter(|c| !boc_tham(&c.ma) && !trung(c))
-                .filter(|c| {
-                    let n = dem.entry(c.noi).or_default();
-                    *n += 1;
-                    *n <= if c.noi == "openrouter" { 6 } else { 14 }
-                })
-                .cloned()
-                .collect();
-            self.tong.store(chon.len(), Relaxed);
-            let bat_dau = Instant::now();
-            let bai: Mutex<Vec<(f32, String, Vec<String>)>> = Mutex::default();
-            // cho từng con trong danh sách viết thử, sáu con một lúc; trả về các con đang bận
-            let mot_luot = |ds: &[Con], dem: bool| -> Vec<Con> {
-                let (ke, ban) = (AtomicUsize::new(0), Mutex::new(vec![]));
-                thread::scope(|s| {
-                    for _ in 0..6 {
-                        s.spawn(|| {
-                            while let Some(c) = ds.get(ke.fetch_add(1, Relaxed)) {
-                                let bo = Self::con_nghi(&khoa_an_toan(&self.so), c) || bat_dau.elapsed() > LAU_NHAT;
-                                match if bo { Thu::Bo } else { self.thu(c, khoa) } {
-                                    Thu::Xong(giay, viet) => {
-                                        for x in khoa_an_toan(&self.so)
-                                            .ds
-                                            .iter_mut()
-                                            .filter(|x| x.ma == c.ma && (x.noi == c.noi || trung(x)))
-                                        {
-                                            (x.thu, x.diem) = (Some((giay, viet.is_some())), None);
-                                        }
-                                        khoa_an_toan(&bai).extend(viet.map(|v| (giay, c.khoa(), v)));
-                                    }
-                                    Thu::Ban => khoa_an_toan(&ban).push(c.clone()),
-                                    Thu::Bo => {}
-                                }
-                                if dem {
-                                    self.da.fetch_add(1, Relaxed);
-                                }
-                            }
-                        });
-                    }
-                });
-                ban.into_inner().unwrap_or_default()
-            };
-            // con đang nghẽn thì chờ mấy giây rồi cho thử lại một lần
-            let ban = mot_luot(&chon, true);
-            if !ban.is_empty() {
-                thread::sleep(Duration::from_secs(4));
-                mot_luot(&ban, false);
-            }
-            let mut bai = bai.into_inner().unwrap_or_else(|e| e.into_inner());
-            bai.sort_by(|a, b| a.0.total_cmp(&b.0));
-            bai.truncate(26);
-            // ba con trả lời nhanh nhất làm giám khảo
-            let giam_khao: Vec<Con> =
-                bai.iter().take(3).filter_map(|b| chon.iter().find(|c| c.khoa() == b.1).cloned()).collect();
-            let bai: Vec<(String, Vec<String>)> = bai.into_iter().map(|b| (b.1, b.2)).collect();
-            self.cham.store(true, Relaxed);
-            let phieu = self.phieu(&giam_khao, &bai, khoa);
-            self.cham.store(false, Relaxed);
+        ds.sort_by_key(|c| -c.manh);
+        // OpenRouter chỉ cho ít lượt mỗi ngày, nên con nào Kilo cũng có thì lấy luôn kết quả bên Kilo
+        let sinh_doi = |a: &Con, b: &Con| a.noi == "openrouter" && b.noi == "kilo" && a.ma == b.ma;
+        let mut chon: Vec<Con> = vec![];
+        {
             let mut so = khoa_an_toan(&self.so);
-            for ((k, _), ten) in bai.iter().zip('A'..='Z') {
-                let d = diem_giua(&phieu, ten);
-                let ma = chon.iter().find(|c| c.khoa() == *k).map(|c| c.ma.clone()).unwrap_or_default();
-                for x in so.ds.iter_mut().filter(|x| x.khoa() == *k || (x.ma == ma && trung(x))) {
-                    x.diem = d;
+            ds.retain(|c| con_moi(&so, c.noi));
+            if ds.is_empty() {
+                return false;
+            }
+            // dùng được ngay danh sách mới trong lúc còn đang thử; con đã thử lần trước thì tạm giữ kết quả cũ
+            for i in 0..ds.len() {
+                let cu = so.ds.iter().chain(&ds).find(|x| x.khoa() == ds[i].khoa() || sinh_doi(&ds[i], x)).cloned();
+                if let Some(x) = cu {
+                    (ds[i].thu, ds[i].diem, ds[i].bai) = (x.thu, x.diem, x.bai);
                 }
             }
-            so.luc = bay_gio();
-            let ds: Vec<Value> = so
-                .ds
-                .iter()
-                .map(|c| json!({ "noi": c.noi, "ma": c.ma, "ten": c.ten, "manh": c.manh, "vao": c.vao, "ra": c.ra, "anh": c.anh, "giay": c.thu.map(|t| t.0), "dat": c.thu.map(|t| t.1), "diem": c.diem }))
-                .collect();
-            let _ = fs::write(&self.tep, json!({ "luc": so.luc, "ds": ds }).to_string());
+            so.nghi.retain(|k, _| !noi.iter().any(|n| k.split('/').next() == Some(n.ma)));
+            so.ds.retain(|c| !noi.iter().any(|n| n.ma == c.noi));
+            so.ds.extend(ds.iter().cloned());
+            let mut dem: HashMap<&str, usize> = HashMap::new();
+            for c in ds.iter().filter(|c| !so.ds.iter().any(|x| sinh_doi(c, x))) {
+                let n = dem.entry(c.noi).or_default();
+                *n += 1;
+                if *n <= if c.noi == "openrouter" { 6 } else { 14 } {
+                    chon.push(c.clone());
+                }
+            }
+            so.tong += chon.len();
         }
-        self.dang.store(false, Relaxed);
+        let bat_dau = Instant::now();
+        // cho từng con trong danh sách viết thử, sáu con một lúc; trả về các con đang bận
+        let mot_luot = |ds: &[Con], dem: bool| -> Vec<Con> {
+            let (ke, ban) = (AtomicUsize::new(0), Mutex::new(vec![]));
+            thread::scope(|s| {
+                for _ in 0..6 {
+                    s.spawn(|| {
+                        while let Some(c) = ds.get(ke.fetch_add(1, Relaxed)) {
+                            let bo = {
+                                let so = khoa_an_toan(&self.so);
+                                Self::con_nghi(&so, c) || !con_moi(&so, c.noi) || bat_dau.elapsed() > LAU_NHAT
+                            };
+                            let kq = if bo { Thu::Bo } else { self.thu(c, khoa) };
+                            let mut so = khoa_an_toan(&self.so);
+                            so.da += usize::from(dem);
+                            match kq {
+                                Thu::Xong(giay, viet) if con_moi(&so, c.noi) => {
+                                    let dat = viet.is_some();
+                                    let bai = viet.unwrap_or_default();
+                                    for x in so.ds.iter_mut().filter(|x| x.khoa() == c.khoa() || sinh_doi(x, c)) {
+                                        (x.thu, x.diem, x.bai) = (Some((giay, dat)), None, bai.clone());
+                                    }
+                                }
+                                Thu::Ban => khoa_an_toan(&ban).push(c.clone()),
+                                _ => {}
+                            }
+                        }
+                    });
+                }
+            });
+            ban.into_inner().unwrap_or_default()
+        };
+        // con đang nghẽn thì chờ rồi cho thử lại; nơi người dùng tự nối khoá thì kiên nhẫn thêm một lần
+        let mut ban = mot_luot(&chon, true);
+        for cho in [4, 10, 20] {
+            if cho == 20 {
+                ban.retain(|c| noi_cho(c.noi).khoa);
+            }
+            if !ban.is_empty() {
+                thread::sleep(Duration::from_secs(cho));
+                ban = mot_luot(&ban, false);
+            }
+        }
+        true
     }
-    fn thu(&self, c: &Con, khoa: &str) -> Thu {
+    /// Chấm chung mọi bài đang có, giám khảo là ba con trả lời nhanh nhất
+    fn cham_bai(&self, khoa: &Khoa) {
+        let (bai, giam_khao) = {
+            let so = khoa_an_toan(&self.so);
+            let mut ds: Vec<&Con> = so.ds.iter().filter(|c| !c.bai.is_empty() && Self::du_khoa(khoa, c)).collect();
+            ds.sort_by(|a, b| a.thu.map_or(99.0, |t| t.0).total_cmp(&b.thu.map_or(99.0, |t| t.0)));
+            let mut bai: Vec<Vec<String>> = vec![];
+            for c in &ds {
+                if !bai.contains(&c.bai) {
+                    bai.push(c.bai.clone());
+                }
+            }
+            bai.truncate(26);
+            let gk: Vec<Con> = ds.into_iter().filter(|c| !Self::con_nghi(&so, c)).take(3).cloned().collect();
+            (bai, gk)
+        };
+        let phieu = self.phieu(&giam_khao, &bai, khoa);
+        let mut so = khoa_an_toan(&self.so);
+        for (b, ten) in bai.iter().zip('A'..='Z') {
+            if let Some(d) = diem_giua(&phieu, ten) {
+                so.ds.iter_mut().filter(|x| x.bai == *b).for_each(|x| x.diem = Some(d));
+            }
+        }
+    }
+    fn thu(&self, c: &Con, khoa: &Khoa) -> Thu {
         let t = Instant::now();
         let h = Hoi { loi: vec![(true, BAI_THU.into())], ..Default::default() };
-        let r = self.goi(c, &h, khoa, CHO_THU);
+        let co_khoa = noi_cho(c.noi).khoa;
+        let r = self.goi(c, &h, khoa, if co_khoa { CHO_THU_KHOA } else { CHO_THU });
         let giay = t.elapsed().as_secs_f32();
         match r {
             Ok(Ok((chu, _))) => Thu::Xong(giay, doc_bai(&chu)),
@@ -754,12 +1023,13 @@ impl TimAi {
                 self.cho_nghi(c.noi.into(), NGHI);
                 Thu::Bo
             }
-            Err(e) if e.ma == "mat_mang" => Thu::Bo,
+            // chậm là do đang đông khách, chưa phải là dở
+            Err(e) if e.ma == "mat_mang" || co_khoa => Thu::Bo,
             Ok(Err(Hong::BoCon)) | Err(_) => Thu::Xong(giay, None),
         }
     }
     /// Các giám khảo chấm cùng lúc, mỗi người một phiếu. Chỉ có một bài thì khỏi chấm.
-    fn phieu(&self, giam_khao: &[Con], bai: &[(String, Vec<String>)], khoa: &str) -> Vec<Value> {
+    fn phieu(&self, giam_khao: &[Con], bai: &[Vec<String>], khoa: &Khoa) -> Vec<Value> {
         if bai.len() < 2 {
             return vec![];
         }
@@ -780,9 +1050,9 @@ mod thu {
     fn tim_that() {
         let d = std::env::temp_dir().join(format!("xuong_tim_{}", std::process::id()));
         fs::create_dir_all(&d).unwrap();
-        let n = crate::ai::Noi::default();
-        let t = TimAi::moi(crate::ai::may_goi(150), vec![("ovh", n.ovh), ("kilo", n.kilo)], &d);
-        t.tim("", true);
+        let n = crate::hang::Noi::default();
+        let t = TimAi::moi(crate::hang::may_goi(150), vec![("ovh", n.ovh), ("kilo", n.kilo)], &d);
+        t.tim(&Khoa::default(), true);
         let so = khoa_an_toan(&t.so);
         for c in &so.ds {
             let thu = c.thu.map_or("chưa thử được".into(), |x| {
@@ -827,7 +1097,8 @@ mod thu {
             ("nvidia/nemotron-3-ultra-550b:free", "NVIDIA: Nemotron 3 Ultra 550B (free)", "Nemotron 3 Ultra 550B"),
             ("Qwen3.5-397B-A17B", "Qwen3.5-397B-A17B", "Qwen3.5 397B"),
             ("openai/gpt-oss-120b:free", "OpenAI: gpt-oss-120b (free)", "GPT-OSS 120B"),
-            ("kilo-auto/free", "Auto Free", "Kilo Auto"),
+            ("GLM-5.4", "", "GLM 5.4"),
+            ("Qwen4-35B-A3B", "", "Qwen4 35B"),
             ("gemma-4-26b-it", "", "Gemma 4 26B"),
             ("prime-intellect/intellect-4:free", "Prime Intellect: INTELLECT-4 (free)", "INTELLECT 4"),
         ] {
@@ -854,20 +1125,77 @@ mod thu {
         assert_eq!(loc(&CAC_NOI[0], &ds).len(), 1);
     }
     #[test]
+    fn chi_goi_con_mien_phi() {
+        let gia0 =
+            |id: &str| json!({ "id": id, "context_length": 262144, "pricing": { "prompt": "0", "completion": "0" } });
+        let ten = |noi: usize, ds: &[Value]| loc(&CAC_NOI[noi], ds).into_iter().map(|c| c.ma).collect::<Vec<_>>();
+        // NVIDIA chỉ cho dùng thử, cửa chung thì bốc trúng con nào không biết trước
+        let mut thu = gia0("hang/moi-400b:free");
+        thu["description"] = json!("Free endpoint. Trial use only - do not submit personal data.");
+        let ds = [
+            gia0("nvidia/nemotron-3-ultra-550b-a55b:free"),
+            gia0("kilo-auto/free"),
+            gia0("openrouter/free"),
+            thu,
+            gia0("particle-ai/particle-1:free"),
+        ];
+        assert_eq!(ten(1, &ds), ["particle-ai/particle-1:free"]);
+        // FPT để bản miễn phí và bản tính tiền của cùng một con cạnh nhau
+        let ds =
+            ["Z.ai:GLM-5.4", "GLM-5.4", "DeepSeek-V4.1-Flash", "Qwen4-35B-A3B", "GLM-5.3"].map(|m| json!({ "id": m }));
+        let mut v = ten(3, &ds);
+        v.sort();
+        assert_eq!(v, ["GLM-5.4", "Qwen4-35B-A3B"]);
+        // danh sách của FPT không ghi con nào xem được ảnh
+        assert!(loc(&CAC_NOI[3], &ds).iter().all(|c| c.anh && c.vao > 1_000_000));
+        let ds = ["glm-5.4", "glm-4.7", "glm-4.7-flash", "glm-4.7-flashx"].map(|m| json!({ "id": m }));
+        assert_eq!(ten(4, &ds), ["glm-4.7-flash"]);
+    }
+    #[test]
+    fn mo_lop_boc() {
+        let trong = json!({ "choices": [{ "message": { "content": "Chào" }, "finish_reason": "stop" }] });
+        let (ma, v) = mo_boc(200, json!({ "code": 200, "message": "ok", "data": trong }));
+        assert_eq!((ma, doc_chu(&v)), (200, ("Chào".to_string(), false)));
+        assert_eq!(mo_boc(200, trong.clone()), (200, trong));
+        // mã 200 mà bên trong là lỗi
+        assert_eq!(mo_boc(200, json!({ "code": 429, "message": "slow down" })).0, 429);
+        assert_eq!(mo_boc(200, json!({ "error": { "message": "boom" } })).0, 502);
+        assert_eq!(mo_boc(401, json!({ "error": { "code": 401 } })).0, 401);
+    }
+    #[test]
+    fn ghep_tung_doan() {
+        let ghep = |s: &str| ghep_dan(s.lines().map(|l| Ok(l.to_string())));
+        let v = ghep("data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"nghĩ\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"Chào \"}}]}\n\ndata: {\"code\":200,\"data\":{\"choices\":[{\"delta\":{\"content\":\"bạn\"},\"finish_reason\":\"stop\"}]}}\n\ndata: {\"choices\":[],\"usage\":{}}\n\ndata: [DONE]\n").unwrap();
+        assert_eq!(doc_chu(&v), ("Chào bạn".to_string(), false));
+        // đứt giữa chừng thì không lấy nửa câu
+        assert!(ghep("data: {\"choices\":[{\"delta\":{\"content\":\"Chào\"}}]}\n").is_err());
+        let v = ghep("data: {\"code\":529,\"message\":\"Server error\"}\n").unwrap();
+        assert_eq!(mo_boc(200, v).0, 529);
+    }
+    #[test]
     fn hieu_loi() {
-        let (ovh, kilo, or) = (&CAC_NOI[0], &CAC_NOI[1], &CAC_NOI[2]);
-        assert_eq!(hieu(ovh, false, 429, 0.0, &Value::Null), Hong::Ban(31.0));
+        let (ovh, kilo, or, fpt) = (&CAC_NOI[0], &CAC_NOI[1], &CAC_NOI[2], &CAC_NOI[3]);
+        assert_eq!(hieu(ovh, 429, 0.0, &Value::Null), Hong::Ban(31.0));
         let v = json!({ "error_type": "rate_limit_exceeded", "message": "x", "error": { "code": "PROMOTION_MODEL_LIMIT_REACHED", "message": "sign up" } });
-        assert_eq!(hieu(kilo, false, 429, 0.0, &v), Hong::BoNoi);
+        assert_eq!(hieu(kilo, 429, 0.0, &v), Hong::BoNoi);
         let v =
             json!({ "error": { "code": 429, "message": "Rate limit exceeded: free-models-per-day. Add 10 credits" } });
-        assert_eq!(hieu(or, true, 429, 0.0, &v), Hong::BoNoi);
-        assert_eq!(hieu(or, true, 404, 0.0, &json!({ "error": { "message": "No endpoints found" } })), Hong::BoCon);
-        assert_eq!(hieu(ovh, false, 401, 0.0, &Value::Null), Hong::BoNoi);
+        assert_eq!(hieu(or, 429, 0.0, &v), Hong::BoNoi);
+        assert_eq!(hieu(or, 404, 0.0, &json!({ "error": { "message": "No endpoints found" } })), Hong::BoCon);
+        assert_eq!(hieu(ovh, 401, 0.0, &Value::Null), Hong::BoNoi);
         // OVHcloud báo chờ gần sáu ngày
-        assert_eq!(hieu(ovh, false, 429, 496385.0, &json!({ "message": "API rate limit exceeded" })), Hong::BoNoi);
+        assert_eq!(hieu(ovh, 429, 496385.0, &json!({ "message": "API rate limit exceeded" })), Hong::BoNoi);
         let v = json!({ "error": { "code": "PAID_MODEL_AUTH_REQUIRED", "message": "You need to sign in to use this model." } });
-        assert_eq!(hieu(kilo, false, 401, 0.0, &v), Hong::BoCon);
+        assert_eq!(hieu(kilo, 401, 0.0, &v), Hong::BoCon);
+        // khoá đúng nhưng chỉ được gọi con khác
+        let v = json!({ "code": 403, "message": "Forbidden", "description": "Model 'Qwen4-35B-A3B' is not allowed for this API key." });
+        assert_eq!(hieu(fpt, 403, 0.0, &v), Hong::BoCon);
+        let v = json!({ "code": 401, "message": "Access denied", "description": "Invalid API Key" });
+        assert_eq!(hieu(fpt, 401, 0.0, &v), Hong::BoNoi);
+        let v = json!({ "code": 529, "message": "Server error", "description": "Server overloaded: all generation slots are busy right now." });
+        assert_eq!(hieu(fpt, 529, 0.0, &v), Hong::Ban(20.0));
+        // hết tiền thưởng hoặc hết đợt
+        assert_eq!(hieu(fpt, 402, 0.0, &Value::Null), Hong::BoNoi);
     }
     #[test]
     fn doc_bai_thu() {
@@ -898,6 +1226,7 @@ mod thu {
             anh: false,
             thu,
             diem,
+            bai: vec![],
         };
         // tên to mà viết dở thì đứng sau; điểm bằng nhau thì con nhanh đứng trước; chưa thử đứng sau con đã đạt
         let hay = con(43, Some((8.0, true)), Some(9.0)).hang();

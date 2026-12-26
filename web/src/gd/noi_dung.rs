@@ -96,7 +96,7 @@ fn TuLieu(mo: bool) -> impl IntoView {
         <details class="gap" open=mo>
             <summary>"Tư liệu của bạn"<span>{move || de.with(|d| { let n = d.tu_lieu.split_whitespace().count(); match (n, d.anh.len()) { (0, 0) => "không bắt buộc".to_string(), (n, 0) => format!("{n} chữ"), (0, a) => format!("{a} ảnh"), (n, a) => format!("{n} chữ, {a} ảnh") } })}</span></summary>
             <div class="trong">
-                <textarea rows="6" aria-label="Tư liệu của bạn" placeholder=move || if s.noi.with(|n| n.is_some()) { "Dán bài viết, ghi chú, kịch bản có sẵn, hoặc link để AI tự mở đọc…" } else { "Dán bài viết, ghi chú, kịch bản có sẵn, kết quả tìm được ở nơi khác…" } prop:value=move || de.with(|d| d.tu_lieu.clone()) on:input=move |e| { let v = event_target_value(&e); m().sua_de(|d| d.tu_lieu = v) }></textarea>
+                <textarea rows="6" aria-label="Tư liệu của bạn" placeholder="Dán bài viết, ghi chú, kịch bản có sẵn, kết quả tìm được ở nơi khác…" prop:value=move || de.with(|d| d.tu_lieu.clone()) on:input=move |e| { let v = event_target_value(&e); m().sua_de(|d| d.tu_lieu = v) }></textarea>
                 <div class="tha" class:keo=move || keo.get() on:dragover=move |e| { e.prevent_default(); keo.set(true) } on:dragleave=move |_| keo.set(false)
                     on:drop=move |e| { e.prevent_default(); keo.set(false); if let Some(f) = e.data_transfer().and_then(|d| d.files()) { nhan(nhap::ds_tep(&f)) } }>
                     <button class="nut nho_ co_net" on:click=move |_| if let Some(t) = tep.get_untracked() { t.click() }><Net ten="tai_len"/><span>"Chọn tệp chữ hoặc ảnh"</span></button>
@@ -235,43 +235,13 @@ pub fn Chan() -> impl IntoView {
             else if dang.get() { view! { <button class="nut" on:click=move |_| s.lam.set(None)>"Sửa đề bài, làm video khác"</button> }.into_any() }
             else { view! {
                 {move || match s.co_ai.get() {
-                    CoAi::Khong if s.noi.with(|n| n.is_some()) => view! {
-                        <button class="nut chinh" on:click=move |_| s.hop.set(Hop::NoiAi)>"Tìm AI để làm video"</button>
-                        <p class="phu giua">"Chưa có AI nào trả lời. Xem lại mạng, hoặc tải AI về chạy trong máy."</p>
-                        <button class="nut lien_ket" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng nhanh, không dùng AI"</button>
-                    }.into_any(),
-                    CoAi::Khong => view! { <button class="nut chinh" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng video từ lời trên"</button><p class="phu giua">"Phần AI chỉ chạy khi mở app trong claude.ai. Ở đây app tự chia cảnh và chọn hình theo lời bạn gõ."</p> }.into_any(),
+                    CoAi::Khong => view! { <button class="nut chinh" disabled=move || !co() on:click=move |_| m().dung_nhanh()>"Dựng video từ lời trên"</button><p class="phu giua">"Phần AI chỉ chạy khi mở app trong claude.ai. Ở đây app tự chia cảnh và chọn hình theo lời bạn gõ."</p> }.into_any(),
                     c => view! {
-                        <button class="nut chinh" disabled=move || !co() || c == CoAi::ChuaRo on:click=move |_| { let _ = m().ctx(); spawn_local(m().lam_video(0)) }>{if c != CoAi::ChuaRo { "Làm video" } else if s.noi.with(|n| n.is_some()) { "Đang tìm AI miễn phí…" } else { "Đang kết nối AI…" }}</button>
-                        <button class="nut lien_ket" disabled=move || !co() on:click=move |_| dung_nhanh()>"Dựng nhanh, không dùng AI"</button>
+                        <button class="nut chinh" disabled=move || !co() || c == CoAi::ChuaRo on:click=move |_| { let _ = m().ctx(); spawn_local(m().lam_video(0)) }>{if c != CoAi::ChuaRo { "Làm video" } else { "Đang kết nối AI…" }}</button>
+                        <button class="nut lien_ket" disabled=move || !co() on:click=move |_| m().dung_nhanh()>"Dựng nhanh, không dùng AI"</button>
                     }.into_any(),
                 }}
             }.into_any() }}
         </div>
     }
-}
-
-/// Dựng ngay từ lời có sẵn: tách câu, tự khớp hình theo từ, không cần AI
-fn dung_nhanh() {
-    let k = m();
-    let de = k.s.de.get_untracked();
-    let bai = if de.tu_lieu.trim().is_empty() { de.y.clone() } else { de.tu_lieu.clone() };
-    let mut canh = loi_van::dung_san(&bai, &loi_van::Tra::moi());
-    if canh.is_empty() {
-        return;
-    }
-    canh.truncate(120);
-    let goc = k.s.da.get_untracked();
-    let mut d = crate::du_an::moi_tu(&goc, &de, true);
-    d.ten = if de.y.trim().is_empty() { loi_van::ten_video(&bai) } else { de.y.trim().chars().take(60).collect() };
-    d.canh = canh;
-    d.nhac = kieu::lay(&d.kieu).nhac.into();
-    d.dinh_dang = de.dinh_dang.clone();
-    crate::js::ghi_nho("mo_cuoi", &d.ma);
-    k.nho();
-    k.dat(d);
-    k.sua(|_| {});
-    k.s.the.set(crate::may::The::Canh);
-    k.bao("Đã dựng xong bản đầu. Xem từng cảnh, đổi hình hoặc lời nếu chưa ưng");
-    super::doc_het();
 }

@@ -1,5 +1,5 @@
 //! Ngăn "Nhân vật": nhờ AI tạo mới, vẽ lại từ ảnh, chỉnh tay, cất để dùng lại.
-use super::{canh::ODong, chung::*, noi_ai::NhacAi};
+use super::{canh::ODong, chung::*};
 use crate::{
     ai, du_lieu as dl,
     js::*,

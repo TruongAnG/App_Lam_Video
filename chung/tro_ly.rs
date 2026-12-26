@@ -3,10 +3,11 @@ use crate::{
     ai::{hoi, hoi_hai, hoi_json, Hoi, Huy, LoiAi},
     du_lieu as dl,
     may::May,
+    nen::*,
     nhe,
     to_ai::{ds_tieng, ghep, gon, lam_sach, nan_nv, thay_hinh_la, thay_ma, tu_dien, LUAT_VE},
+    viet::diem_viet,
 };
-use leptos::prelude::*;
 use loi::{canh::*, kieu, loi_van, mem, nguoi::NhanVat};
 use serde::Deserialize;
 use serde_json::Value;
@@ -146,7 +147,7 @@ fn ma_sach(s: &str) -> String {
     let t: String = loi::chu::bo_dau(s).chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
     let t = t.split('_').filter(|x| !x.is_empty()).take(5).collect::<Vec<_>>().join("_");
     if t.is_empty() {
-        format!("nv{}", js_sys::Date::now() as u64 % 100_000)
+        format!("nv{}", bay_gio() as u64 % 100_000)
     } else {
         t
     }
@@ -196,7 +197,7 @@ impl May {
         });
     }
     /// Gửi một câu cho trợ lý
-    pub async fn hoi_tro_ly(self: Rc<Self>, chu: String, anh: Vec<web_sys::Blob>, anh_url: Vec<String>, tim: bool) {
+    pub async fn hoi_tro_ly(self: Rc<Self>, chu: String, anh: Vec<Anh>, anh_url: Vec<String>, tim: bool) {
         let so = self.s.tro.with_untracked(|v| v.last().map_or(0, |t| t.so)) + 1;
         let cu = self.s.tro.with_untracked(|v| {
             v.iter()
@@ -282,7 +283,7 @@ impl May {
                         .enumerate()
                         .map(|(i, c)| {
                             let diem = if c.diem > 0.0 {
-                                format!(", {}", crate::gd::diem_viet(c.diem))
+                                format!(", {}", diem_viet(c.diem))
                             } else {
                                 String::new()
                             };
@@ -313,7 +314,7 @@ impl May {
         self: &Rc<Self>,
         chu: &str,
         cu: &str,
-        anh: Vec<web_sys::Blob>,
+        anh: Vec<Anh>,
         tim: bool,
         so: u32,
         h: &Huy,
@@ -433,7 +434,7 @@ impl May {
                 let svg = mem::thanh_chu(&l["svg"]);
                 let ma = format!(
                     "t{}{}_{}",
-                    js_sys::Date::now() as u64 % 10_000_000,
+                    bay_gio() as u64 % 10_000_000,
                     hinh_moi.len(),
                     ma_sach(if ten.is_empty() { &ma_tam } else { &ten })
                 );
@@ -636,7 +637,7 @@ impl May {
 
     // ---------- nhân vật ----------
     /// Tạo nhân vật từ lời tả, hoặc vẽ lại nhân vật trong ảnh theo kiểu hình đang chọn
-    pub async fn tao_nhan_vat(self: &Rc<Self>, ta: &str, anh: Option<web_sys::Blob>) -> Result<NhanVat, LoiAi> {
+    pub async fn tao_nhan_vat(self: &Rc<Self>, ta: &str, anh: Option<Anh>) -> Result<NhanVat, LoiAi> {
         let k = kieu::lay(&self.s.da.with_untracked(|d| d.kieu.clone()));
         let co = anh.is_some();
         if co && !crate::ai::xem_duoc() {
@@ -673,7 +674,7 @@ impl May {
         let (v, _) = hoi_json::<Value>(Hoi::moi(format!("Bạn là hoạ sĩ minh hoạ. Vẽ một hình: <<<\n{ta}\n>>>\n{LUAT_VE}\nTrả về đúng một khối JSON, trong SVG dùng dấu nháy đơn: {{\"ten\":\"tên ngắn bằng tiếng Việt\",\"svg\":\"<svg viewBox='0 0 100 100'>…</svg>\"}}")), None).await?;
         let ten = Some(mem::thanh_chu(&v["ten"])).filter(|t| !t.is_empty()).unwrap_or(ta.to_string());
         let svg = mem::thanh_chu(&v["svg"]);
-        let ma = format!("t{}_{}", js_sys::Date::now() as u64 % 10_000_000, ma_sach(&ten));
+        let ma = format!("t{}_{}", bay_gio() as u64 % 10_000_000, ma_sach(&ten));
         let h =
             loi::hinh::doc_svg(&ma, &ten, &svg).ok_or(LoiAi::moi("svg", "Hình vẽ ra bị lỗi, bấm vẽ lại giúp mình"))?;
         loi::hinh::dat(h);
@@ -810,14 +811,10 @@ impl May {
 // ---------- bộ nhân vật của người dùng ----------
 /// Các nhân vật đã cất để dùng lại cho video sau
 pub async fn bo_nhan_vat() -> Vec<NhanVat> {
-    crate::kho::doc("khac", "nhan_vat")
-        .await
-        .and_then(|v| v.as_string())
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+    kho_chu("nhan_vat").await.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 pub async fn cat_nhan_vat(ds: &[NhanVat]) {
-    let _ = crate::kho::ghi("khac", "nhan_vat", &serde_json::to_string(ds).unwrap_or_default().into()).await;
+    ghi_kho_chu("nhan_vat", &serde_json::to_string(ds).unwrap_or_default()).await;
 }
 
 #[cfg(test)]

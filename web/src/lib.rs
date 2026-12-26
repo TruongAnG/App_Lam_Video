@@ -4,17 +4,30 @@ mod ai;
 mod doc_giong;
 mod doi;
 mod du_an;
+#[path = "../../chung/du_lieu.rs"]
 mod du_lieu;
 mod gd;
+#[path = "../../chung/hoi.rs"]
+mod hoi;
 mod js;
 mod kho;
 mod mau;
 mod may;
+#[path = "../../chung/muc.rs"]
+mod muc;
+mod nen;
 mod nhap;
+#[path = "../../chung/nhe.rs"]
 mod nhe;
+#[path = "../../chung/sua.rs"]
+mod sua;
 mod tho;
+#[path = "../../chung/to_ai.rs"]
 mod to_ai;
+#[path = "../../chung/tro_ly.rs"]
 mod tro_ly;
+#[path = "../../chung/viet.rs"]
+mod viet;
 mod xuat;
 use wasm_bindgen::prelude::*;
 

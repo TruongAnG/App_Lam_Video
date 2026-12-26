@@ -23,7 +23,10 @@ fn mo(b: &'static [u8]) -> Mat1 {
 }
 /// Nạp thêm phông cho chữ Nhật, Hàn, Ả Rập, Hindi khi dự án cần
 pub fn them_phong(b: Vec<u8>) -> bool {
-    let b: &'static [u8] = Box::leak(b.into_boxed_slice());
+    them_phong_san(Box::leak(b.into_boxed_slice()))
+}
+/// Như trên, với phông đã nằm sẵn trong bộ nhớ: nhiều luồng vẽ dùng chung một bản
+pub fn them_phong_san(b: &'static [u8]) -> bool {
     if Face::from_slice(b, 0).is_none() {
         return false;
     }

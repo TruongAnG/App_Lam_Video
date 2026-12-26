@@ -1,7 +1,10 @@
 //! Kho hình: hơn 1.800 hình vẽ vector (Fluent Emoji Flat, cờ Flagpack; MIT), hình do trợ lý vẽ, và ảnh người dùng tải lên.
 use crate::{chu::bo_dau, duong::*, mau::*, tam::Tam};
-use serde_json::Value;
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use serde_json::{value::RawValue, Value};
+use std::{
+    collections::HashMap,
+    sync::{Arc, LazyLock, RwLock, RwLockReadGuard, RwLockWriteGuard},
+};
 use tiny_skia::Transform;
 /// Một mảng màu trong hình; toạ độ trong ô 32×32
 #[derive(Clone)]
@@ -22,41 +25,43 @@ pub struct Hinh {
 #[derive(Default)]
 struct Kho {
     muc: HashMap<String, (String, String, String, String)>,
-    tho: HashMap<String, Value>,
-    san: HashMap<String, Rc<Hinh>>,
+    /// hình chưa mở, giữ nguyên dạng chữ cho nhẹ bộ nhớ
+    tho: HashMap<String, Box<RawValue>>,
+    san: HashMap<String, Arc<Hinh>>,
     goi: Vec<String>,
 }
-thread_local! { static K: RefCell<Kho> = RefCell::new(Kho::default()); }
+/// Một kho cho cả app: mọi luồng vẽ dùng chung, khỏi giữ nhiều bản trong bộ nhớ
+static K: LazyLock<RwLock<Kho>> = LazyLock::new(Default::default);
+fn xem() -> RwLockReadGuard<'static, Kho> {
+    K.read().unwrap_or_else(|e| e.into_inner())
+}
+fn sua() -> RwLockWriteGuard<'static, Kho> {
+    K.write().unwrap_or_else(|e| e.into_inner())
+}
 /// Nạp mục lục: {hình: [gói, tên Việt, từ khoá Việt, tên Anh]}
 pub fn nap_muc(j: &str) -> bool {
     let Ok(Value::Object(o)) = serde_json::from_str(j) else { return false };
-    K.with(|k| {
-        let mut k = k.borrow_mut();
-        for (e, v) in o {
-            let g = |i: usize| v[i].as_str().unwrap_or("").to_string();
-            k.muc.insert(e, (g(0), g(1), g(2), g(3)));
-        }
-    });
+    let mut k = sua();
+    for (e, v) in o {
+        let g = |i: usize| v[i].as_str().unwrap_or("").to_string();
+        k.muc.insert(e, (g(0), g(1), g(2), g(3)));
+    }
     true
 }
 pub fn nap_goi(ten: &str, j: &str) -> bool {
-    let Ok(Value::Object(o)) = serde_json::from_str(j) else { return false };
-    K.with(|k| {
-        let mut k = k.borrow_mut();
-        k.goi.push(ten.into());
-        for (e, v) in o {
-            k.tho.insert(e, v);
-        }
-    });
+    let Ok(o) = serde_json::from_str::<HashMap<String, Box<RawValue>>>(j) else { return false };
+    let mut k = sua();
+    k.goi.push(ten.into());
+    k.tho.extend(o);
     true
 }
 pub fn co_goi(t: &str) -> bool {
-    K.with(|k| k.borrow().goi.iter().any(|g| g == t))
+    xem().goi.iter().any(|g| g == t)
 }
 /// Gói chứa hình này, để trang web tải đúng gói
 pub fn goi_cua(e: &str) -> Option<String> {
     let c = chuan(e)?;
-    K.with(|k| k.borrow().muc.get(&c).map(|m| m.0.clone()))
+    xem().muc.get(&c).map(|m| m.0.clone())
 }
 /// Đưa về mã có trong kho: bỏ màu da, thử có và không có ký tự biến thể
 pub fn chuan(e: &str) -> Option<String> {
@@ -64,49 +69,47 @@ pub fn chuan(e: &str) -> Option<String> {
     if e.is_empty() {
         return None;
     }
-    K.with(|k| {
-        let k = k.borrow();
-        let co = |s: &str| k.muc.contains_key(s) || k.san.contains_key(s);
-        if co(e) {
-            return Some(e.to_string());
-        }
-        let a: String = e.chars().filter(|c| !('\u{1F3FB}'..='\u{1F3FF}').contains(c)).collect();
-        if co(&a) {
-            return Some(a);
-        }
-        let b: String = a.chars().filter(|c| *c != '\u{fe0f}').collect();
-        if co(&b) {
-            return Some(b);
-        }
-        let c = format!("{b}\u{fe0f}");
-        if co(&c) {
-            return Some(c);
-        }
-        for p in ["\u{200d}♂", "\u{200d}♀"] {
-            if let Some(i) = b.find(p) {
-                let t = &b[..i];
-                if co(t) {
-                    return Some(t.into());
-                }
-            }
-        }
-        if let Some(i) = b.find('\u{200d}') {
+    let k = xem();
+    let co = |s: &str| k.muc.contains_key(s) || k.san.contains_key(s);
+    if co(e) {
+        return Some(e.to_string());
+    }
+    let a: String = e.chars().filter(|c| !('\u{1F3FB}'..='\u{1F3FF}').contains(c)).collect();
+    if co(&a) {
+        return Some(a);
+    }
+    let b: String = a.chars().filter(|c| *c != '\u{fe0f}').collect();
+    if co(&b) {
+        return Some(b);
+    }
+    let c = format!("{b}\u{fe0f}");
+    if co(&c) {
+        return Some(c);
+    }
+    for p in ["\u{200d}♂", "\u{200d}♀"] {
+        if let Some(i) = b.find(p) {
             let t = &b[..i];
             if co(t) {
                 return Some(t.into());
             }
         }
-        b.chars().next().map(|c| c.to_string()).filter(|s| co(s))
-    })
-}
-pub fn lay(e: &str) -> Option<Rc<Hinh>> {
-    let c = chuan(e)?;
-    if let Some(h) = K.with(|k| k.borrow().san.get(&c).cloned()) {
-        return Some(h);
     }
-    let h = K.with(|k| {
-        let k = k.borrow();
-        let v = k.tho.get(&c)?;
+    if let Some(i) = b.find('\u{200d}') {
+        let t = &b[..i];
+        if co(t) {
+            return Some(t.into());
+        }
+    }
+    b.chars().next().map(|c| c.to_string()).filter(|s| co(s))
+}
+pub fn lay(e: &str) -> Option<Arc<Hinh>> {
+    let c = chuan(e)?;
+    let k = xem();
+    if let Some(h) = k.san.get(&c) {
+        return Some(h.clone());
+    }
+    let h = {
+        let v: Value = serde_json::from_str(k.tho.get(&c)?.get()).ok()?;
         let ten = k.muc.get(&c).map(|m| m.1.clone()).unwrap_or_default();
         let mut manh = vec![];
         for p in v.as_array()? {
@@ -123,20 +126,19 @@ pub fn lay(e: &str) -> Option<Rc<Hinh>> {
             manh.push(Manh { mau: m, d, le: o["r"].as_i64() == Some(1), net: o["s"].as_f64().unwrap_or(0.0) as f32 });
         }
         let co = k.muc.get(&c).map(|m| m.0 == "co").unwrap_or(false);
-        Some(Rc::new(Hinh { ma: c.clone(), ten, w: 32.0, h: if co { 24.0 } else { 32.0 }, manh, anh: None }))
-    })?;
-    K.with(|k| k.borrow_mut().san.insert(c, h.clone()));
+        Arc::new(Hinh { ma: c.clone(), ten, w: 32.0, h: if co { 24.0 } else { 32.0 }, manh, anh: None })
+    };
+    drop(k);
+    sua().san.insert(c, h.clone());
     Some(h)
 }
 pub fn dat(h: Hinh) -> String {
     let m = h.ma.clone();
-    K.with(|k| k.borrow_mut().san.insert(m.clone(), Rc::new(h)));
+    sua().san.insert(m.clone(), Arc::new(h));
     m
 }
 pub fn bo(ma: &str) {
-    K.with(|k| {
-        k.borrow_mut().san.remove(ma);
-    })
+    sua().san.remove(ma);
 }
 /// Tìm hình theo chữ tiếng Việt (có hoặc không dấu) hay tiếng Anh
 pub fn tim(q: &str, n: usize) -> Vec<(String, String)> {
@@ -166,8 +168,8 @@ pub fn tim(q: &str, n: usize) -> Vec<(String, String)> {
         }
     });
     let co_tu = |s: &str, w: &str| s.split(|c: char| !c.is_alphanumeric()).any(|x| x == w);
-    let mut r: Vec<(i32, bool, String, String)> = K.with(|k| {
-        let k = k.borrow();
+    let mut r: Vec<(i32, bool, String, String)> = {
+        let k = xem();
         let cham = |(e, m): (&String, &(String, String, String, String))| {
             let (ten, khoa, anh) = (m.1.to_lowercase(), m.2.to_lowercase(), m.3.to_lowercase());
             let (ten0, khoa0) = (bo_dau(&ten), bo_dau(&khoa));
@@ -207,7 +209,7 @@ pub fn tim(q: &str, n: usize) -> Vec<(String, String)> {
             (d > 0).then(|| (d - ten.chars().count() as i32 / 10, du, e.clone(), m.1.clone()))
         };
         k.muc.iter().filter_map(cham).collect()
-    });
+    };
     // đủ hình khớp trọn các từ thì bỏ những hình chỉ khớp một phần
     if r.iter().filter(|x| x.1 || x.0 > 60).count() >= 8 {
         r.retain(|x| x.1 || x.0 > 60);
@@ -236,26 +238,18 @@ pub fn nho(e: &str, co: i32) -> Option<Vec<u8>> {
     Some(t.pm.take_demultiplied())
 }
 pub fn ten(e: &str) -> String {
-    chuan(e)
-        .and_then(|c| {
-            K.with(|k| {
-                let k = k.borrow();
-                k.san
-                    .get(&c)
-                    .map(|h| h.ten.clone())
-                    .filter(|t| !t.is_empty())
-                    .or_else(|| k.muc.get(&c).map(|m| m.1.clone()))
-            })
-        })
-        .unwrap_or_default()
+    let Some(c) = chuan(e) else { return String::new() };
+    let k = xem();
+    let rieng = k.san.get(&c).map(|h| h.ten.clone()).filter(|t| !t.is_empty());
+    rieng.or_else(|| k.muc.get(&c).map(|m| m.1.clone())).unwrap_or_default()
 }
 /// Danh sách cho phần tự khớp chữ với hình: (hình, tên Việt, từ khoá Việt, tên Anh)
 pub fn moi_muc(mut f: impl FnMut(&str, &str, &str, &str)) {
-    K.with(|k| {
-        for (e, m) in &k.borrow().muc {
-            f(e, &m.1, &m.2, &m.3)
-        }
-    })
+    // chép ra trước rồi mới gọi `f`, vì `f` có thể lại tra vào kho
+    let ds: Vec<_> = xem().muc.iter().map(|(e, m)| (e.clone(), m.clone())).collect();
+    for (e, m) in &ds {
+        f(e, &m.1, &m.2, &m.3)
+    }
 }
 /// Đọc chuỗi đường SVG
 pub fn doc_duong(s: &str) -> D {

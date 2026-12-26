@@ -1,0 +1,387 @@
+//! Xuất phim: đội vẽ làm từng khung, luồng xuất nén rồi ghi thẳng ra đĩa. Xong thì tệp đã nằm sẵn trong thư mục Video.
+use crate::{
+    kho::loi_dia,
+    may::May,
+    nen::*,
+    phim::{pcm16, Co, Hong, MayGhi},
+    tho::{Ban, DoiVe, Khung, O},
+};
+use loi::{canh::*, kieu};
+use std::{
+    cell::{Cell, RefCell},
+    collections::VecDeque,
+    future::Future,
+    path::{Path, PathBuf},
+    rc::Rc,
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering::*},
+        Arc,
+    },
+    task::{Context, Poll, Wake},
+    thread::Thread,
+    time::Instant,
+};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Buoc {
+    Giong,
+    Tieng,
+    Hinh,
+    Goi,
+    Xong,
+}
+#[derive(Clone, PartialEq, Debug)]
+pub struct TienDo {
+    pub buoc: Buoc,
+    pub xong: f64,
+    pub con: Option<f64>,
+    pub loi: Option<String>,
+    pub tep: Option<PathBuf>,
+    pub mb: f64,
+    /// xuất mất bao nhiêu giây
+    pub giay: f64,
+    /// nén bằng card màn hình hay phần mềm
+    pub bo_nen: String,
+}
+impl TienDo {
+    fn moi() -> TienDo {
+        TienDo {
+            buoc: Buoc::Giong,
+            xong: 0.0,
+            con: None,
+            loi: None,
+            tep: None,
+            mb: 0.0,
+            giay: 0.0,
+            bo_nen: String::new(),
+        }
+    }
+}
+thread_local! {
+    static HUY: RefCell<Arc<AtomicBool>> = RefCell::new(Default::default());
+    static LUOT: Cell<u32> = const { Cell::new(0) };
+    /// dự án lúc xuất tệp gần nhất
+    static CUA: RefCell<Option<DuAn>> = const { RefCell::new(None) };
+}
+pub fn huy() {
+    LUOT.set(LUOT.get() + 1);
+    HUY.with(|h| h.borrow().store(true, Release));
+}
+/// Quên tệp đã xuất nếu dự án từ lúc đó tới giờ đã khác. Tệp trên đĩa thì vẫn để nguyên.
+pub fn bo_neu_cu(da: &DuAn, td: RwSignal<Option<TienDo>>) {
+    let xong = td.with(|t| t.as_ref().is_some_and(|t| t.buoc == Buoc::Xong || t.loi.is_some()));
+    if xong && CUA.with(|c| c.borrow().as_ref() != Some(da)) {
+        td.set(None);
+    }
+}
+/// Tên tệp Windows nhận được, giữ nguyên dấu tiếng Việt
+pub fn ten_tep(ten: &str) -> String {
+    let t: String = ten.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { ' ' } else { c }).collect();
+    let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let t: String = t.chars().take(70).collect();
+    let t = t.trim_matches(['.', ' ']);
+    let goc = t.split('.').next().unwrap_or("").to_uppercase();
+    let cam = matches!(goc.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (goc.len() == 4 && (goc.starts_with("COM") || goc.starts_with("LPT")));
+    if t.is_empty() {
+        "Video".into()
+    } else if cam {
+        format!("Video {t}")
+    } else {
+        t.into()
+    }
+}
+/// Thư mục Video của người dùng, trong đó app có một ngăn riêng
+pub fn noi_luu() -> PathBuf {
+    if let Some(d) = std::env::var_os("XUONG_VIDEO_PHIM").filter(|v| !v.is_empty()) {
+        return d.into();
+    }
+    thu_muc_video().unwrap_or_else(std::env::temp_dir).join("Xưởng video")
+}
+#[cfg(windows)]
+fn thu_muc_video() -> Option<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::{
+        System::Com::CoTaskMemFree,
+        UI::Shell::{FOLDERID_Videos, SHGetKnownFolderPath},
+    };
+    // SAFETY: chuỗi Windows trả về kết thúc bằng 0, chép xong mới trả lại bộ nhớ
+    unsafe {
+        let mut p = std::ptr::null_mut();
+        let r = SHGetKnownFolderPath(&FOLDERID_Videos, 0, std::ptr::null_mut(), &mut p);
+        let d = (r == 0 && !p.is_null()).then(|| {
+            let n = (0..).take_while(|i| *p.add(*i) != 0).count();
+            PathBuf::from(std::ffi::OsString::from_wide(std::slice::from_raw_parts(p, n)))
+        });
+        CoTaskMemFree(p.cast());
+        d
+    }
+}
+#[cfg(not(windows))]
+fn thu_muc_video() -> Option<PathBuf> {
+    std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Videos"))
+}
+/// Tên chưa ai dùng trong thư mục: «Mèo.mp4», rồi «Mèo (2).mp4»
+fn cho_trong(d: &Path, ten: &str) -> PathBuf {
+    (1..)
+        .map(|i| d.join(if i == 1 { format!("{ten}.mp4") } else { format!("{ten} ({i}).mp4") }))
+        .find(|p| !p.exists())
+        .unwrap_or_else(|| d.join("Video.mp4"))
+}
+
+/// Nhịp khung của phim: kiểu vẽ chậm nhịp vẫn xuất 24 hoặc 30 hình một giây cho dễ đăng
+pub fn nhip_phim(fps: f32) -> (u32, u32) {
+    let f = fps.min(30.0).round().max(1.0) as u32;
+    if 30 % f == 0 {
+        (30, 30 / f)
+    } else if 24 % f == 0 {
+        (24, 24 / f)
+    } else {
+        (30, 1)
+    }
+}
+/// Chờ một kết quả ngay trên luồng này, dùng cho luồng xuất
+fn doi<F: Future + Unpin>(mut f: F) -> F::Output {
+    struct Goi(Thread);
+    impl Wake for Goi {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
+        }
+    }
+    let w = Arc::new(Goi(std::thread::current())).into();
+    loop {
+        if let Poll::Ready(v) = std::pin::Pin::new(&mut f).poll(&mut Context::from_waker(&w)) {
+            return v;
+        }
+        std::thread::park();
+    }
+}
+const DA_DUNG: &str = "đã dừng";
+
+/// Số luồng vẽ lúc xuất: dùng gần hết máy, chừa một nhân cho cửa sổ. Máy ít bộ nhớ thì ít luồng hơn.
+fn so_luong_xuat() -> usize {
+    let nhan = num_cpus::get().saturating_sub(1).max(1);
+    let ram = crate::may::ram_gb();
+    nhan.min(if ram < 5.0 {
+        2
+    } else if ram < 9.0 {
+        4
+    } else {
+        8
+    })
+}
+struct Lenh {
+    da: Arc<DuAn>,
+    moc: Arc<Vec<Moc>>,
+    w: i32,
+    h: i32,
+    pcm: Vec<i16>,
+    tep: PathBuf,
+    huy: Arc<AtomicBool>,
+    /// số khung đã xong, tính theo phần triệu
+    da_xong: Arc<AtomicU64>,
+}
+impl Lenh {
+    /// Vẽ từng khung rồi nén. Trả về tên bộ nén đã dùng.
+    fn chay(&self, mem: bool) -> Result<String, Hong> {
+        let (nhip, lap) = nhip_phim(kieu::lay(&self.da.kieu).fps);
+        let dai = self.moc.last().map_or(0.0, |m| (m.dau + m.dai) as f64);
+        let n = (dai * nhip as f64 / lap as f64).ceil().max(1.0) as usize;
+        let mut g = MayGhi::mo(&self.tep, Co::moi(self.w, self.h, nhip), self.pcm.clone(), mem)?;
+        let ten = g.ten_bo_nen();
+        let ban = Ban::moi(self.da.clone(), self.moc.clone(), self.w, self.h);
+        let ve = DoiVe::moi(so_luong_xuat());
+        let mut cho: VecDeque<futures_channel::oneshot::Receiver<Khung>> = VecDeque::new();
+        let (mut xin, mut so) = (0usize, 0u64);
+        for i in 0..n {
+            while cho.len() < ve.so_luong() + 2 && xin < n {
+                let t = (xin as f64 + 0.5) * lap as f64 / nhip as f64;
+                cho.push_back(ve.khung(O::Xuat, &ban, t.min(dai - 0.001) as f32, true));
+                xin += 1;
+            }
+            let k = cho.pop_front().and_then(|r| doi(r).ok());
+            if self.huy.load(Acquire) {
+                return Err(Hong::Khac(DA_DUNG.into()));
+            }
+            let k = k.ok_or_else(|| Hong::Khac("Có cảnh vẽ bị lỗi, app chưa xuất được. Thử đổi hình ở cảnh đó".into()))?;
+            for _ in 0..lap {
+                g.khung(&k.du, so)?;
+                so += 1;
+            }
+            self.da_xong.store((i + 1) as u64 * 1_000_000 / n as u64, Release);
+        }
+        g.xong()?;
+        Ok(ten)
+    }
+    fn lam(&self) -> Result<String, String> {
+        let r = match self.chay(false) {
+            // bộ nén của card màn hình có khi nhận việc rồi hỏng giữa chừng: làm lại bằng bộ nén phần mềm
+            Err(Hong::BoNen(_)) => {
+                self.da_xong.store(0, Release);
+                self.chay(true)
+            }
+            r => r,
+        };
+        r.map_err(|e| {
+            let _ = std::fs::remove_file(&self.tep);
+            match e {
+                Hong::BoNen(e) => format!("Bộ nén của máy dừng giữa chừng ({e}). Chọn bản HD rồi thử lại"),
+                Hong::Khac(e) => e,
+            }
+        })
+    }
+}
+
+impl May {
+    /// Làm trọn một tệp MP4 và để sẵn trong thư mục Video. `canh` là cạnh ngắn: 1080 hoặc 720.
+    pub async fn xuat(self: &Rc<Self>, canh: i32, td: RwSignal<Option<TienDo>>) {
+        let luot = LUOT.get() + 1;
+        LUOT.set(luot);
+        let song = move || LUOT.get() == luot;
+        let mut t = TienDo::moi();
+        td.set(Some(t.clone()));
+        self.dung();
+        self.tat_nghe();
+        let bat = Instant::now();
+        let r = self.xuat_(canh, td, &mut t, &song).await;
+        if !song() {
+            if let Ok(p) = r {
+                let _ = std::fs::remove_file(p);
+            }
+            return td.set(None);
+        }
+        match r {
+            Ok(p) => {
+                CUA.with(|c| *c.borrow_mut() = Some(self.s.da.get()));
+                t.mb = std::fs::metadata(&p).map_or(0.0, |m| m.len() as f64 / 1e6);
+                (t.buoc, t.xong, t.giay) = (Buoc::Xong, 1.0, bat.elapsed().as_secs_f64());
+                t.tep = Some(p);
+            }
+            Err(e) => t.loi = Some(e),
+        }
+        td.set(Some(t));
+    }
+    async fn xuat_(
+        self: &Rc<Self>,
+        canh: i32,
+        td: RwSignal<Option<TienDo>>,
+        t: &mut TienDo,
+        song: &dyn Fn() -> bool,
+    ) -> Result<PathBuf, String> {
+        // 1. giọng
+        let da = self.s.da.get();
+        if da.canh.is_empty() {
+            return Err("Chưa có cảnh nào".into());
+        }
+        let ten = ten_tep(if da.ten.is_empty() { &da.canh[0].loi } else { &da.ten });
+        let thieu = self.chua_doc(&da);
+        if !thieu.is_empty() {
+            let n = thieu.len() as f64;
+            let mut v = Box::pin(self.doc_canh(thieu));
+            loop {
+                match futures_util::future::select(v, Box::pin(cho(300))).await {
+                    futures_util::future::Either::Left((r, _)) => {
+                        r?;
+                        break;
+                    }
+                    futures_util::future::Either::Right((_, l)) => {
+                        v = l;
+                        if !song() {
+                            self.dung_doc();
+                            return Err(DA_DUNG.into());
+                        }
+                        t.xong = 1.0 - self.chua_doc(&self.s.da.get()).len() as f64 / n;
+                        td.set(Some(t.clone()));
+                    }
+                }
+            }
+        }
+        self.hen.set(self.hen.get().wrapping_add(1));
+        self.dong_bo().await;
+        if !song() {
+            return Err(DA_DUNG.into());
+        }
+        // 2. tiếng
+        (t.buoc, t.xong) = (Buoc::Tieng, 0.0);
+        td.set(Some(t.clone()));
+        let song_am = self.tron().await?;
+        let pcm = lam_nen(move || pcm16(&song_am)).await?;
+        // bộ giọng nặng vài trăm MB, cất đi để dành bộ nhớ cho việc vẽ
+        self.doi_doc.cat();
+        // 3. hình
+        let (da, moc) = (self.s.da.get(), self.s.moc.get());
+        let (w, h) = da.co(canh);
+        let d = noi_luu();
+        let tam = d.join(format!(".dang_xuat_{}.mp4", std::process::id()));
+        let (d2, tam2) = (d.clone(), tam.clone());
+        lam_nen(move || {
+            let _ = std::fs::remove_file(tam2);
+            std::fs::create_dir_all(d2).map_err(|e| loi_dia(&e))
+        })
+        .await??;
+        let huy = Arc::new(AtomicBool::new(false));
+        HUY.with(|h| *h.borrow_mut() = huy.clone());
+        let da_xong: Arc<AtomicU64> = Default::default();
+        let l = Lenh {
+            da: Arc::new(da),
+            moc: Arc::new(moc),
+            w,
+            h,
+            pcm,
+            tep: tam.clone(),
+            huy: huy.clone(),
+            da_xong: da_xong.clone(),
+        };
+        (t.buoc, t.xong) = (Buoc::Hinh, 0.0);
+        td.set(Some(t.clone()));
+        let q0 = Instant::now();
+        let mut v = Box::pin(lam_nen(move || l.lam()));
+        t.bo_nen = loop {
+            match futures_util::future::select(v, Box::pin(cho(250))).await {
+                futures_util::future::Either::Left((r, _)) => break r??,
+                futures_util::future::Either::Right((_, l)) => {
+                    v = l;
+                    let x = da_xong.load(Acquire) as f64 / 1e6;
+                    t.xong = x;
+                    let qua = q0.elapsed().as_secs_f64();
+                    t.con = (qua > 2.0 && x > 0.02).then(|| qua / x * (1.0 - x));
+                    if x >= 1.0 {
+                        (t.buoc, t.con) = (Buoc::Goi, None);
+                    }
+                    td.set(Some(t.clone()));
+                }
+            }
+        };
+        // 4. đặt tên thật khi tệp đã trọn vẹn
+        lam_nen(move || {
+            let p = cho_trong(&d, &ten);
+            std::fs::rename(&tam, &p).map_err(|e| loi_dia(&e))?;
+            Ok(p)
+        })
+        .await?
+    }
+}
+
+#[cfg(test)]
+mod thu {
+    use super::*;
+    #[test]
+    fn ten_tep_windows() {
+        for (a, b) in [
+            ("Vì sao mèo thích hộp?", "Vì sao mèo thích hộp"),
+            ("a/b\\c: «d» | e*", "a b c «d» e"),
+            ("...", "Video"),
+            ("  ", "Video"),
+            ("con", "Video con"),
+            ("Com1.txt", "Video Com1.txt"),
+            ("Côn trùng", "Côn trùng"),
+        ] {
+            assert_eq!(ten_tep(a), b);
+        }
+        assert_eq!(ten_tep(&"dài ".repeat(60)).chars().count(), 69);
+    }
+    #[test]
+    fn nhip() {
+        assert_eq!([nhip_phim(12.0), nhip_phim(30.0), nhip_phim(24.0), nhip_phim(60.0)], [(24, 2), (30, 1), (24, 1), (30, 1)]);
+    }
+}

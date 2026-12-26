@@ -3,11 +3,10 @@
 use crate::{
     ai::{hoi_hai, hoi_json, Hoi, Huy, LoiAi},
     du_lieu as dl,
-    js::*,
     may::{May, The},
+    nen::*,
     nhe,
 };
-use leptos::prelude::*;
 use loi::{
     canh::*,
     kieu,
@@ -18,7 +17,6 @@ use loi::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{cell::RefCell, rc::Rc};
-use wasm_bindgen::JsCast;
 
 #[derive(Clone, Default, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(default)]
@@ -1086,56 +1084,6 @@ impl May {
             self.buoc(VE, Tt::Xong, format!("Xong {n} hình"));
         }
         Ok(())
-    }
-    /// Ghép ảnh các cảnh thành một tấm để AI nhìn được bản dựng
-    pub async fn anh_tong(self: &Rc<Self>, da: &DuAn) -> Option<web_sys::Blob> {
-        let n = da.canh.len().min(24);
-        let (w, h) = da.co(540);
-        let (nw, nh) = if w > h {
-            (384, 216)
-        } else if w == h {
-            (260, 260)
-        } else {
-            (216, 384)
-        };
-        let cot = if w > h { 4 } else { 6 }.min(n.max(1));
-        let hang = n.div_ceil(cot);
-        let moi = || -> Option<(web_sys::HtmlCanvasElement, web_sys::CanvasRenderingContext2d)> {
-            let c: web_sys::HtmlCanvasElement = giay().create_element("canvas").ok()?.dyn_into().ok()?;
-            let g = c.get_context("2d").ok()??.dyn_into().ok()?;
-            Some((c, g))
-        };
-        let (to, g) = moi()?;
-        to.set_width((cot * nw) as u32);
-        to.set_height((hang * nh) as u32);
-        let (nho, _) = moi()?;
-        let moc = self.s.moc.get_untracked();
-        let tho = self.ve.borrow().first().cloned()?;
-        for i in 0..n {
-            let m = moc.get(i)?;
-            let r = tho
-                .goi("khung", &[("o", "xem".into()), ("t", ((m.dau + m.dai * 0.8) as f64).into())], &[])
-                .await
-                .ok()?;
-            crate::may::dan(&nho, &crate::may::anh_tu(&r)?);
-            let (x, y) = ((i % cot * nw) as f64, (i / cot * nh) as f64);
-            let _ = g.draw_image_with_html_canvas_element_and_dw_and_dh(&nho, x, y, nw as f64, nh as f64);
-            g.set_fill_style_str("#000");
-            g.fill_rect(x, y, 44.0, 30.0);
-            g.set_fill_style_str("#fff");
-            g.set_font("bold 22px sans-serif");
-            let _ = g.fill_text(&(i + 1).to_string(), x + 8.0, y + 23.0);
-        }
-        let (gui, nhan) = futures_channel::oneshot::channel();
-        let mut gui = Some(gui);
-        let f =
-            wasm_bindgen::closure::Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(move |b: wasm_bindgen::JsValue| {
-                if let Some(g) = gui.take() {
-                    let _ = g.send(b);
-                }
-            });
-        to.to_blob_with_type_and_encoder_options(f.as_ref().unchecked_ref(), "image/jpeg", &0.82.into()).ok()?;
-        nhan.await.ok()?.dyn_into().ok()
     }
 }
 /// Đổi mã tạm của hình và nhân vật trong phần AI trả về thành mã thật, để các phần không trùng mã nhau

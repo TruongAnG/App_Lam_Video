@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/registry
@@ -38,6 +38,17 @@ jobs:
         run: cargo xay
       - name: Chạy các bài kiểm
         run: cargo test --release
+      # bài kiểm hỏng thì vẫn giữ phần đã biên dịch, để lần sau khỏi dựng lại từ đầu
+      - uses: actions/cache/save@v6
+        if: success() || failure()
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            target_web
+            tai_ve
+          key: windows-${{ hashFiles('Cargo.lock') }}
       - name: Hỏi thử Wikipedia, kho tin, các AI miễn phí và AI trong máy thật
         continue-on-error: true
         run: cargo test --release -p ung_dung -- --ignored --nocapture

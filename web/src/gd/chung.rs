@@ -42,18 +42,16 @@ pub fn Net(ten: &'static str) -> impl IntoView {
     view! { <svg class=format!("net {}", if ten == "phat" { "dac" } else { "" }) viewBox="0 0 24 24" aria-hidden="true"><path d=duong(ten)></path></svg> }
 }
 
-/// Phút:giây
-pub fn phut(t: f64) -> String {
-    let t = t.max(0.0).floor() as u32;
-    format!("{}:{:02}", t / 60, t % 60)
-}
-/// Số kiểu Việt, dấu phẩy thập phân
-pub fn so_viet(v: f64, le: usize) -> String {
-    format!("{v:.le$}").replace('.', ",")
-}
-/// Điểm 1 tới 10: «9 điểm», «7,5 điểm»
-pub fn diem_viet(d: f64) -> String {
-    format!("{} điểm", so_viet(d, if d.fract() < 0.05 || d.fract() > 0.95 { 0 } else { 1 }))
+pub use crate::viet::{phut, so_viet};
+
+/// Nhắc khi trang chưa có AI
+#[component]
+pub fn NhacAi(#[prop(into)] viec: String, #[prop(default = "")] them: &'static str) -> impl IntoView {
+    view! {
+        {move || (crate::ai::co_ai() == crate::ai::CoAi::Khong).then(|| { let v = viec.clone(); view! {
+            <p class="phu duoi">{v}" "{crate::ai::can_gi()}". "{them}</p>
+        } })}
+    }
 }
 
 /// Hàng nút chọn một

@@ -1,8 +1,9 @@
 //! Máy của xưởng: giữ dự án, giao việc cho các luồng nền, phát thử hình và tiếng.
-use crate::{doi::Nguoi, du_lieu as dl, js::*};
+pub use crate::sua::{Hop, The, S};
+use crate::{doi::Nguoi, js::*, sua::co_han};
 use js_sys::{Array, Float32Array, Uint8Array, Uint8ClampedArray};
 use leptos::prelude::*;
-use loi::{canh::*, kieu, loi_van};
+use loi::{canh::*, kieu};
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
@@ -13,123 +14,6 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::{
     AudioBuffer, AudioBufferSourceNode, AudioContext, CanvasRenderingContext2d, HtmlCanvasElement, ImageData,
 };
-
-/// Các ngăn bên trái
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum The {
-    NoiDung,
-    Canh,
-    NhanVat,
-    Tieng,
-    TroLy,
-}
-/// Cửa sổ đang mở đè lên trang
-#[derive(Clone, PartialEq, Debug)]
-pub enum Hop {
-    Khong,
-    KieuHinh,
-    Video,
-    Xuat,
-    ChonHinh(usize, Option<usize>),
-    Nguon,
-    ThuAm,
-    GiayPhep,
-    NoiAi,
-}
-/// Dòng báo ngắn ở góc dưới
-#[derive(Clone, PartialEq, Debug)]
-pub struct Bao {
-    pub so: u32,
-    pub loi: bool,
-    pub chu: String,
-}
-
-/// Mọi tín hiệu mà giao diện nhìn vào
-#[derive(Clone, Copy)]
-pub struct S {
-    pub da: RwSignal<DuAn>,
-    pub moc: RwSignal<Vec<Moc>>,
-    pub t: RwSignal<f64>,
-    pub chay: RwSignal<bool>,
-    pub doi_phat: RwSignal<bool>,
-    pub san: RwSignal<bool>,
-    pub bao: RwSignal<Option<Bao>>,
-    /// việc tải lâu: tên việc và phần đã xong 0-1
-    pub tai: RwSignal<Option<(String, f64)>>,
-    pub giong_ban: RwSignal<u32>,
-    pub thu_ban: RwSignal<u32>,
-    pub the: RwSignal<The>,
-    pub hop: RwSignal<Hop>,
-    pub lui: RwSignal<(usize, usize)>,
-    /// tiếng đang nghe thử (mã), rỗng là không
-    pub nghe: RwSignal<String>,
-    pub luu: RwSignal<bool>,
-    pub lam: RwSignal<Option<crate::to_ai::Lam>>,
-    pub co_ai: RwSignal<crate::ai::CoAi>,
-    /// bản tải về: đã nối những hãng AI nào
-    pub noi: RwSignal<Option<crate::ai::Noi>>,
-    /// đề bài đang gõ cho video tiếp theo, tách khỏi video đang mở
-    pub de: RwSignal<De>,
-    /// cảnh đang chọn để sửa
-    pub chon: RwSignal<usize>,
-    /// các video mẫu của app
-    pub mau: RwSignal<Vec<crate::mau::Mau>>,
-    /// cuộc trò chuyện với trợ lý
-    pub tro: RwSignal<Vec<crate::tro_ly::Tin>>,
-    /// video đang làm dở lần trước, để mở lại
-    pub do_dang: RwSignal<Option<crate::du_an::Muc>>,
-    /// mỗi lần có thêm hình riêng thì tăng một
-    pub hinh_ban: RwSignal<u32>,
-    /// việc tạo nhân vật đang dở
-    pub nv_moi: RwSignal<crate::gd::NvMoi>,
-    /// câu đang gõ cho trợ lý, ảnh sắp gửi, có tìm trên mạng không
-    pub go: RwSignal<String>,
-    pub anh_gui: RwSignal<Vec<String>>,
-    pub tim_tl: RwSignal<bool>,
-    /// tiến độ lưu video
-    pub xuat: RwSignal<Option<crate::xuat::TienDo>>,
-}
-impl S {
-    pub fn moi() -> S {
-        S {
-            da: RwSignal::new(DuAn::default()),
-            moc: RwSignal::new(vec![]),
-            t: RwSignal::new(0.0),
-            chay: RwSignal::new(false),
-            doi_phat: RwSignal::new(false),
-            san: RwSignal::new(false),
-            bao: RwSignal::new(None),
-            tai: RwSignal::new(None),
-            giong_ban: RwSignal::new(0),
-            thu_ban: RwSignal::new(0),
-            the: RwSignal::new(The::NoiDung),
-            hop: RwSignal::new(Hop::Khong),
-            lui: RwSignal::new((0, 0)),
-            nghe: RwSignal::new(String::new()),
-            luu: RwSignal::new(true),
-            lam: RwSignal::new(None),
-            co_ai: RwSignal::new(crate::ai::CoAi::ChuaRo),
-            noi: RwSignal::new(None),
-            de: RwSignal::new(nho("de_bai").and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()),
-            chon: RwSignal::new(0),
-            mau: RwSignal::new(vec![]),
-            tro: RwSignal::new(vec![]),
-            do_dang: RwSignal::new(None),
-            hinh_ban: RwSignal::new(0),
-            nv_moi: RwSignal::new(Default::default()),
-            go: RwSignal::new(String::new()),
-            anh_gui: RwSignal::new(vec![]),
-            tim_tl: RwSignal::new(false),
-            xuat: RwSignal::new(None),
-        }
-    }
-    pub fn dai(&self) -> f64 {
-        self.moc.with(|m| m.last().map_or(0.0, |m| (m.dau + m.dai) as f64))
-    }
-    pub fn canh_luc(&self, t: f64) -> usize {
-        self.moc.with(|m| m.iter().rposition(|m| t >= m.dau as f64 - 1e-3).unwrap_or(0))
-    }
-}
 
 /// Lời đọc của một cảnh đã thành tiếng
 pub struct Clip {
@@ -158,8 +42,8 @@ pub struct May {
     pub clip: RefCell<HashMap<String, Rc<Clip>>>,
     /// lần gửi dự án mới nhất cho thợ vẽ
     pub phien: Cell<u32>,
-    hen: Cell<u32>,
-    hen2: Cell<u32>,
+    pub hen: Cell<u32>,
+    pub hen2: Cell<u32>,
     man: RefCell<Option<HtmlCanvasElement>>,
     ctx: RefCell<Option<AudioContext>>,
     nguon: RefCell<Option<AudioBufferSourceNode>>,
@@ -175,8 +59,8 @@ pub struct May {
     can_ve: Cell<bool>,
     pub thu: RefCell<HashMap<usize, (u32, ImageData)>>,
     phong_trung: Cell<bool>,
-    lui: RefCell<(Vec<DuAn>, Vec<DuAn>)>,
-    so_bao: Cell<u32>,
+    pub lui: RefCell<(Vec<DuAn>, Vec<DuAn>)>,
+    pub so_bao: Cell<u32>,
     pub rieng_co: RefCell<HashSet<String>>,
 }
 thread_local! { static M: RefCell<Option<Rc<May>>> = const { RefCell::new(None) }; }
@@ -247,25 +131,6 @@ impl May {
         M.with(|o| *o.borrow_mut() = Some(m.clone()));
         m
     }
-    pub fn bao(&self, chu: impl Into<String>) {
-        self.bao_(chu.into(), false)
-    }
-    pub fn loi(&self, chu: impl Into<String>) {
-        self.bao_(chu.into(), true)
-    }
-    fn bao_(&self, chu: String, loi: bool) {
-        let so = self.so_bao.get() + 1;
-        self.so_bao.set(so);
-        self.s.bao.set(Some(Bao { so, loi, chu }));
-        let b = self.s.bao;
-        spawn_local(async move {
-            cho(if loi { 9000 } else { 4500 }).await;
-            if b.with_untracked(|x| x.as_ref().is_some_and(|x| x.so == so)) {
-                b.set(None);
-            }
-        });
-    }
-
     // ---------- mở xưởng ----------
     /// Mở các luồng vẽ và nạp hình
     pub async fn khoi_dong(self: &Rc<Self>) -> Result<(), String> {
@@ -325,138 +190,6 @@ impl May {
         self.ve.borrow().iter().filter(|w| !w.hong.get()).min_by_key(|w| w.ban()).cloned()
     }
 
-    // ---------- sửa dự án ----------
-    /// Sửa nội dung rồi hẹn cập nhật hình, tiếng và lưu. Sửa lên video mẫu thì thành bản riêng của người dùng.
-    pub fn sua(self: &Rc<Self>, f: impl FnOnce(&mut DuAn)) {
-        self.s.da.update(|d| {
-            f(d);
-            if !crate::du_an::cua_toi(&d.ma) {
-                d.ma = crate::du_an::ma_moi();
-            }
-        });
-        self.hen_dong_bo(220);
-        self.hen_luu();
-    }
-    /// Đổi vẻ ngoài (kiểu hình, giọng, nhạc, khung): thử trên video mẫu cũng không tạo bản riêng
-    pub fn sua_vo(self: &Rc<Self>, f: impl FnOnce(&mut DuAn)) {
-        self.s.da.update(f);
-        self.hen_dong_bo(120);
-        self.hen_luu();
-    }
-    /// Hẹn lưu và hẹn đọc lại câu vừa sửa
-    fn hen_luu(self: &Rc<Self>) {
-        self.s.luu.set(false);
-        let h = self.hen2.get().wrapping_add(1);
-        self.hen2.set(h);
-        let me = self.clone();
-        spawn_local(async move {
-            cho(1400).await;
-            if me.hen2.get() != h {
-                return;
-            }
-            let da = me.s.da.get_untracked();
-            if me.giong_san(&da.ngu) || da.canh.iter().any(|c| !c.am.is_empty()) {
-                let ds = me.chua_doc(&da);
-                let ds: Vec<usize> = if me.giong_san(&da.ngu) {
-                    ds
-                } else {
-                    ds.into_iter().filter(|i| !da.canh[*i].am.is_empty()).collect()
-                };
-                if !ds.is_empty() {
-                    let me = me.clone();
-                    spawn_local(async move {
-                        if let Err(e) = me.doc_canh(ds).await {
-                            me.loi(e);
-                        }
-                    });
-                }
-            }
-            cho(1200).await;
-            if me.hen2.get() == h {
-                me.luu_du_an().await;
-            }
-        });
-    }
-    /// Ghi lại trạng thái hiện tại để có thể hoàn tác
-    pub fn nho(&self) {
-        let d = self.s.da.get_untracked();
-        let mut l = self.lui.borrow_mut();
-        if l.0.last() == Some(&d) {
-            return;
-        }
-        l.0.push(d);
-        if l.0.len() > 40 {
-            l.0.remove(0);
-        }
-        l.1.clear();
-        self.s.lui.set((l.0.len(), 0));
-    }
-    pub fn hoan_tac(self: &Rc<Self>) {
-        self.lui_toi(true)
-    }
-    pub fn lam_lai(self: &Rc<Self>) {
-        self.lui_toi(false)
-    }
-    fn lui_toi(self: &Rc<Self>, lui: bool) {
-        let nay = self.s.da.get_untracked();
-        let mut l = self.lui.borrow_mut();
-        let (a, b) = &mut *l;
-        let (tu, sang) = if lui { (a, b) } else { (b, a) };
-        while let Some(d) = tu.pop() {
-            if d == nay {
-                continue;
-            }
-            sang.push(nay);
-            drop(l);
-            let l = self.lui.borrow();
-            self.s.lui.set((l.0.len(), l.1.len()));
-            drop(l);
-            self.s.da.set(d);
-            self.s.luu.set(false);
-            self.hen_dong_bo(0);
-            return;
-        }
-        self.s.lui.set((l.0.len(), l.1.len()));
-    }
-    /// Thay cả dự án
-    pub fn dat(self: &Rc<Self>, d: DuAn) {
-        self.dung();
-        self.thu.borrow_mut().clear();
-        self.s.thu_ban.update(|x| *x += 1);
-        self.s.t.set(0.0);
-        self.s.chon.set(0);
-        self.s.da.set(d);
-        self.hen_dong_bo(0);
-    }
-    /// Mở một dự án khác: quên các bước hoàn tác của dự án cũ
-    pub fn mo_du_an(self: &Rc<Self>, d: DuAn) {
-        *self.lui.borrow_mut() = Default::default();
-        self.s.lui.set((0, 0));
-        self.s.lam.set(None);
-        if crate::du_an::cua_toi(&d.ma) {
-            ghi_nho("mo_cuoi", &d.ma);
-            if !d.de.y.is_empty() || !d.de.tu_lieu.is_empty() {
-                self.s.de.set(d.de.clone());
-            }
-        }
-        self.s.luu.set(true);
-        // lời thu sẵn và giọng người dùng đưa vào thì mở luôn, không cần bộ giọng
-        let san: Vec<usize> = (0..d.canh.len()).filter(|i| !d.canh[*i].am.is_empty()).collect();
-        self.dat(d);
-        if !san.is_empty() {
-            let me = self.clone();
-            spawn_local(async move {
-                if let Err(e) = me.doc_canh(san).await {
-                    me.loi(e);
-                }
-            });
-        }
-    }
-    /// Sửa đề bài, nhớ lại cho lần mở sau
-    pub fn sua_de(&self, f: impl FnOnce(&mut De)) {
-        self.s.de.update(f);
-        self.s.de.with_untracked(|d| ghi_nho("de_bai", &serde_json::to_string(d).unwrap_or_default()));
-    }
     /// Vẽ một khung hình lẻ (xem trước nhân vật, ảnh bìa) mà không đụng tới video đang mở
     pub async fn anh_mot(&self, da: &DuAn, w: i32, h: i32, luc: f32) -> Option<ImageData> {
         let tho = self.ranh()?;
@@ -476,68 +209,8 @@ impl May {
         drop(tho.gui("bo", &[("o", "mot".into())], &[]));
         anh_tu(&crate::doi::nhan(r).await.ok()?)
     }
-    pub fn hen_dong_bo(self: &Rc<Self>, ms: i32) {
-        let h = self.hen.get().wrapping_add(1);
-        self.hen.set(h);
-        let me = self.clone();
-        spawn_local(async move {
-            if ms > 0 {
-                cho(ms).await;
-            }
-            if me.hen.get() == h {
-                me.dong_bo().await;
-            }
-        });
-    }
-
-    // ---------- giọng của từng cảnh ----------
-    /// Giọng dùng cho một cảnh: giọng riêng của người nói, rồi giọng chung, rồi giọng hợp kiểu hình
-    pub fn giong_canh(&self, da: &DuAn, i: usize) -> &'static dl::GiongDoc {
-        let vai = &da.canh[i].vai;
-        let rieng = da
-            .nhan_vat
-            .iter()
-            .find(|n| !vai.is_empty() && n.ma == *vai)
-            .map(|n| n.giong.as_str())
-            .filter(|g| !g.is_empty());
-        let ma = rieng.unwrap_or(if da.giong.is_empty() { dl::giong_cua_kieu(&da.kieu, &da.ngu) } else { &da.giong });
-        dl::giong(ma, &da.ngu)
-    }
-    pub fn khoa_giong(&self, da: &DuAn, i: usize) -> Option<String> {
-        let c = &da.canh[i];
-        if !c.am.is_empty() {
-            return Some(format!("am|{}|{}", c.am, c.loi));
-        }
-        if c.loi.trim().is_empty() {
-            return None;
-        }
-        let g = self.giong_canh(da, i);
-        Some(format!("{}|{}|{:.2}|{:.1}|{}", da.ngu, g.ma, da.toc_do, da.cao_do, c.loi.trim()))
-    }
-    pub fn clip_canh(&self, da: &DuAn, i: usize) -> Option<Rc<Clip>> {
-        self.khoa_giong(da, i).and_then(|k| self.clip.borrow().get(&k).cloned())
-    }
-    /// Dòng thời gian: cảnh đã đọc dùng độ dài thật, chưa đọc thì đoán
-    fn tinh_moc(&self, da: &DuAn) -> Vec<Moc> {
-        let dai: Vec<_> = (0..da.canh.len())
-            .map(|i| match self.clip_canh(da, i) {
-                Some(c) => (c.dai, c.tu.clone(), c.mieng.clone()),
-                None => {
-                    let l = da.canh[i].loi.trim();
-                    if l.is_empty() {
-                        (0.0, vec![], vec![])
-                    } else {
-                        let d = loi_van::doan_dai(l, &da.ngu, 1.12 * da.toc_do);
-                        (d, loi_van::moc_tu(l, &da.ngu, None, d), vec![])
-                    }
-                }
-            })
-            .collect();
-        dong(da, &dai)
-    }
-
     // ---------- gửi dự án cho thợ vẽ ----------
-    async fn dong_bo(self: &Rc<Self>) {
+    pub async fn dong_bo(self: &Rc<Self>) {
         if !self.s.san.get_untracked() || self.s.da.with_untracked(|d| d.canh.is_empty()) {
             return;
         }
@@ -589,21 +262,6 @@ impl May {
         }
         self.ve_thu(&da);
     }
-    /// Độ dài các cảnh vừa đổi mà video đang đứng yên: dời kim theo để vẫn ở đúng cảnh đang sửa
-    fn giu_canh(&self, moi: &[Moc]) {
-        if self.s.chay.get_untracked() {
-            return;
-        }
-        let (i, t) = (self.s.chon.get_untracked(), self.s.t.get_untracked() as f32);
-        let Some(m) = moi.get(i) else { return };
-        let phan = self
-            .s
-            .moc
-            .with_untracked(|cu| cu.get(i).map(|c| (t - c.dau) / c.dai.max(0.01)))
-            .filter(|p| (0.0..=1.0).contains(p))
-            .unwrap_or(0.7);
-        self.s.t.set((m.dau + m.dai * phan.min(0.99)) as f64);
-    }
     /// Nạp hình riêng của dự án (SVG do AI vẽ, ảnh người dùng) vào các luồng vẽ
     pub async fn nap_rieng(self: &Rc<Self>, da: &DuAn) {
         for r in &da.rieng {
@@ -634,6 +292,57 @@ impl May {
             self.rieng_co.borrow_mut().insert(khoa);
             self.s.hinh_ban.update(|x| *x += 1);
         }
+    }
+
+    /// Ghép ảnh các cảnh thành một tấm để AI nhìn được bản dựng
+    pub async fn anh_tong(self: &Rc<Self>, da: &DuAn) -> Option<web_sys::Blob> {
+        let n = da.canh.len().min(24);
+        let (w, h) = da.co(540);
+        let (nw, nh) = if w > h {
+            (384, 216)
+        } else if w == h {
+            (260, 260)
+        } else {
+            (216, 384)
+        };
+        let cot = if w > h { 4 } else { 6 }.min(n.max(1));
+        let hang = n.div_ceil(cot);
+        let moi = || -> Option<(web_sys::HtmlCanvasElement, web_sys::CanvasRenderingContext2d)> {
+            let c: web_sys::HtmlCanvasElement = giay().create_element("canvas").ok()?.dyn_into().ok()?;
+            let g = c.get_context("2d").ok()??.dyn_into().ok()?;
+            Some((c, g))
+        };
+        let (to, g) = moi()?;
+        to.set_width((cot * nw) as u32);
+        to.set_height((hang * nh) as u32);
+        let (nho, _) = moi()?;
+        let moc = self.s.moc.get_untracked();
+        let tho = self.ve.borrow().first().cloned()?;
+        for i in 0..n {
+            let m = moc.get(i)?;
+            let r = tho
+                .goi("khung", &[("o", "xem".into()), ("t", ((m.dau + m.dai * 0.8) as f64).into())], &[])
+                .await
+                .ok()?;
+            dan(&nho, &anh_tu(&r)?);
+            let (x, y) = ((i % cot * nw) as f64, (i / cot * nh) as f64);
+            let _ = g.draw_image_with_html_canvas_element_and_dw_and_dh(&nho, x, y, nw as f64, nh as f64);
+            g.set_fill_style_str("#000");
+            g.fill_rect(x, y, 44.0, 30.0);
+            g.set_fill_style_str("#fff");
+            g.set_font("bold 22px sans-serif");
+            let _ = g.fill_text(&(i + 1).to_string(), x + 8.0, y + 23.0);
+        }
+        let (gui, nhan) = futures_channel::oneshot::channel();
+        let mut gui = Some(gui);
+        let f =
+            Closure::<dyn FnMut(JsValue)>::new(move |b: JsValue| {
+                if let Some(g) = gui.take() {
+                    let _ = g.send(b);
+                }
+            });
+        to.to_blob_with_type_and_encoder_options(f.as_ref().unchecked_ref(), "image/jpeg", &0.82.into()).ok()?;
+        nhan.await.ok()?.dyn_into().ok()
     }
 
     // ---------- hiện hình khi đứng yên ----------
@@ -676,25 +385,6 @@ impl May {
             }
             me.dang_ve.set(false);
         });
-    }
-    /// Nhảy tới một thời điểm
-    pub fn toi(self: &Rc<Self>, t: f64) {
-        let t = t.clamp(0.0, self.s.dai());
-        self.s.t.set(t);
-        if self.s.chay.get_untracked() {
-            let me = self.clone();
-            spawn_local(async move { me.phat().await });
-        } else {
-            self.ve_ngay();
-        }
-    }
-    /// Nhảy tới lúc cảnh đã hiện đủ hình
-    pub fn toi_canh(self: &Rc<Self>, i: usize) {
-        if let Some(t) =
-            self.s.moc.with_untracked(|m| m.get(i).map(|m| (m.dau + (m.dai * 0.7).min(m.dai - 0.1)) as f64))
-        {
-            self.toi(t);
-        }
     }
     /// Hình nhỏ của từng cảnh cho dải phim; cảnh không đổi thì giữ hình cũ
     fn ve_thu(self: &Rc<Self>, da: &DuAn) {
@@ -1028,8 +718,4 @@ impl May {
             }
         });
     }
-}
-fn co_han(da: &DuAn) -> bool {
-    let h = |s: &str| s.chars().any(|c| ('\u{3000}'..='\u{9fff}').contains(&c));
-    da.canh.iter().any(|c| h(&c.loi) || h(&c.chu) || h(&c.nhan) || c.hinh.iter().any(|x| h(&x.chu))) || h(&da.ten)
 }

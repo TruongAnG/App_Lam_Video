@@ -1,15 +1,43 @@
-//! Xưởng video chạy trên máy của bạn: máy chủ nhỏ chỉ nghe trong máy, cửa sổ app, và phần nối AI.
+//! Xưởng video cho Windows. Cửa sổ vẽ bằng egui, hình vẽ bằng lõi của app, không có trình duyệt nào ở trong.
+//! Phần nghĩ kịch bản, trợ lý và cách sửa video nằm ở thư mục `chung`, dùng chung với bản trên trang.
+#[path = "../../chung/du_lieu.rs"]
+pub mod du_lieu;
+#[path = "../../chung/hoi.rs"]
+mod hoi;
+#[path = "../../chung/muc.rs"]
+mod muc;
+#[path = "../../chung/nhe.rs"]
+mod nhe;
+#[path = "../../chung/sua.rs"]
+mod sua;
+#[path = "../../chung/to_ai.rs"]
+pub mod to_ai;
+#[path = "../../chung/tro_ly.rs"]
+pub mod tro_ly;
+#[path = "../../chung/viet.rs"]
+mod viet;
+
 pub mod ai;
-pub mod cua_so;
+mod am_thanh;
+mod doc_giong;
+pub mod du_an;
+pub mod gd;
+pub mod hang;
+pub mod he;
+mod kho;
 pub mod khoa;
-pub mod may_chu;
+pub mod mau;
+pub mod may;
+pub mod nen;
+pub mod nhap;
+mod phim;
+mod tho;
 pub mod tim;
 pub mod tim_ai;
 pub mod trong_may;
+pub mod xuat;
 
+/// Tên app, cũng là tên cửa sổ
+pub const TEN: &str = "Xưởng video";
 /// Bản của app, lấy từ Cargo.toml
 pub const BAN: &str = env!("CARGO_PKG_VERSION");
-/// Tên để hai lần mở app nhận ra nhau
-pub const TEN_MAY: &str = "xuong-video";
-/// Giữ một cổng cố định, vì video đã lưu gắn với địa chỉ này
-pub const CONG: u16 = 47813;

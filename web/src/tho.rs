@@ -3,7 +3,7 @@ use crate::js::{chuoi, lay, so, vat};
 use giong::{trung::Trung, Giong};
 use js_sys::{Array, Float32Array, Uint8Array};
 use loi::{canh::*, hinh, loi_van, ve::May};
-use std::{collections::HashMap, rc::Rc};
+use std::{collections::HashMap, sync::Arc};
 use tieng::{giai_ma::Am, tron, HZ};
 use wasm_bindgen::{prelude::*, JsCast};
 
@@ -15,7 +15,7 @@ pub struct Tho {
     giong: Option<Giong>,
     trung: Option<Trung>,
     phan: HashMap<String, Vec<u8>>,
-    am: HashMap<String, Rc<Am>>,
+    am: HashMap<String, Arc<Am>>,
     ban: Option<[Vec<f32>; 2]>,
 }
 fn ra(ds: &[(&str, JsValue)], chuyen: &[JsValue]) -> JsValue {
@@ -140,7 +140,7 @@ impl Tho {
             }
             "am" => {
                 let a = tieng::giai_ma::giai_ma(mang(d, "du"))?.ve_hz(HZ);
-                self.am.insert(chuoi(d, "ten"), Rc::new(a));
+                self.am.insert(chuoi(d, "ten"), Arc::new(a));
             }
             "tron" => {
                 let da: DuAn = json(d, "du")?;
@@ -148,6 +148,7 @@ impl Tho {
                 let g: Array = lay(d, "giong").unchecked_into();
                 let giong: Vec<Vec<f32>> =
                     g.iter().map(|v| v.dyn_into::<Float32Array>().map(|a| a.to_vec()).unwrap_or_default()).collect();
+                let giong: Vec<&[f32]> = giong.iter().map(Vec::as_slice).collect();
                 let nhac = self.am.get(&format!("nhac/{}", da.nhac)).cloned();
                 let am = &self.am;
                 let k = tron::tron(

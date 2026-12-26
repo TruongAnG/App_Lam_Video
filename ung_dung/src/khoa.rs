@@ -13,8 +13,27 @@ pub struct Khoa {
     pub gemini: String,
     pub groq: String,
     pub openrouter: String,
+    /// FPT có thể cấp mỗi khoá cho một AI, nên giữ được nhiều khoá
+    pub fpt: Vec<String>,
+    pub zai: String,
     /// Chỉ dùng AI trong máy, không gửi gì ra ngoài
     pub chi_may: bool,
+    /// Con người dùng muốn gọi trước, dạng «nơi/mã». Trống là để app tự chọn.
+    pub dung_truoc: String,
+}
+impl Khoa {
+    /// Các khoá của một nơi trong phần tự tìm AI. Nơi không cần khoá, hoặc chưa có khoá, thì trống.
+    pub fn cua(&self, noi: &str) -> Vec<&str> {
+        match noi {
+            "openrouter" => vec![self.openrouter.as_str()],
+            "zai" => vec![self.zai.as_str()],
+            "fpt" => self.fpt.iter().map(String::as_str).collect(),
+            _ => vec![],
+        }
+        .into_iter()
+        .filter(|k| !k.is_empty())
+        .collect()
+    }
 }
 
 /// Nơi app để dữ liệu của người dùng: khoá AI và hồ sơ cửa sổ (trong đó có video đã lưu)
@@ -36,15 +55,20 @@ pub fn thu_muc() -> PathBuf {
 
 /// Lấy khoá trong một tệp cấu hình. Mỗi khoá là một chuỗi, hoặc một danh sách thì lấy cái đầu.
 pub fn tu_json(v: &Value) -> Khoa {
-    let lay = |ten: &str| {
+    let nhieu = |ten: &str| -> Vec<String> {
         let k = &v["api_keys"][ten];
-        k.as_str().or_else(|| k.as_array()?.first()?.as_str()).unwrap_or("").trim().to_string()
+        let ds = k.as_array().map_or_else(|| vec![k], |a| a.iter().collect());
+        ds.into_iter().filter_map(Value::as_str).map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect()
     };
+    let lay = |ten: &str| nhieu(ten).into_iter().next().unwrap_or_default();
     Khoa {
         gemini: lay("gemini"),
         groq: lay("groq"),
         openrouter: lay("openrouter"),
+        fpt: nhieu("fpt"),
+        zai: lay("zai"),
         chi_may: v["chi_ai_trong_may"] == true,
+        dung_truoc: v["ai_dung_truoc"].as_str().unwrap_or("").to_string(),
     }
 }
 fn doc_tep(f: &Path) -> Option<Value> {
@@ -68,10 +92,12 @@ pub fn ghi(du_lieu: &Path, k: &Khoa) -> io::Result<()> {
     if !v["api_keys"].is_object() {
         v["api_keys"] = json!({});
     }
-    for (ten, k) in [("gemini", &k.gemini), ("groq", &k.groq), ("openrouter", &k.openrouter)] {
+    for (ten, k) in [("gemini", &k.gemini), ("groq", &k.groq), ("openrouter", &k.openrouter), ("zai", &k.zai)] {
         v["api_keys"][ten] = json!(k);
     }
+    v["api_keys"]["fpt"] = json!(k.fpt);
     v["chi_ai_trong_may"] = json!(k.chi_may);
+    v["ai_dung_truoc"] = json!(k.dung_truoc);
     let moi = f.with_extension("moi");
     fs::write(&moi, serde_json::to_string_pretty(&v).unwrap_or_default())?;
     #[cfg(unix)]
@@ -96,10 +122,14 @@ mod thu {
         .unwrap();
         let mut k = doc(&d);
         assert_eq!((k.gemini.as_str(), k.groq.as_str()), ("a", ""));
+        assert!(k.cua("fpt").is_empty() && k.cua("kilo").is_empty());
         k.groq = "g".into();
+        k.fpt = vec!["f1".into(), "f2".into()];
+        k.dung_truoc = "fpt/GLM-5.4".into();
         k.chi_may = true;
         ghi(&d, &k).unwrap();
         assert!(doc(&d) == k);
+        assert_eq!(k.cua("fpt"), ["f1", "f2"]);
         let v = doc_tep(&d.join(TEP)).unwrap();
         assert_eq!(v["mau"], "x");
         assert_eq!(v["api_keys"]["khac"], "giữ");

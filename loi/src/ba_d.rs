@@ -12,7 +12,12 @@ use crate::{
     san::*,
     tam::*,
 };
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    rc::Rc,
+    sync::Arc,
+};
 type RL = Rc<Luoi>;
 const ID: Transform = Transform { sx: 1.0, kx: 0.0, ky: 0.0, sy: 1.0, tx: 0.0, ty: 0.0 };
 /// Khoảng cách máy ảnh tới sân diễn (đơn vị thế giới); 1 đơn vị = 340u điểm ảnh
@@ -25,7 +30,7 @@ pub enum Goc3 {
 }
 /// Đồ vật, nhân vật được đặt trong cảnh theo toạ độ khung hình
 pub struct DatVat {
-    pub hi: Rc<Hinh>,
+    pub hi: Arc<Hinh>,
     pub x: f32,
     pub y: f32,
     pub co: f32,
@@ -45,7 +50,7 @@ pub struct DatNguoi {
     pub dang: String,
     pub mat: String,
     pub noi: bool,
-    pub cam: Option<Rc<Hinh>>,
+    pub cam: Option<Arc<Hinh>>,
 }
 pub struct DatCot {
     pub x: f32,
@@ -58,7 +63,7 @@ pub struct DatCot {
 pub struct DatDuong {
     pub p: Vec<(f32, f32)>,
     pub toi: Rc<dyn Fn(f32) -> f32>,
-    pub di: Option<Rc<Hinh>>,
+    pub di: Option<Arc<Hinh>>,
     pub vai: Option<Rc<Vai>>,
     pub diem: Vec<(f32, f32, f32)>,
 }

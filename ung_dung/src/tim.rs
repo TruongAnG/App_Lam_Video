@@ -431,7 +431,7 @@ mod thu {
     #[test]
     #[ignore = "gọi Wikipedia và GDELT thật"]
     fn mang_that() {
-        let (n, may) = (crate::ai::Noi::default(), crate::ai::may_goi(30));
+        let (n, may) = (crate::hang::Noi::default(), crate::hang::may_goi(30));
         let tu = |v: &[(&str, &str)]| -> Vec<(String, String)> {
             v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
         };
