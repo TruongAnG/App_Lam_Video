@@ -219,15 +219,18 @@ fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
                     ung_dung::nhap::dat_cua_so(h.hwnd.get());
                 }
             }
+            // không có card đồ hoạ thì phần cửa sổ được vẽ thẳng trên bộ xử lý, xem `ve_mem`
             let the = c.wgpu_render_state.as_ref().map(|r| r.adapter.get_info());
-            let mem = the.as_ref().is_some_and(|i| i.device_type == wgpu::DeviceType::Cpu);
+            let mem = the.is_none();
             let x = Xuong::moi(&c.egui_ctx, ai, mem);
             if moi {
                 let ban = cap_nhat::may().map_or(ung_dung::BAN, |c| c.ban());
                 ung_dung::may::m().bao(format!("App vừa lên bản {ban}"));
             }
             if let Some(d) = &thu {
-                let the = the.map(|i| format!("{} ({:?}, {:?})", i.name, i.backend, i.device_type));
+                let the = the.map_or("bộ xử lý, không qua card đồ hoạ".into(), |i| {
+                    format!("{} ({:?}, {:?})", i.name, i.backend, i.device_type)
+                });
                 tu_do::chay(d, &c.egui_ctx, the.into(), thu_ai, chi_ai);
             }
             x

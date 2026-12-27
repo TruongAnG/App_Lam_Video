@@ -1211,6 +1211,7 @@ dependencies = [
  "profiling",
  "thiserror 2.0.24",
  "type-map",
+ "ve_mem",
  "web-time",
  "wgpu",
  "winit",
@@ -5287,6 +5288,18 @@ name = "vcpkg"
 version = "0.2.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+
+[[package]]
+name = "ve_mem"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "bytemuck",
+ "epaint",
+ "raw-window-handle",
+ "windows-sys 0.61.2",
+ "x11rb",
+]
 
 [[package]]
 name = "vello_common"

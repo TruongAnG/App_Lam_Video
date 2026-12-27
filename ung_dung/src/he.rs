@@ -195,6 +195,7 @@ pub fn mot_ban(du_lieu: &Path) -> bool {
         UI::WindowsAndMessaging::{IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_RESTORE},
     };
     let ten = ten_khoa(du_lieu);
+    let mut dua_len = None;
     // có khoá mà cửa sổ không hiện: bản kia vừa bấm đóng hoặc vừa bấm mở, chờ xem nó tắt hẳn hay hiện ra
     for _ in 0..100 {
         // SAFETY: chuỗi kết thúc bằng 0; giữ được chỗ thì không đóng tay nắm, để khoá còn tới khi app tắt
@@ -205,11 +206,17 @@ pub fn mot_ban(du_lieu: &Path) -> bool {
             }
             CloseHandle(h);
             if let Some(w) = cua_so_app().filter(|w| IsWindowVisible(*w) != 0) {
-                if IsIconic(w) != 0 {
-                    ShowWindow(w, SW_RESTORE);
+                // vừa bấm X thì cửa sổ còn hiện thêm một chút, nên một giây sau vẫn thấy nó mới là đang mở thật
+                let luc = *dua_len.get_or_insert_with(|| {
+                    if IsIconic(w) != 0 {
+                        ShowWindow(w, SW_RESTORE);
+                    }
+                    SetForegroundWindow(w);
+                    std::time::Instant::now()
+                });
+                if luc.elapsed().as_secs() >= 1 {
+                    return false;
                 }
-                SetForegroundWindow(w);
-                return false;
             }
         }
         std::thread::sleep(std::time::Duration::from_millis(100));

@@ -123,6 +123,7 @@ Dựng bằng `cargo xay` (cần thêm `rustup target add wasm32-unknown-unknown
 | `giong/` | Giọng đọc: chạy hai mô hình Supertonic 3 và Kokoro bằng Rust |
 | `tieng/` | Âm thanh: giải mã, trộn giọng với nhạc, chỉnh độ to, nén AAC, đóng gói MP4 |
 | `nao/` | Bộ tính cho AI chạy trong máy: đọc tệp mô hình GGUF, nhân ma trận bằng AVX2, viết từng mẩu chữ |
+| `ve_mem/` | Vẽ cửa sổ bằng bộ xử lý, cho máy không có card đồ hoạ: chỉ vẽ lại những chỗ vừa đổi |
 | `cong_cu/` | Các lệnh `cargo giong`, `cargo dong_goi`, `cargo xay` và phần làm lại video mẫu |
 | `app/` | Hình, phông chữ, tiếng động, nhạc, video mẫu |
 | `kich_ban_mau/` | Kịch bản chữ của 59 video mẫu, mỗi mẫu ba thứ tiếng |

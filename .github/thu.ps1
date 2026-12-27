@@ -59,6 +59,17 @@ public static class Tay {
     mouse_event(2, 0, 0, 0, IntPtr.Zero); Thread.Sleep(40); mouse_event(4, 0, 0, 0, IntPtr.Zero); Thread.Sleep(150);
   }
   public static string Co(IntPtr h) { R r; GetClientRect(h, out r); return r.r + "x" + r.b; }
+  [StructLayout(LayoutKind.Sequential)] struct P { public int x, y; }
+  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref P p);
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
+  // màu đang hiện trên màn hình ở một chỗ của cửa sổ, viết kiểu RRGGBB
+  public static string Mau(IntPtr h, int x, int y) {
+    var p = new P { x = x, y = y }; ClientToScreen(h, ref p);
+    var dc = GetDC(IntPtr.Zero); var c = GetPixel(dc, p.x, p.y); ReleaseDC(IntPtr.Zero, dc);
+    return ((c & 255) << 16 | (c & 0xff00) | (c >> 16 & 255)).ToString("X6");
+  }
 }
 '@
 
@@ -129,6 +140,14 @@ function Dong_App($C) {
         throw 'bấm dấu X mà app không tắt'
     }
     Write-Host "bấm X, tắt sau $([math]::Round(((Get-Date) - $t).TotalSeconds, 1)) giây"
+}
+
+# nút «Lưu video» màu xanh ở góc phải và nền trắng của cột trái: cửa sổ trống trơn thì không có hai màu này
+function Du_Hinh($C) {
+    $null = [Tay]::SetForegroundWindow($C.H)
+    $m = [Tay]::Mau($C.H, 1319, 31), [Tay]::Mau($C.H, 8, 140)
+    Write-Host "màu nút và nền: $($m -join ', ')"
+    Dung (($m -join ',') -match '^0[D-F]6[9-B]4[B-D],F[D-F]F[D-F]F[D-F]$') "cửa sổ vẽ thiếu, thấy màu $($m -join ', ')"
 }
 
 $May = Get-CimInstance Win32_Processor | Select-Object -First 1
@@ -218,6 +237,33 @@ Buoc 'Gõ tiếng Việt' {
     Write-Host "các ô chữ: $($co -join ' | ')"
     Dong_App $c
     Dung ($co -contains 'vì sao mèo thích hộp giấy ấm') 'chữ gõ vào không đúng'
+}
+Buoc 'Vẽ bằng DirectX, đường đi của máy có card' {
+    # máy này không có card nên app tự vẽ bằng bộ xử lý, muốn thử đường kia thì phải dặn
+    $env:XUONG_VIDEO_VE = 'card'
+    try {
+        $null = Mo $Exe
+        $c = Cua_So
+        Start-Sleep 12
+        Chup 've_bang_directx'
+        Du_Hinh $c
+        Dong_App $c
+    } finally { Remove-Item Env:XUONG_VIDEO_VE }
+}
+Buoc 'Thu nhỏ rồi mở lại' {
+    $null = Mo $Exe
+    $c = Cua_So
+    Start-Sleep 6
+    Du_Hinh $c
+    foreach ($lan in 1, 2) {
+        $null = [Tay]::ShowWindow($c.H, 6)
+        Start-Sleep 2
+        $null = [Tay]::ShowWindow($c.H, 9)
+        Start-Sleep -Milliseconds 600
+        if ($lan -eq 2) { Chup 'mo_lai_tu_thanh_tac_vu' }
+        Du_Hinh $c
+    }
+    Dong_App $c
 }
 Buoc 'Mở thêm lần nữa, đóng rồi mở lại ngay' {
     $null = Mo $Exe

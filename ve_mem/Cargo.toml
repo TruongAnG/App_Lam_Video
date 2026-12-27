@@ -1,0 +1,18 @@
+[package]
+name = "ve_mem"
+version = "0.1.0"
+edition = "2021"
+description = "Vẽ giao diện egui thẳng trên bộ xử lý, cho máy không có card đồ hoạ"
+publish = false
+
+[dependencies]
+ahash = { version = "0.8", default-features = false, features = ["std"] }
+bytemuck = "1"
+epaint = { version = "0.38.1", default-features = false, features = ["bytemuck"] }
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi"] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+x11rb = "0.13"

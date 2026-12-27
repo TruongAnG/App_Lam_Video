@@ -130,6 +130,155 @@ fn wait_for_readback(device: &wgpu::Device, submission: wgpu::SubmissionIndex) {
     }
 }
 
+/// Xưởng video: paints on the processor, on a computer that has no graphics card. See README.md.
+#[derive(Default)]
+struct Software {
+    painter: ve_mem::VeMem,
+    windows: ViewportIdMap<SoftwareWindow>,
+}
+
+struct SoftwareWindow {
+    width: u32,
+    height: u32,
+    shown: ve_mem::Man,
+    output: Option<ve_mem::Hien>,
+    last_paint: Option<web_time::Instant>,
+
+    /// When the whole picture was last shown. `None` if what is on the screen is unknown,
+    /// because the window was hidden or minimized back then.
+    last_whole: Option<web_time::Instant>,
+}
+
+impl SoftwareWindow {
+    /// The shortest time between two frames, since nothing here waits for the screen.
+    const FRAME: core::time::Duration = core::time::Duration::from_micros(16_600);
+
+    /// Show the whole picture this often, not only what changed, in case the system dropped a part
+    /// of it without telling us.
+    const WHOLE: core::time::Duration = core::time::Duration::from_secs(1);
+}
+
+impl Software {
+    /// `XUONG_VIDEO_VE=mem` always paints on the processor, `XUONG_VIDEO_VE=card` never does.
+    /// Otherwise only if there is no graphics card.
+    fn wanted(window: &winit::window::Window, adapter: Option<&wgpu::Adapter>) -> bool {
+        use winit::raw_window_handle::HasWindowHandle as _;
+        if !window
+            .window_handle()
+            .is_ok_and(|handle| ve_mem::duoc(handle.as_raw()))
+        {
+            return false;
+        }
+        match std::env::var("XUONG_VIDEO_VE").as_deref() {
+            Ok("mem") => true,
+            Ok("card") => false,
+            _ => adapter
+                .is_none_or(|adapter| adapter.get_info().device_type == wgpu::DeviceType::Cpu),
+        }
+    }
+
+    fn add_window(&mut self, viewport_id: ViewportId, size: winit::dpi::PhysicalSize<u32>) {
+        self.windows.insert(
+            viewport_id,
+            SoftwareWindow {
+                width: size.width,
+                height: size.height,
+                shown: Default::default(),
+                output: None,
+                last_paint: None,
+                last_whole: None,
+            },
+        );
+    }
+
+    /// See [`Painter::paint_and_update_textures`].
+    fn paint(
+        &mut self,
+        viewport_id: ViewportId,
+        pixels_per_point: f32,
+        clear_color: [f32; 4],
+        clipped_primitives: &[epaint::ClippedPrimitive],
+        textures_delta: &mut epaint::textures::TexturesDelta,
+        capture_data: Vec<egui::ScreenshotCallback>,
+        window: &winit::window::Window,
+    ) -> f32 {
+        #[expect(clippy::iter_over_hash_type)] // Order doesn't matter here
+        for (id, image_deltas) in textures_delta.set.drain() {
+            for image_delta in image_deltas {
+                self.painter.nap(id, &image_delta);
+            }
+        }
+
+        let mut waited = 0.0;
+        if let Some(target) = self.windows.get_mut(&viewport_id) {
+            let start = web_time::Instant::now();
+            if let Some(wait) = target
+                .last_paint
+                .and_then(|last| SoftwareWindow::FRAME.checked_sub(start - last))
+            {
+                std::thread::sleep(wait);
+                waited = start.elapsed().as_secs_f32();
+            }
+            target.last_paint = Some(web_time::Instant::now());
+
+            let size = (target.width as usize, target.height as usize);
+            let changed = self.painter.ve(
+                &mut target.shown,
+                size,
+                pixels_per_point,
+                clear_color,
+                clipped_primitives,
+            );
+
+            if target.output.is_none() {
+                use winit::raw_window_handle::HasWindowHandle as _;
+                target.output = window
+                    .window_handle()
+                    .ok()
+                    .and_then(|handle| ve_mem::Hien::moi(handle.as_raw()));
+            }
+            if let Some(output) = &mut target.output
+                && size.0 > 0
+                && size.1 > 0
+            {
+                let now = web_time::Instant::now();
+                let whole = output.lo_ra()
+                    || target
+                        .last_whole
+                        .is_none_or(|last| now - last > SoftwareWindow::WHOLE);
+                let everything = [ve_mem::O::cua(size.0, size.1)];
+                let areas = if whole { &everything } else { &changed[..] };
+
+                window.pre_present_notify();
+                if let Err(err) = output.ve(target.shown.diem(), size.0, size.1, areas) {
+                    log::warn!("Failed to show the window's picture: {err}");
+                }
+
+                let on_screen =
+                    window.is_visible() != Some(false) && window.is_minimized() != Some(true);
+                if !on_screen {
+                    target.last_whole = None;
+                } else if whole {
+                    target.last_whole = Some(now);
+                }
+            }
+
+            if !capture_data.is_empty() && size.0 > 0 && size.1 > 0 {
+                let image = Arc::new(target.shown.anh());
+                for callback in capture_data {
+                    callback.complete(Arc::clone(&image));
+                }
+            }
+        }
+
+        #[expect(clippy::iter_over_hash_type)] // Order doesn't matter here
+        for id in textures_delta.free.drain() {
+            self.painter.bo(id);
+        }
+        waited
+    }
+}
+
 /// Everything you need to paint egui with [`wgpu`] on [`winit`].
 ///
 /// Alternatively you can use [`crate::Renderer`] directly.
@@ -148,6 +297,9 @@ pub struct Painter {
 
     instance: wgpu::Instance,
     render_state: Option<RenderState>,
+
+    /// Xưởng video: set instead of [`Self::render_state`] if there is no graphics card.
+    software: Option<Software>,
 
     // Per viewport/window:
     depth_texture_view: ViewportIdMap<wgpu::TextureView>,
@@ -195,6 +347,7 @@ impl Painter {
 
             instance,
             render_state: None,
+            software: None,
 
             depth_texture_view: Default::default(),
             surfaces: Default::default(),
@@ -204,7 +357,8 @@ impl Painter {
 
     /// Get the [`RenderState`].
     ///
-    /// Will return [`None`] if the render state has not been initialized yet.
+    /// Will return [`None`] if the render state has not been initialized yet,
+    /// or if there is no graphics card and everything is painted on the processor.
     pub fn render_state(&self) -> Option<RenderState> {
         self.render_state.clone()
     }
@@ -495,7 +649,7 @@ impl Painter {
         profiling::scope!("Painter::set_window"); // profile_function gives bad names for async functions
 
         if let Some(window) = window {
-            if !self.surfaces.contains_key(&viewport_id) {
+            if !self.has_window(viewport_id) {
                 self.add_window_surface(viewport_id, &window, |instance| {
                     Ok(instance.create_surface(Arc::clone(&window))?)
                 })
@@ -504,6 +658,9 @@ impl Painter {
         } else {
             log::warn!("No window - clearing all surfaces");
             self.surfaces.clear();
+            if let Some(software) = &mut self.software {
+                software.windows.clear();
+            }
         }
         Ok(())
     }
@@ -522,7 +679,7 @@ impl Painter {
         profiling::scope!("Painter::set_window_unsafe"); // profile_function gives bad names for async functions
 
         if let Some(window) = window {
-            if !self.surfaces.contains_key(&viewport_id) {
+            if !self.has_window(viewport_id) {
                 self.add_window_surface(viewport_id, window, |instance| {
                     // SAFETY: The caller keeps `window` alive while it is set.
                     Ok(unsafe {
@@ -536,8 +693,19 @@ impl Painter {
         } else {
             log::warn!("No window - clearing all surfaces");
             self.surfaces.clear();
+            if let Some(software) = &mut self.software {
+                software.windows.clear();
+            }
         }
         Ok(())
+    }
+
+    fn has_window(&self, viewport_id: ViewportId) -> bool {
+        self.surfaces.contains_key(&viewport_id)
+            || self
+                .software
+                .as_ref()
+                .is_some_and(|software| software.windows.contains_key(&viewport_id))
     }
 
     /// Creates a surface for `window` and adds it as the surface of `viewport_id`.
@@ -553,6 +721,10 @@ impl Painter {
         ) -> Result<wgpu::Surface<'static>, crate::WgpuError>,
     ) -> Result<(), crate::WgpuError> {
         let size = surface_size(window);
+        if let Some(software) = &mut self.software {
+            software.add_window(viewport_id, size);
+            return Ok(());
+        }
         if let Some((surface, topmost_visual)) = self.create_topmost_surface(window) {
             // This only fails while picking the adapter, before anything is installed.
             // So we can try again with a normal surface.
@@ -568,6 +740,24 @@ impl Painter {
             }
         }
         let surface = create_normal_surface(&self.instance)?;
+
+        // Xưởng video: the first window decides whether there is a graphics card to paint with.
+        // Nothing has been drawn to `surface` yet, so the window is still free for other output.
+        if self.render_state.is_none() {
+            let created =
+                RenderState::create(&self.config, &self.instance, Some(&surface), self.options)
+                    .await;
+            let adapter = created.as_ref().ok().map(|state| &state.adapter);
+            if Software::wanted(window, adapter) {
+                log::info!("Painting on the processor");
+                drop((created, surface));
+                let mut software = Software::default();
+                software.add_window(viewport_id, size);
+                self.software = Some(software);
+                return Ok(());
+            }
+            self.render_state = Some(created?);
+        }
         self.add_surface(surface, None, viewport_id, size).await
     }
 
@@ -654,6 +844,9 @@ impl Painter {
     /// at least once, since the underlying device and render state are initialized lazily
     /// once we have a window (that may determine the choice of adapter/device).
     pub fn max_texture_side(&self) -> Option<usize> {
+        if self.software.is_some() {
+            return Some(ve_mem::CANH_LON_NHAT);
+        }
         self.render_state
             .as_ref()
             .map(|rs| rs.device.limits().max_texture_dimension_2d as usize)
@@ -771,7 +964,12 @@ impl Painter {
     ) {
         profiling::function_scope!();
 
-        if self.surfaces.contains_key(&viewport_id) {
+        if let Some(software) = &mut self.software {
+            if let Some(window) = software.windows.get_mut(&viewport_id) {
+                window.width = width_in_pixels.get();
+                window.height = height_in_pixels.get();
+            }
+        } else if self.surfaces.contains_key(&viewport_id) {
             self.resize_and_generate_depth_texture_view_and_msaa_view(
                 viewport_id,
                 width_in_pixels,
@@ -803,6 +1001,18 @@ impl Painter {
         window: &Arc<winit::window::Window>,
     ) -> f32 {
         profiling::function_scope!();
+
+        if let Some(software) = &mut self.software {
+            return software.paint(
+                viewport_id,
+                pixels_per_point,
+                clear_color,
+                clipped_primitives,
+                textures_delta,
+                capture_data,
+                window,
+            );
+        }
 
         /// Guard to ensure that commands are always submitted to the renderer queue
         /// so that calls to [`write_buffer()`](https://docs.rs/wgpu/latest/wgpu/struct.Queue.html#method.write_buffer)
@@ -1136,6 +1346,11 @@ impl Painter {
             .retain(|id, _| active_viewports.contains(id));
         self.msaa_texture_view
             .retain(|id, _| active_viewports.contains(id));
+        if let Some(software) = &mut self.software {
+            software
+                .windows
+                .retain(|id, _| active_viewports.contains(id));
+        }
     }
 
     #[expect(clippy::needless_pass_by_ref_mut, clippy::unused_self)]
