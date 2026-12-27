@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 use ureq::{
@@ -135,7 +135,7 @@ pub struct Ai {
     pub du_lieu: PathBuf,
     khoa: Mutex<Khoa>,
     tt: Mutex<TinhTrang>,
-    tim_ai: TimAi,
+    tim_ai: Arc<TimAi>,
     pub trong_may: TrongMay,
 }
 
@@ -437,7 +437,7 @@ impl Ai {
             ("fpt", noi.fpt.clone()),
             ("zai", noi.zai.clone()),
         ];
-        let tim_ai = TimAi::moi(may_goi(150), noi_cho, &du_lieu);
+        let tim_ai = Arc::new(TimAi::moi(may_goi(150), noi_cho, &du_lieu));
         let trong_may = TrongMay::moi(du_lieu.join("ai"), noi.kho.clone());
         Ai {
             may: may_goi(240),
@@ -748,12 +748,14 @@ impl Ai {
             let r = match hang {
                 Hang::Gemini => self.gemini(h, false),
                 Hang::Groq => self.groq(h),
-                Hang::MienPhi => self.tim_ai.hoi(h, k).map(|(chu, cut, ai)| Dap { chu, cut, ai, ..Default::default() }),
+                Hang::MienPhi => {
+                    self.tim_ai.hoi(h, k, con).map(|(chu, cut, ai)| Dap { chu, cut, ai, ..Default::default() })
+                }
             };
             let e = match r {
                 Ok(d) => return Ok(d),
                 // nội dung bị từ chối thì không mang sang hãng khác
-                Err(e) if e.ma == "refused" => return Err(e),
+                Err(e) if matches!(e.ma, "refused" | "aborted") => return Err(e),
                 Err(e) => e,
             };
             if e.ma == "khoa_sai" {

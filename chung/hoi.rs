@@ -108,6 +108,21 @@ pub async fn trong_han<T, F: Future<Output = T>>(ca: &Huy, giay: f64, viec: impl
         }
     }
 }
+/// Hai câu hỏi chạy cùng lúc, lấy câu trả lời dùng được đầu tiên
+pub async fn ai_truoc<T, A, B>(a: A, b: B) -> Option<Result<T, LoiAi>>
+where
+    A: Future<Output = Option<Result<T, LoiAi>>>,
+    B: Future<Output = Option<Result<T, LoiAi>>>,
+{
+    let (r, con) = match select(Box::pin(a), Box::pin(b)).await {
+        Either::Left((r, con)) => (r, Either::Right(con)),
+        Either::Right((r, con)) => (r, Either::Left(con)),
+    };
+    match r {
+        Some(Ok(_)) => r,
+        _ => con.await.or(r),
+    }
+}
 /// Một trang đọc được từ link người dùng đưa
 #[derive(Clone, Default, PartialEq, Debug, Deserialize)]
 #[serde(default)]
@@ -304,7 +319,7 @@ pub async fn hoi_hai<T: serde::de::DeserializeOwned>(
 /// Tìm khối JSON trong câu trả lời; chịu được chữ thừa, dấu phẩy thừa và phần cuối bị cụt.
 /// Có nhiều khối (ví dụ số chú thích [1] trong lời dẫn) thì lấy khối dài nhất.
 pub fn doc_json<T: serde::de::DeserializeOwned>(s: &str) -> Result<T, String> {
-    let s = &bo_trich(s);
+    let s = &nhay_svg(&bo_trich(s));
     let mut tot: Option<(usize, Value)> = None;
     let mut i = 0;
     while let Some(k) = s[i..].find(['{', '[']) {
@@ -343,6 +358,28 @@ pub fn doc_json<T: serde::de::DeserializeOwned>(s: &str) -> Result<T, String> {
     }
     loi::mem::bo_null(&mut v);
     serde_json::from_value(v).map_err(|e| e.to_string())
+}
+/// AI hay để nguyên dấu nháy kép trong các thẻ SVG nằm giữa một chuỗi JSON, làm hỏng cả khối. Đổi chúng thành nháy đơn.
+fn nhay_svg(s: &str) -> String {
+    const THE: [&str; 9] = ["svg", "g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line"];
+    let mut o = String::with_capacity(s.len());
+    let mut t = s;
+    while let Some(i) = t.find('<') {
+        o.push_str(&t[..i]);
+        t = &t[i..];
+        let ten = t[1..].split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+        match t.find('>') {
+            Some(j) if THE.contains(&ten) && !t[..j].contains(['{', '}', '[', ']']) => {
+                o.push_str(&t[..=j].replace("\\\"", "'").replace('"', "'"));
+                t = &t[j + 1..];
+            }
+            _ => {
+                o.push('<');
+                t = &t[1..];
+            }
+        }
+    }
+    o + t
 }
 /// Bỏ thẻ trích dẫn <cite …> mà AI hay chèn khi có tìm trên mạng
 fn bo_trich(s: &str) -> String {
@@ -434,6 +471,23 @@ pub fn san() -> bool {
 mod thu {
     use super::*;
     #[test]
+    fn hai_cau_mot_luc() {
+        use futures_util::{
+            future::{pending, ready},
+            FutureExt,
+        };
+        let loi = |m: &str| Err::<i32, _>(LoiAi::moi(m, ""));
+        // cái nào xong trước mà dùng được thì lấy, không đợi cái kia
+        assert!(matches!(ai_truoc(ready(Some(Ok(1))), pending()).now_or_never(), Some(Some(Ok(1)))));
+        assert!(matches!(ai_truoc(pending(), ready(Some(Ok(2)))).now_or_never(), Some(Some(Ok(2)))));
+        // cái xong trước bị hỏng hoặc quá giờ thì đợi cái còn lại
+        assert!(matches!(ai_truoc(ready(Some(loi("a"))), ready(Some(Ok(3)))).now_or_never(), Some(Some(Ok(3)))));
+        assert!(matches!(ai_truoc(ready(None), ready(Some(Ok(4)))).now_or_never(), Some(Some(Ok(4)))));
+        assert!(ai_truoc(ready(Some(loi("a"))), pending()).now_or_never().is_none());
+        // cả hai cùng hỏng thì giữ lại lời báo lỗi
+        assert!(matches!(ai_truoc(ready(Some(loi("a"))), ready(None)).now_or_never(), Some(Some(Err(e))) if e.ma == "a"));
+    }
+    #[test]
     fn json() {
         let v: Value = doc_json("Đây nhé:\n```json\n{\"a\": [1, 2,], \"b\": \"x\",}\n``` xong").unwrap();
         assert_eq!(v["a"][1], 2);
@@ -445,6 +499,10 @@ mod thu {
         let v: Value = doc_json("Mình đọc hai trang [1] và [2].\n{\"y\": [{\"noi\": \"<cite index=\"1-2\">Mèo ngủ</cite> nhiều\", \"nguon\": null}]}\nHết {nhé}").unwrap();
         assert_eq!(v["y"][0]["noi"], "Mèo ngủ nhiều");
         assert!(v["y"][0].get("nguon").is_none());
+        // nháy kép để nguyên trong SVG
+        let v: Value = doc_json("{\"ve1\":\"<svg viewBox=\"0 0 100 100\"><g fill=\"#aabbcc\"><circle cx=\\\"5\\\" cy='6' r=\"4\"/></g></svg>\", \"b\":\"1 < 2\"}").unwrap();
+        assert_eq!(v["ve1"], "<svg viewBox='0 0 100 100'><g fill='#aabbcc'><circle cx='5' cy='6' r='4'/></g></svg>");
+        assert_eq!(v["b"], "1 < 2");
         // xuống dòng thật nằm trong chuỗi, thừa một lớp ngoặc vuông
         #[derive(serde::Deserialize, Default)]
         #[serde(default)]

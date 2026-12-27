@@ -20,17 +20,33 @@ Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Threading;
 public static class Tay {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
-  [StructLayout(LayoutKind.Sequential)] public struct P { public int x, y; }
   [StructLayout(LayoutKind.Sequential)] struct K { public ushort vk, scan; public uint co, luc; public IntPtr them; }
   [StructLayout(LayoutKind.Explicit, Size = 40)] struct I { [FieldOffset(0)] public uint loai; [FieldOffset(8)] public K k; }
   [DllImport("user32.dll")] static extern uint SendInput(uint n, I[] i, int co);
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
   [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out R r);
-  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref P p);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  delegate bool Moi(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Moi f, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint so);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern int GetWindowTextLengthW(IntPtr h);
+  [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+  // cửa sổ có tên của một chương trình; thư viện cửa sổ còn có một cửa sổ ngầm không tên, phải bỏ qua
+  public static IntPtr CuaSo(int so) {
+    var ra = IntPtr.Zero;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p != so || !IsWindowVisible(h) || GetWindowTextLengthW(h) == 0) return true;
+      ra = h; return false;
+    }, IntPtr.Zero);
+    return ra;
+  }
+  // như bấm dấu X ở góc cửa sổ
+  public static bool BamX(IntPtr h) { return PostMessageW(h, 0x112, (IntPtr)0xF060, IntPtr.Zero); }
   static void Gui(ushort vk, ushort scan, uint co) {
     var i = new I { loai = 1, k = new K { vk = vk, scan = scan, co = co } };
     if (SendInput(1, new[] { i }, 40) != 1) throw new Exception("SendInput hỏng");
@@ -38,8 +54,8 @@ public static class Tay {
   // bộ gõ như Unikey gửi thẳng chữ đã có dấu, và xoá chữ cũ bằng phím Backspace
   public static void Chu(string s) { foreach (var c in s) { Gui(0, c, 4); Gui(0, c, 6); Thread.Sleep(15); } }
   public static void Phim(ushort vk) { Gui(vk, 0, 0); Gui(vk, 0, 2); Thread.Sleep(15); }
-  public static void Bam(IntPtr h, int x, int y) {
-    var p = new P { x = x, y = y }; ClientToScreen(h, ref p); SetCursorPos(p.x, p.y); Thread.Sleep(80);
+  public static void Bam(int x, int y) {
+    SetCursorPos(x, y); Thread.Sleep(80);
     mouse_event(2, 0, 0, 0, IntPtr.Zero); Thread.Sleep(40); mouse_event(4, 0, 0, 0, IntPtr.Zero); Thread.Sleep(150);
   }
   public static string Co(IntPtr h) { R r; GetClientRect(h, out r); return r.r + "x" + r.b; }
@@ -87,13 +103,28 @@ function Cho_Toi([string]$Gi, [int]$Giay, [scriptblock]$Dk) {
     }
     ((Get-Date) - $t).TotalSeconds
 }
-function Cua_So([int]$Giay = 40) {
-    $null = Cho_Toi 'cửa sổ app' $Giay { (Get-Process Xuong-video -ErrorAction Ignore | Where-Object MainWindowHandle -ne 0) }
-    Get-Process Xuong-video | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+# chờ cửa sổ hiện ra, trả về chương trình kèm cửa sổ của nó
+function Cua_So([string]$Ten = 'Xuong-video') {
+    $script:thay = $null
+    $null = Cho_Toi 'cửa sổ hiện ra' 40 {
+        $script:thay = Get-Process $Ten -ErrorAction Ignore | ForEach-Object {
+            $h = [Tay]::CuaSo($_.Id)
+            if ($h -ne [IntPtr]::Zero) { [pscustomobject]@{ P = $_; H = $h } }
+        } | Select-Object -First 1
+        $script:thay
+    }
+    $script:thay
 }
-function Dong_App($P) {
-    $null = $P.CloseMainWindow()
-    if (-not $P.WaitForExit(20000)) { $P.Kill(); throw 'bấm dấu X mà app không tắt' }
+function Dong_App($C) {
+    $null = $C.P.Handle
+    $t = Get-Date
+    Dung ([Tay]::BamX($C.H)) 'không bấm được dấu X'
+    if (-not $C.P.WaitForExit(20000)) {
+        Write-Host "còn đáp lại: $($C.P.Responding), cửa sổ: $([Tay]::CuaSo($C.P.Id))"
+        $C.P.Kill()
+        throw 'bấm dấu X mà app không tắt'
+    }
+    Write-Host "bấm X, tắt sau $([math]::Round(((Get-Date) - $t).TotalSeconds, 1)) giây"
 }
 
 $May = Get-CimInstance Win32_Processor | Select-Object -First 1
@@ -116,7 +147,9 @@ Buoc 'Cài không hỏi' {
     foreach ($f in $Exe, "$App\goi.json", "$App\Giay-phep.txt", "$App\kho\giong\muc_luc.json") { Dung (Test-Path $f) "thiếu $f" }
     foreach ($l in $LoiTat) {
         Dung (Test-Path $l) "thiếu lối tắt $l"
-        Dung ((New-Object -ComObject WScript.Shell).CreateShortcut($l).TargetPath -eq $Exe) "lối tắt $l trỏ sai chỗ"
+        # WScript.Shell không đọc được tệp mang tên tiếng Việt, nên hỏi thẳng Explorer
+        $toi = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $l)).ParseName((Split-Path $l -Leaf)).GetLink.Path
+        Dung ($toi -eq $Exe) "lối tắt $l trỏ tới «$toi»"
     }
     $s = Get-ItemProperty $So
     Write-Host ($s | Select-Object DisplayName, DisplayVersion, UninstallString, EstimatedSize | Out-String)
@@ -125,11 +158,11 @@ Buoc 'Cài không hỏi' {
     $Tom.Add("App cài xong nặng $([math]::Round($nang)) MB")
 }
 Buoc 'Cửa sổ của bộ cài' {
-    $p = Mo "$Ban\Cai-Xuong-video.exe"
-    $null = Cho_Toi 'cửa sổ bộ cài' 40 { $p.Refresh(); $p.MainWindowHandle -ne 0 }
+    $null = Mo "$Ban\Cai-Xuong-video.exe"
+    $c = Cua_So 'Cai-Xuong-video'
     Start-Sleep 3
     Chup 'bo_cai'
-    Dong_App $p
+    Dong_App $c
 }
 Buoc 'App tự đo và tự làm video' {
     $m = Cho_Xong (Mo $Exe "--thu=$Ra\do", '--thu-ai' 'do') 2800
@@ -137,30 +170,35 @@ Buoc 'App tự đo và tự làm video' {
     Dung ($m -eq 0) "mã thoát $m. $(Get-Content "$Ra\do.loi.txt" -Raw -Encoding utf8 -ErrorAction Ignore)"
 }
 Buoc 'Gõ tiếng Việt' {
-    $null = Mo $Exe
-    $p = Cua_So
+    # mở bằng lối tắt trên màn hình chính, như người dùng
+    Invoke-Item -LiteralPath $LoiTat[1]
+    $c = Cua_So
     Start-Sleep 8
-    $h = $p.MainWindowHandle
+    $h = $c.H
     $null = [Tay]::ShowWindow($h, 9)
     $null = [Tay]::SetForegroundWindow($h)
     Write-Host "vùng vẽ $([Tay]::Co($h)), đang ở trên cùng: $([Tay]::GetForegroundWindow() -eq $h)"
-    [Tay]::Bam($h, 200, 200)
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $goc = [Windows.Automation.AutomationElement]::FromHandle($h)
+    $dk = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
+    # ô đầu là tên video, ô kế là chỗ gõ đề tài
+    $null = Cho_Toi 'ô gõ đề tài' 30 { $script:cac_o = @($goc.FindAll('Descendants', $dk)); $script:cac_o.Count -ge 2 }
+    foreach ($o in $script:cac_o) { Write-Host "ô «$($o.Current.Name)» ở $($o.Current.BoundingRectangle)" }
+    $k = $script:cac_o[1].Current.BoundingRectangle
+    [Tay]::Bam([int]($k.X + $k.Width / 2), [int]($k.Y + $k.Height / 2))
     # gõ Telex qua bộ gõ: «vif sao» thành «vì sao», «meof» thành «mèo»
     [Tay]::Chu('vi'); [Tay]::Phim(8); [Tay]::Chu('ì'); [Tay]::Phim(32)
     [Tay]::Chu('sao'); [Tay]::Phim(32)
     [Tay]::Chu('meo'); [Tay]::Phim(8); [Tay]::Phim(8); [Tay]::Chu('èo'); [Tay]::Phim(32)
     [Tay]::Chu('thích hộp giấy ấm')
-    Start-Sleep 2
+    Start-Sleep 4
     Chup 'go_tieng_viet'
-    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    $goc = [Windows.Automation.AutomationElement]::FromHandle($h)
-    $dk = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
     $co = foreach ($o in $goc.FindAll('Descendants', $dk)) {
         $v = $null
         if ($o.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$v)) { $v.Current.Value }
     }
     Write-Host "các ô chữ: $($co -join ' | ')"
-    Dong_App $p
+    Dong_App $c
     Dung ($co -contains 'vì sao mèo thích hộp giấy ấm') 'chữ gõ vào không đúng'
 }
 Buoc 'Tự cập nhật' {
@@ -176,37 +214,37 @@ Buoc 'Tự cập nhật' {
     $env:XUONG_VIDEO_TRANG_TAI = 'http://127.0.0.1:47900'
     try {
         $null = Mo $Exe
-        $p = Cua_So
+        $c = Cua_So
         $x = Cho_Toi 'tải bản mới' 120 { Test-Path "$App\moi\goi.json" }
         Write-Host "bản mới nằm chờ sau $x giây"
         Start-Sleep 2
         Chup 'co_ban_moi'
         Dung ((Get-Content "$App\goi.json" -Raw) -notmatch '9\.9\.9') 'chưa mở lại mà đã đổi bản'
-        Dong_App $p
+        Dong_App $c
         $t = Get-Date
         $null = Mo $Exe
         $null = Cho_Toi 'đổi sang bản mới' 60 { (Get-Content "$App\goi.json" -Raw) -match '9\.9\.9' }
-        $p = Cua_So
+        $c = Cua_So
         Write-Host "mở lại bằng bản mới mất $([math]::Round(((Get-Date) - $t).TotalSeconds, 1)) giây"
         Start-Sleep 6
         Chup 'vua_len_ban_moi'
         Dung ((Get-Item $Exe).Length -eq $b.Length + 1) 'tệp chạy chưa được thay'
         Dung ((Get-ItemProperty $So).DisplayVersion -eq '9.9.9') 'Windows vẫn ghi số bản cũ'
-        Dong_App $p
+        Dong_App $c
         Dung (-not (Test-Path "$App\moi")) 'còn sót thư mục moi'
     } finally { Stop-Process $mc -ErrorAction Ignore; $env:XUONG_VIDEO_TRANG_TAI = '' }
 }
 Buoc 'Cửa sổ gỡ app' {
-    $p = Mo $Exe '--go'
-    $null = Cho_Toi 'cửa sổ gỡ app' 40 { $p.Refresh(); $p.MainWindowHandle -ne 0 }
+    $null = Mo $Exe '--go'
+    $c = Cua_So
     Start-Sleep 3
     Chup 'go_app'
-    Dong_App $p
+    Dong_App $c
     Dung (Test-Path $Exe) 'chưa bấm gỡ mà app đã mất'
 }
 Buoc 'Gỡ sạch' {
     $video = "$([Environment]::GetFolderPath('MyVideos'))\Xưởng video"
-    $so = (Get-ChildItem $video -File -ErrorAction Ignore).Count
+    $soVideo = @(Get-ChildItem $video -File -ErrorAction Ignore).Count
     $lenh = (Get-ItemProperty $So).QuietUninstallString
     Write-Host $lenh
     Dung ($lenh -match '^"(.+)" (.+)$') 'câu lệnh gỡ sai dạng'
@@ -218,7 +256,7 @@ Buoc 'Gỡ sạch' {
     Dung (-not (Test-Path $So)) 'còn mục trong danh sách ứng dụng của Windows'
     $tam = Get-ChildItem $env:TEMP -Filter 'xuong-video-go-*' -ErrorAction Ignore
     Dung (-not $tam) "còn tệp tạm $($tam.Name)"
-    Dung ((Get-ChildItem $video -File).Count -eq $so) 'video đã xuất bị mất'
+    Dung (@(Get-ChildItem $video -File -ErrorAction Ignore).Count -eq $soVideo) 'video đã xuất bị mất'
     # tìm khắp thư mục của người dùng xem còn gì mang tên app
     $sot = Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Force -ErrorAction Ignore |
         Where-Object { $_.Name -match 'xuong.?video|Xưởng' -and $_.FullName -notlike "$Ra*" }

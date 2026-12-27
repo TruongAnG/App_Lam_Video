@@ -1,7 +1,7 @@
 //! Tổ AI: mỗi người một việc, người sau dùng kết quả của người trước.
 //! Tìm tư liệu → lên ý tưởng → viết → soát số liệu → chọn hình → vẽ hình riêng → đọc giọng → xem lại.
 use crate::{
-    ai::{hoi_hai, hoi_json, trong_han, Hoi, Huy, LoiAi},
+    ai::{ai_truoc, hoi_hai, hoi_json, trong_han, Hoi, Huy, LoiAi},
     du_lieu as dl,
     may::{May, The},
     nen::*,
@@ -16,7 +16,10 @@ use loi::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 #[derive(Clone, Default, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(default)]
@@ -392,7 +395,45 @@ fn p_ve(ds: &[CanVe]) -> String {
 Bạn là HOẠ SĨ. Vẽ các hình sau bằng SVG:
 {}
 {LUAT_VE}
-Trả về đúng một khối JSON, khoá là mã hình, trong SVG dùng dấu nháy đơn: {{\"ve1\":\"<svg viewBox='0 0 100 100'>…</svg>\"}}", ds.iter().map(|c| format!("- {}: {} — {}", c.ma, c.ten, c.ta)).collect::<Vec<_>>().join("\n"))
+Trả về đúng một khối JSON, trong SVG dùng dấu nháy đơn, khoá là mã hình ở trên: {{{}}}",
+        ds.iter().map(|c| format!("- {}: {} — {}", c.ma, c.ten, c.ta)).collect::<Vec<_>>().join("\n"),
+        ds.iter().map(|c| format!("\"{}\":\"<svg viewBox='0 0 100 100'>…</svg>\"", c.ma)).collect::<Vec<_>>().join(","))
+}
+/// Ghép từng hình AI vẽ với hình đã xin. AI hay ghi lệch mã hoặc gói thêm một lớp, nên hình nào không khớp mã
+/// thì nhận theo thứ tự.
+fn gan_hinh(v: &Value, can: &[CanVe]) -> Vec<HinhRieng> {
+    fn gom(k: &str, v: &Value, ra: &mut Vec<(String, String)>) {
+        match v {
+            Value::String(s) if s.contains('<') => ra.push((k.into(), s.clone())),
+            Value::Object(o) => {
+                let ten = ["ma", "id", "ten"].iter().find_map(|t| o.get(*t)).and_then(Value::as_str).unwrap_or(k);
+                o.iter().for_each(|(k2, x)| gom(if o.contains_key("svg") { ten } else { k2 }, x, ra));
+            }
+            Value::Array(a) => a.iter().for_each(|x| gom(k, x, ra)),
+            _ => {}
+        }
+    }
+    let mut co = vec![];
+    gom("", v, &mut co);
+    let mut ra: Vec<Option<HinhRieng>> = vec![None; can.len()];
+    let dat = |i: usize, svg: &str, ra: &mut Vec<Option<HinhRieng>>| {
+        let c = &can[i];
+        let lanh = ra[i].is_none() && loi::hinh::doc_svg(&c.ma, &c.ten, svg).is_some();
+        if lanh {
+            ra[i] = Some(HinhRieng { ma: c.ma.clone(), ten: c.ten.clone(), svg: svg.into(), anh: String::new() });
+        }
+        lanh
+    };
+    co.retain(|(k, svg)| {
+        let i = can.iter().position(|c| c.ma == *k || c.ma.ends_with(&format!("_{k}")) || c.ten == *k);
+        !i.is_some_and(|i| dat(i, svg, &mut ra))
+    });
+    for (_, svg) in &co {
+        if let Some(i) = ra.iter().position(Option::is_none) {
+            dat(i, svg, &mut ra);
+        }
+    }
+    ra.into_iter().flatten().collect()
 }
 fn p_duyet(da: &DuAn, co_anh: bool, tieng: &str) -> String {
     let canh = da
@@ -868,7 +909,7 @@ impl May {
             return Ok(());
         }
         // 8. xem lại
-        self.buoc(DUYET, Tt::Dang, "");
+        self.buoc(DUYET, Tt::Dang, "Video xem được rồi, bạn bấm phát trong lúc chờ");
         self.hen_dong_bo(0);
         cho(500).await;
         let da = self.s.da.get_untracked();
@@ -878,14 +919,32 @@ impl May {
         // thì đưa kịch bản cho con khác, quá giờ nữa thì bỏ qua
         let mot_lan = |anh: Vec<_>| {
             let mut q = Hoi::moi(p_duyet(&da, !anh.is_empty(), &tieng)).kho();
+            // ở bản tải về, AI miễn phí biết xem hình thì ít mà chậm, nên chỉ chờ nó một lát
+            let han = if !anh.is_empty() && crate::ai::ban_tai_ve() { 40.0 } else { 70.0 };
             q.anh = anh;
-            trong_han(h, 70.0, |x| hoi_json::<Duyet>(q.huy(&x), None))
+            trong_han(h, han, |x| hoi_json::<Duyet>(q.huy(&x), None))
         };
         let co_hinh = anh.is_some();
-        let mut r = mot_lan(anh.into_iter().collect()).await;
-        if co_hinh && !h.da_dung() && !matches!(&r, Some(Ok(_))) {
-            r = mot_lan(vec![]).await;
-        }
+        let xem_hinh = mot_lan(anh.into_iter().collect());
+        let r = if co_hinh {
+            // mười mấy giây mà con xem hình chưa xong thì gửi thêm bản chỉ có chữ, ai xong trước lấy bài của con đó
+            let hong = Cell::new(false);
+            let co = async {
+                let r = xem_hinh.await;
+                hong.set(true);
+                r
+            };
+            let khong = async {
+                let het = bay_gio() + if crate::ai::ban_tai_ve() { 15_000.0 } else { 70_000.0 };
+                while !hong.get() && bay_gio() < het {
+                    cho(200).await;
+                }
+                mot_lan(vec![]).await
+            };
+            ai_truoc(co, khong).await
+        } else {
+            xem_hinh.await
+        };
         match r.unwrap_or_else(|| Err(LoiAi::moi("rate_limited", "AI đang đông khách"))) {
             Ok((d, _)) => {
                 let mut n = 0;
@@ -1052,24 +1111,19 @@ impl May {
             format!("Vẽ {} hình: {}", can.len(), can.iter().map(|c| c.ten.as_str()).collect::<Vec<_>>().join(", ")),
         );
         let mut ds: Vec<HinhRieng> = vec![];
+        // AI miễn phí có con vẽ rất lâu. Hình nào vẽ không kịp thì dùng hình gần nghĩa trong kho, không bắt chờ mãi.
+        let han = if crate::ai::ban_tai_ve() { 75.0 } else { 240.0 };
         for lo in can.chunks(2).collect::<Vec<_>>().chunks(2) {
-            for r in futures_util::future::join_all(
-                lo.iter().map(|c| hoi_json::<serde_json::Map<String, Value>>(Hoi::moi(p_ve(c)).huy(h), None)),
+            let kq = futures_util::future::join_all(
+                lo.iter().map(|c| trong_han(h, han, |x| hoi_json::<Value>(Hoi::moi(p_ve(c)).huy(&x), None))),
             )
-            .await
-            {
-                match r {
-                    Ok((m, _)) => {
-                        for (k, v) in m {
-                            if let (Some(c), Some(s)) = (can.iter().find(|c| c.ma == k), v.as_str()) {
-                                if loi::hinh::doc_svg(&k, &c.ten, s).is_some() {
-                                    ds.push(HinhRieng { ma: k, ten: c.ten.clone(), svg: s.into(), anh: String::new() });
-                                }
-                            }
-                        }
-                    }
-                    Err(e) if e.huy() => return Err(e),
-                    Err(_) => {}
+            .await;
+            if h.da_dung() {
+                return Err(LoiAi::moi("aborted", "Đã dừng"));
+            }
+            for (c, r) in lo.iter().zip(kq) {
+                if let Some(Ok((v, _))) = r {
+                    ds.extend(gan_hinh(&v, c));
                 }
             }
         }
@@ -1129,6 +1183,27 @@ mod thu {
     use super::*;
     use crate::ai::doc_json;
 
+    #[test]
+    fn hinh_lech_ma() {
+        let can: Vec<CanVe> = [("v0_hat", "Hạt bụi"), ("v1_giot", "Giọt nước")]
+            .map(|(ma, ten)| CanVe { ma: ma.into(), ten: ten.into(), ta: String::new() })
+            .into();
+        let (a, b) = ("<svg viewBox='0 0 100 100'><circle cx='5' cy='5' r='4'/></svg>", "<rect width='9' height='9'/>");
+        let thu = |s: String| -> Vec<(String, bool)> {
+            let v: Value = doc_json(&s).unwrap();
+            gan_hinh(&v, &can).into_iter().map(|h| (h.ma, h.svg.contains("circle"))).collect()
+        };
+        let dung = vec![("v0_hat".to_string(), true), ("v1_giot".to_string(), false)];
+        // đúng mã, thiếu phần đầu của mã, mã chép từ ví dụ, danh sách, gói thêm một lớp
+        assert_eq!(thu(format!("{{\"v1_giot\":\"{b}\",\"v0_hat\":\"{a}\"}}")), dung);
+        assert_eq!(thu(format!("{{\"giot\":\"{b}\",\"hat\":\"{a}\"}}")), dung);
+        assert_eq!(thu(format!("{{\"ve1\":\"{a}\",\"ve2\":\"{b}\"}}")), dung);
+        assert_eq!(thu(format!("{{\"hinh\":[{{\"ma\":\"v1_giot\",\"svg\":\"{b}\"}},{{\"ma\":\"?\",\"svg\":\"{a}\"}}]}}")), dung);
+        assert_eq!(thu(format!("{{\"v0_hat\":{{\"svg\":\"{a}\"}},\"v1_giot\":{{\"svg\":\"{b}\"}}}}")), dung);
+        // một hình hỏng thì vẫn lấy hình kia
+        assert_eq!(thu(format!("{{\"v0_hat\":\"<svg></svg>\",\"v1_giot\":\"{b}\"}}")), dung[1..]);
+        assert!(thu("{\"v0_hat\":\"không vẽ được\"}".into()).is_empty());
+    }
     #[test]
     fn ke_hinh_lech_mau() {
         let k: KeHinh = doc_json(

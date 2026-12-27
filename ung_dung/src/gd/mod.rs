@@ -121,7 +121,6 @@ impl Xuong {
         }
     }
     fn ve(&mut self, ui: &mut Ui) {
-        tu_do::dem_khung();
         let r = ui.max_rect();
         let k = mau(ui);
         ui.painter().rect_filled(r, 0.0, k.giay);
@@ -764,10 +763,12 @@ impl eframe::App for Xuong {
     fn logic(&mut self, _: &egui::Context, _: &mut eframe::Frame) {
         chay_viec();
     }
-    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, f: &mut eframe::Frame) {
+        let t = std::time::Instant::now();
         self.ve(ui);
         // việc vừa bấm được chạy ngay, khỏi chờ nhịp sau
         chay_viec();
+        tu_do::dem_khung(t.elapsed(), f.info().cpu_usage);
     }
     fn on_exit(&mut self) {
         if he::sap_xoa() {

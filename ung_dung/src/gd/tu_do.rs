@@ -19,14 +19,15 @@ pub static BAT_DAU: OnceLock<Instant> = OnceLock::new();
 static KHUNG_DAU: OnceLock<Instant> = OnceLock::new();
 static HONG: Mutex<Option<String>> = Mutex::new(None);
 thread_local! {
-    static KHUNG: RefCell<Vec<Instant>> = const { RefCell::new(vec![]) };
+    /// mỗi lần vẽ: lúc nào, dựng nội dung mất bao nhiêu mili giây, cả khung trước đó mất bao nhiêu
+    static KHUNG: RefCell<Vec<(Instant, f64, f64)>> = const { RefCell::new(vec![]) };
     static DANG: Cell<bool> = const { Cell::new(false) };
 }
 /// Gọi mỗi lần vẽ cửa sổ
-pub fn dem_khung() {
+pub fn dem_khung(dung: Duration, ca_khung: Option<f32>) {
     KHUNG_DAU.get_or_init(Instant::now);
     if DANG.get() {
-        KHUNG.with(|k| k.borrow_mut().push(Instant::now()));
+        KHUNG.with(|k| k.borrow_mut().push((Instant::now(), dung.as_secs_f64() * 1000.0, ca_khung.unwrap_or(0.0) as f64 * 1000.0)));
     }
 }
 /// Lần tự thử vừa rồi có gì hỏng không
@@ -141,8 +142,9 @@ impl Do {
         let (b, s, hien) = (dang_dung(), t.elapsed().as_secs_f64(), m().dem_hien.get() - h);
         DANG.set(false);
         let v = KHUNG.with(|k| std::mem::take(&mut *k.borrow_mut()));
-        let mut kc: Vec<f64> = v.windows(2).map(|w| (w[1] - w[0]).as_secs_f64() * 1000.0).collect();
+        let mut kc: Vec<f64> = v.windows(2).map(|w| (w[1].0 - w[0].0).as_secs_f64() * 1000.0).collect();
         kc.sort_by(f64::total_cmp);
+        let tb = |f: fn(&(Instant, f64, f64)) -> f64| le1(v.iter().map(f).sum::<f64>() / v.len().max(1) as f64);
         let o = |p: f64| kc.get(((kc.len() as f64 * p) as usize).min(kc.len().saturating_sub(1))).copied().unwrap_or(0.0);
         json!({
             "cpu_phan_tram": le1((b.cpu - a.cpu) / s / num_cpus::get() as f64 * 100.0),
@@ -151,6 +153,8 @@ impl Do {
             "cach_nhau_giua_ms": le1(o(0.5)),
             "cach_nhau_95_ms": le1(o(0.95)),
             "khung_lau_nhat_ms": le1(o(1.0)),
+            "dung_noi_dung_ms": tb(|x| x.1),
+            "ca_khung_ms": tb(|x| x.2),
         })
     }
     async fn ngan_va_hop(&self) -> Result<(), String> {
