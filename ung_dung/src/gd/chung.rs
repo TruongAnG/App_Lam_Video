@@ -547,7 +547,7 @@ pub fn hang<R>(ui: &mut Ui, f: impl FnOnce(&mut Ui) -> R) -> R {
     .inner
 }
 
-/// Hàng nút chọn một, chia đều chiều ngang
+/// Hàng nút chọn một, chia đều chiều ngang. Có tên dài thì nút đó rộng hơn, vẫn chật thì chữ nhỏ lại chút.
 pub fn chia(ui: &mut Ui, nhan: &str, ds: &[(&str, &str)], chon: &str) -> Option<String> {
     let m = mau(ui);
     let w = ui.available_width();
@@ -556,9 +556,18 @@ pub fn chia(ui: &mut Ui, nhan: &str, ds: &[(&str, &str)], chon: &str) -> Option<
     let bo = 8.0;
     ui.painter().rect(r, bo, m.giay, Stroke::new(1.0, m.ke), StrokeKind::Inside);
     let n = ds.len().max(1) as f32;
+    let do_chu = |co: f32| ds.iter().map(|x| be_chu(ui, x.1, co, Dam::Vua, m.muc, f32::INFINITY, 1).size().x).collect::<Vec<_>>();
+    let (mut co, mut chu) = (16.0, do_chu(16.0));
+    if chu.iter().sum::<f32>() + 20.0 * n > w {
+        (co, chu) = (15.0, do_chu(15.0));
+    }
+    let deu = chu.iter().all(|c| c + 16.0 <= w / n);
+    let le = (w - chu.iter().sum::<f32>()) / n;
+    let mut x = r.left();
     ui.push_id(nhan, |ui| {
         for (i, (ma, ten)) in ds.iter().enumerate() {
-            let o = Rect::from_min_size(r.min + vec2(w / n * i as f32, 0.0), vec2(w / n, r.height()));
+            let o = Rect::from_min_size(Pos2::new(x, r.top()), vec2(if deu { w / n } else { chu[i] + le }, r.height()));
+            x = o.right();
             let re = ui.interact(o, ui.scope_id().with(ma), Sense::click());
             let dang = *ma == chon;
             re.widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), dang, ten));
@@ -570,7 +579,7 @@ pub fn chia(ui: &mut Ui, nhan: &str, ds: &[(&str, &str)], chon: &str) -> Option<
                 ui.painter().vline(o.left(), o.top() + 1.0..=o.bottom() - 1.0, Stroke::new(1.0, m.ke));
             }
             let mau_ = if dang { m.tren } else if re.hovered() { m.muc } else { m.mo };
-            let mut j = job(*ten, 16.0, Dam::Vua, mau_);
+            let mut j = job(*ten, co, Dam::Vua, mau_);
             j.wrap.max_width = o.width() - 8.0;
             j.halign = Align::Center;
             // chữ dài thì bẻ hai dòng, dòng khít lại

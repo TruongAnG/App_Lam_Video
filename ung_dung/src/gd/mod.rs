@@ -125,6 +125,7 @@ impl Xuong {
         let r = ui.max_rect();
         let k = mau(ui);
         ui.painter().rect_filled(r, 0.0, k.giay);
+        nho_co_cua_so(ui.ctx());
         self.phim_tat(ui.ctx());
         self.tha_tep(ui);
         let dau = Rect::from_min_size(r.min, vec2(r.width(), 62.0));
@@ -665,6 +666,21 @@ fn dat_chu_de(c: &egui::Context, t: &str) {
     });
 }
 
+/// Nhớ cỡ cửa sổ cho lần mở sau. Đang mở to hết cỡ thì giữ lại cỡ trước đó.
+fn nho_co_cua_so(ctx: &egui::Context) {
+    let (khung, to, an) = ctx.input(|i| {
+        let v = i.viewport();
+        (v.inner_rect, v.maximized.unwrap_or(false), v.minimized.unwrap_or(false))
+    });
+    let Some(khung) = khung.filter(|k| !an && k.width() > 300.0 && k.height() > 300.0) else { return };
+    let co = if to {
+        nho("cua_so").and_then(|t| crate::man_hinh::doc(&t)).map_or(vec2(1440.0, 900.0), |c| c.0)
+    } else {
+        khung.size() * ctx.zoom_factor()
+    };
+    ghi_nho("cua_so", &crate::man_hinh::viet(co, to));
+}
+
 const THE: [(The, &str); 5] = [
     (The::NoiDung, "Nội dung"),
     (The::Canh, "Từng cảnh"),
@@ -677,9 +693,13 @@ fn thanh_the(ui: &mut Ui, s: S) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 50.0), Sense::hover());
     ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, k.ke));
     let trong = r.shrink2(vec2(8.0, 0.0));
-    let w = trong.width() / THE.len() as f32;
+    // tên dài thì ngăn rộng hơn, để khoảng hở giữa các tên bằng nhau
+    let rong = THE.map(|(_, ten)| be_chu(ui, ten, 15.0, Dam::Vua, k.muc, f32::INFINITY, 1).size().x);
+    let le = (trong.width() - rong.iter().sum::<f32>()) / THE.len() as f32;
+    let mut x = trong.left();
     for (i, (t, ten)) in THE.iter().enumerate() {
-        let o = Rect::from_min_size(trong.min + vec2(w * i as f32, 0.0), vec2(w, r.height()));
+        let o = Rect::from_min_size(Pos2::new(x, trong.top()), vec2(rong[i] + le, r.height()));
+        x = o.right();
         let re = ui.interact(o, Id::unique(("the", i)), Sense::click());
         let dang = s.the.get() == *t;
         re.widget_info(|| WidgetInfo::selected(Role::Tab, true, dang, ten));

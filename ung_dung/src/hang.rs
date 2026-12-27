@@ -484,6 +484,10 @@ impl Ai {
         })
     }
     /// Đi tìm AI miễn phí. Danh sách còn mới thì thôi, trừ khi `ep`.
+    /// Các lượt hỏi AI miễn phí kể từ `tu`
+    pub fn cac_luot(&self, tu: Instant) -> Vec<String> {
+        self.tim_ai.cac_luot(tu)
+    }
     pub fn tim_ai(&self, ep: bool) {
         let k = self.khoa();
         if !k.chi_may {

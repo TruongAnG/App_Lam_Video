@@ -1,7 +1,7 @@
 //! App tự chạy qua các việc chính rồi ghi lại số đo: mở lên mất bao lâu, tốn bao nhiêu RAM, xem thử có mượt không,
 //! lưu video nhanh hay chậm. Dùng để kiểm bản tải về trên máy Windows thật:
 //!
-//!   Xuong-video.exe --thu=<thư mục ghi kết quả> [--thu-ai]
+//!   Xuong-video.exe --thu=<thư mục ghi kết quả> [--thu-ai | --chi-ai]
 use super::*;
 use crate::{du_lieu as dl, xuat::TienDo};
 use egui::{ColorImage, ScreenshotCallback, ViewportCommand};
@@ -9,6 +9,7 @@ use serde_json::{json, Map, Value};
 use std::{
     cell::Cell,
     path::Path,
+    rc::Rc,
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
@@ -278,9 +279,28 @@ impl Do {
         s.the.set(The::NoiDung);
         let t = Instant::now();
         spawn_local(m_.clone().lam_video(0));
+        // ghi lại từng bước bắt đầu và xong lúc nào
+        let luc = Rc::new(RefCell::new(Vec::<String>::new()));
+        let ghi = luc.clone();
+        spawn_local(async move {
+            let mut cu: Vec<String> = vec![];
+            loop {
+                let nay = s.lam.with(|l| {
+                    l.as_ref().map(|l| l.buoc.iter().map(|b| format!("{} {:?}", b.ten, b.tt)).collect::<Vec<_>>())
+                });
+                let Some(nay) = nay else { return };
+                let moi = nay.iter().filter(|x| !cu.contains(x) && !x.ends_with("Cho"));
+                ghi.borrow_mut().extend(moi.map(|x| format!("giây {:.0}: {x}", t.elapsed().as_secs_f64())));
+                cu = nay;
+                cho(300).await;
+            }
+        });
         cho(9000).await;
         self.chup("8_ai_dang_lam").await?;
-        self.toi("tổ AI làm video", 900.0, || s.lam.with(|l| l.as_ref().is_some_and(|l| !l.chay))).await?;
+        let xong = self.toi("tổ AI làm video", 900.0, || s.lam.with(|l| l.as_ref().is_some_and(|l| !l.chay))).await;
+        self.ghi("ai_tung_buoc", json!(*luc.borrow()));
+        self.ghi("ai_tung_luot", json!(ai::cac_luot(t)));
+        xong?;
         let l = s.lam.get().ok_or("mất kết quả của tổ AI")?;
         let buoc: Vec<_> = l.buoc.iter().map(|b| format!("{} ({:?}): {}", b.ten, b.tt, b.ghi)).collect();
         self.ghi(
@@ -291,7 +311,7 @@ impl Do {
         s.lam.set(None);
         Ok(())
     }
-    async fn het(&self, co_ai: bool) -> Result<(), String> {
+    async fn het(&self, co_ai: bool, chi_ai: bool) -> Result<(), String> {
         let m_ = m();
         let s = m_.s;
         let dau = BAT_DAU.get().copied().unwrap_or_else(Instant::now);
@@ -300,7 +320,12 @@ impl Do {
         self.ghi("mo_app", json!({ "giay_hien_cua_so": le1(khung), "giay_san_sang": le1(dau.elapsed().as_secs_f64()) }));
         cho(2500).await;
         self.chup("1_vua_mo").await?;
+        // màn hình có chỗ bao nhiêu, cửa sổ chọn cỡ nào: rộng, cao, có mở to không
+        self.ghi("man_hinh", json!({ "cho_dung": crate::he::cho_lam(), "cua_so": nho("cua_so"), "thu_nho": self.c.zoom_factor() }));
         self.ram("vua_mo");
+        if chi_ai {
+            return self.lam_bang_ai().await;
+        }
         cho(1500).await;
         self.ghi("de_khong", self.trong_luc(4.0).await);
 
@@ -336,8 +361,8 @@ impl Do {
     }
 }
 
-/// Bắt đầu tự thử. Xong thì app tự đóng.
-pub fn chay(d: &Path, c: &egui::Context, the: Value, co_ai: bool) {
+/// Bắt đầu tự thử. Xong thì app tự đóng. `chi_ai` là chỉ thử phần tổ AI làm video.
+pub fn chay(d: &Path, c: &egui::Context, the: Value, co_ai: bool, chi_ai: bool) {
     let _ = std::fs::create_dir_all(d);
     let o = Do { d: d.into(), c: c.clone(), ra: Default::default() };
     o.ghi("app", json!(format!("{} {}", crate::TEN, crate::BAN)));
@@ -351,12 +376,12 @@ pub fn chay(d: &Path, c: &egui::Context, the: Value, co_ai: bool) {
     // app đứng hẳn thì vẫn có câu trả lời
     let p = d.to_path_buf();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(if co_ai { 2700 } else { 1500 }));
+        std::thread::sleep(Duration::from_secs(if co_ai || chi_ai { 2700 } else { 1500 }));
         let _ = std::fs::write(p.join("loi.txt"), "chạy quá lâu, có lẽ app bị treo");
         std::process::exit(3);
     });
     spawn_local(async move {
-        let r = o.het(co_ai).await;
+        let r = o.het(co_ai, chi_ai).await;
         if let Err(e) = r {
             let _ = o.chup("loi").await;
             o.ghi("loi", json!(e));

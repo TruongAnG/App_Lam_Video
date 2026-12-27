@@ -501,6 +501,8 @@ struct So {
     /// Vòng mới nhất của mỗi nơi. Vòng cũ hơn mà xong sau thì bỏ kết quả của nó.
     vong: HashMap<&'static str, u64>,
     so_vong: u64,
+    /// Các lượt hỏi gần đây: lúc hỏi, con nào, mất bao lâu, ra sao. Để biết chậm hay hỏng ở đâu.
+    luot: Vec<(Instant, String, f32, String)>,
 }
 pub struct TimAi {
     may: Agent,
@@ -696,6 +698,30 @@ impl TimAi {
         }
         Ok(Err(hong))
     }
+    /// Như `goi`, có ghi lại lượt này mất bao lâu và ra sao
+    fn goi_ghi(&self, c: &Con, h: &Hoi, khoa: &Khoa, han: u64) -> Result<Result<(String, bool), Hong>, Loi> {
+        let luc = Instant::now();
+        let r = self.goi(c, h, khoa, han);
+        let kq = match &r {
+            Ok(Ok((chu, cut))) => format!("viết {} chữ cái{}", chu.chars().count(), if *cut { ", bị cắt" } else { "" }),
+            Ok(Err(e)) => format!("{e:?}"),
+            Err(e) => format!("lỗi {}", e.ma),
+        };
+        let mut so = khoa_an_toan(&self.so);
+        if so.luot.len() >= 100 {
+            so.luot.remove(0);
+        }
+        so.luot.push((luc, c.ten.clone(), luc.elapsed().as_secs_f32(), kq));
+        drop(so);
+        r
+    }
+    /// Các lượt hỏi kể từ `tu`, mỗi lượt một dòng
+    pub fn cac_luot(&self, tu: Instant) -> Vec<String> {
+        let so = khoa_an_toan(&self.so);
+        let mut v: Vec<_> = so.luot.iter().filter(|l| l.0 >= tu).collect();
+        v.sort_by_key(|l| l.0);
+        v.iter().map(|l| format!("giây {:.0}: {} mất {:.1} giây, {}", (l.0 - tu).as_secs_f32(), l.1, l.2, l.3)).collect()
+    }
     fn goi_khoa(&self, c: &Con, h: &Hoi, khoa: &str, han: u64) -> Result<Result<(String, bool), (u16, Hong)>, Loi> {
         let mut them = true;
         loop {
@@ -756,12 +782,12 @@ impl TimAi {
             }
             goi += 1;
             let luc = Instant::now();
-            let mut r = self.goi(&c, h, khoa, LAU);
+            let mut r = self.goi_ghi(&c, h, khoa, LAU);
             for giay in [5, 10] {
                 // con được chọn dùng trước mà đang nghẽn thì chờ mấy giây rồi hỏi lại, chưa vội đổi con khác
                 if c.khoa() == khoa.dung_truoc && matches!(r, Ok(Err(Hong::Ban(g))) if g <= 20.0) {
                     thread::sleep(Duration::from_secs(giay));
-                    r = self.goi(&c, h, khoa, LAU);
+                    r = self.goi_ghi(&c, h, khoa, LAU);
                 }
             }
             match r {

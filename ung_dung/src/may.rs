@@ -27,8 +27,6 @@ pub struct May {
     pub ve: DoiVe,
     pub doi_doc: DoiDoc,
     pub doc: RefCell<crate::doc_giong::Doc>,
-    /// những thứ tiếng đã mở bộ giọng ít nhất một lần
-    pub da_doc: RefCell<HashSet<&'static str>>,
     pub clip: RefCell<HashMap<String, Rc<Clip>>>,
     /// lần gửi dự án mới nhất cho đội vẽ
     pub phien: Cell<u32>,
@@ -77,7 +75,6 @@ impl May {
             ve: DoiVe::moi(crate::tho::so_luong_ve()),
             doi_doc: DoiDoc::moi(noi_kho(), ram_gb() < 7.0),
             doc: Default::default(),
-            da_doc: Default::default(),
             clip: Default::default(),
             phien: Cell::new(0),
             hen: Cell::new(0),

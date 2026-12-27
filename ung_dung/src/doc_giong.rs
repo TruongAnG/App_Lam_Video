@@ -53,9 +53,9 @@ impl May {
     pub fn chua_doc(&self, da: &DuAn) -> Vec<usize> {
         (0..da.canh.len()).filter(|i| matches!(self.tt_giong(da, *i), Tt::Chua | Tt::Dang)).collect()
     }
-    /// Đã dùng bộ giọng của thứ tiếng này lần nào chưa. Rồi thì sửa lời xong app tự đọc lại câu đó.
-    pub fn giong_san(&self, ngu: &str) -> bool {
-        self.da_doc.borrow().contains(if ngu == "zh" { "zh" } else { "" })
+    /// Bộ giọng nằm sẵn trong app, nên sửa lời xong là app tự đọc lại câu đó
+    pub fn giong_san(&self, _ngu: &str) -> bool {
+        true
     }
     /// Mở bộ giọng cho một thứ tiếng (nếu chưa)
     async fn mo_giong(self: &Rc<Self>, ngu: &str) -> Result<(), String> {
@@ -65,7 +65,6 @@ impl May {
             self.s.tai.set(None);
             r.map_err(|_| "Phần đọc giọng đã dừng, mở lại app giúp mình".to_string())??;
         }
-        self.da_doc.borrow_mut().insert(if ngu == "zh" { "zh" } else { "" });
         Ok(())
     }
     /// Lấy tệp tiếng đã giải mã (giọng người dùng nhập, giọng video mẫu)

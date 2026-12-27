@@ -46,6 +46,39 @@ pub fn mo_noi_chua(p: &Path) -> bool {
     p.parent().is_some_and(mo_tep)
 }
 
+/// Phần dùng được của màn hình chính, đã trừ thanh tác vụ: trái, trên, rộng, cao, tính theo mức phóng chữ của Windows.
+/// Chỉ đúng khi cửa sổ sắp mở, vì trước đó Windows chưa coi app là loại tự lo mức phóng.
+#[cfg(windows)]
+pub fn cho_lam() -> Option<[f32; 4]> {
+    use windows_sys::Win32::{
+        Foundation::POINT,
+        Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint},
+        UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
+    };
+    // SAFETY: các chỗ chứa đều nằm trên ngăn xếp và sống tới hết lời gọi, cbSize đã ghi đúng cỡ
+    let (r, dpi) = unsafe {
+        let m = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+        let mut t: MONITORINFO = std::mem::zeroed();
+        t.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(m, &mut t) == 0 {
+            return None;
+        }
+        let (mut x, mut y) = (0, 0);
+        let co = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut x, &mut y) == 0;
+        (t.rcWork, if co && x >= 48 { x } else { 96 })
+    };
+    let k = dpi as f32 / 96.0;
+    let (w, h) = ((r.right - r.left) as f32 / k, (r.bottom - r.top) as f32 / k);
+    (w >= 320.0 && h >= 240.0).then_some([r.left as f32 / k, r.top as f32 / k, w, h])
+}
+/// Trên Linux chỉ dùng để thử: giả một màn hình bằng biến `XUONG_VIDEO_MAN_HINH`, dạng «rộng,cao»
+#[cfg(not(windows))]
+pub fn cho_lam() -> Option<[f32; 4]> {
+    let t = std::env::var("XUONG_VIDEO_MAN_HINH").ok()?;
+    let (w, h) = t.split_once(',')?;
+    Some([0.0, 0.0, w.parse().ok()?, h.parse().ok()?])
+}
+
 /// Đường dẫn một thư mục quen của Windows: Video, màn hình chính, menu Start. Người dùng dời đi đâu cũng tìm đúng.
 #[cfg(windows)]
 pub fn thu_muc_quen(id: &windows_sys::core::GUID) -> Option<std::path::PathBuf> {

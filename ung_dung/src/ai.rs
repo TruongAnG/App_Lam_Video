@@ -48,6 +48,8 @@ pub struct Noi {
     /// con người dùng chọn gọi trước, trống là để app tự chọn
     pub dung_truoc: String,
 }
+/// Lần tìm AI lúc mở app đã xong chưa; chưa xong thì chưa được nói là không có AI
+static DA_TIM: AtomicBool = AtomicBool::new(false);
 thread_local! {
     static A: RefCell<Option<Arc<hang::Ai>>> = const { RefCell::new(None) };
     static NOI: RefCell<Option<RwSignal<Noi>>> = const { RefCell::new(None) };
@@ -59,17 +61,24 @@ thread_local! {
 fn may() -> Option<Arc<hang::Ai>> {
     A.with(|a| a.borrow().clone())
 }
+/// Các lượt hỏi AI miễn phí kể từ `tu`, để biết chậm ở đâu
+pub fn cac_luot(tu: std::time::Instant) -> Vec<String> {
+    may().map_or(vec![], |a| a.cac_luot(tu))
+}
 /// Bật phần AI và đi tìm các AI miễn phí
 pub fn mo(a: Arc<hang::Ai>, noi: RwSignal<Noi>) {
     let b = a.clone();
-    std::thread::spawn(move || b.tim_ai(false));
+    std::thread::spawn(move || {
+        b.tim_ai(false);
+        DA_TIM.store(true, Release);
+    });
     A.with(|x| *x.borrow_mut() = Some(a));
     NOI.with(|x| *x.borrow_mut() = Some(noi));
     lam_moi();
     // đang tìm hay đang tải thì xem luôn tay, còn lại thì thưa cho nhẹ máy
     spawn_local(async {
         loop {
-            let ban = noi_().mien_phi.dang || matches!(noi_().trong_may.tt.as_str(), "tai" | "kiem");
+            let ban = !DA_TIM.load(Acquire) || noi_().mien_phi.dang || matches!(noi_().trong_may.tt.as_str(), "tai" | "kiem");
             cho(if ban { 700 } else { 5000 }).await;
             lam_moi();
         }
@@ -77,19 +86,23 @@ pub fn mo(a: Arc<hang::Ai>, noi: RwSignal<Noi>) {
 }
 fn lam_moi() {
     let (Some(a), Some(s)) = (may(), NOI.with(|n| *n.borrow())) else { return };
+    let da_tim = DA_TIM.load(Acquire);
     let n: Noi = serde_json::from_value(a.tinh_trang()).unwrap_or_default();
-    if s.with(|cu| *cu == n) {
-        return;
-    }
-    dat_co_ai(if !n.dang.is_empty() {
+    let c = if !n.dang.is_empty() {
         CoAi::Co { tim: true, anh: n.anh }
-    } else if n.mien_phi.dang {
+    } else if n.mien_phi.dang || !da_tim {
         // lần đầu mở app, đang đi tìm AI thì chưa vội nói là không có
         CoAi::ChuaRo
     } else {
         CoAi::Khong
-    });
-    s.set(n);
+    };
+    // chỉ báo khi có gì đổi, không thì cửa sổ cứ phải vẽ lại
+    if co_ai() != c {
+        dat_co_ai(c);
+    }
+    if s.with(|cu| *cu != n) {
+        s.set(n);
+    }
 }
 fn noi_() -> Noi {
     NOI.with(|n| *n.borrow()).map(|n| n.get()).unwrap_or_default()

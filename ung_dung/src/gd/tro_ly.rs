@@ -337,8 +337,9 @@ pub fn o_gui(ui: &mut Ui) {
     let enter = ui.memory(|x| x.has_focus(id)) && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
     let mut t = s.go.get();
     let w = ui.available_width();
-    let cao = 68.0;
-    let (r, _) = ui.allocate_exact_size(vec2(w, cao), Sense::hover());
+    // vừa khít hai dòng chữ, dài hơn thì cuộn ở trong
+    let hai_dong = super::chung::kho_chu(16.0) * 2.0 + 21.0;
+    let (r, _) = ui.allocate_exact_size(vec2(w, hai_dong + 6.0), Sense::hover());
     let v = if ui.memory(|x| x.has_focus(id)) { Stroke::new(2.0, k.chinh) } else { Stroke::new(1.0, k.ke) };
     ui.painter().rect(r, 8.0, k.giay, v, StrokeKind::Inside);
     let mut bam = enter;
@@ -354,7 +355,7 @@ pub fn o_gui(ui: &mut Ui) {
             });
         }
         let rong = ui.available_width() - 50.0;
-        let o = OChu::moi("Nói với trợ lý").goi_y("Hỏi hoặc nhờ làm gì đó…").khong_vien().cao(60.0).dong(2).rong(rong);
+        let o = OChu::moi("Nói với trợ lý").goi_y("Hỏi hoặc nhờ làm gì đó…").khong_vien().cao(hai_dong).dong(2).rong(rong);
         if o.ve(ui, id, &mut t).doi {
             s.go.set(t.clone());
         }

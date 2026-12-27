@@ -271,9 +271,26 @@ fn the_loai(ui: &mut Ui, x: &VideoMau, ngu: &str) {
     }
 }
 /// Hình, phông chữ, giọng, tiếng động lấy từ đâu và theo giấy phép nào
+/// Bẻ một dòng dài thành nhiều dòng, mỗi dòng nhiều nhất `n` chữ cái, chỉ bẻ ở dấu cách
+fn be_dong(mut l: &str, n: usize) -> Vec<&str> {
+    let mut v = vec![];
+    while let Some((cuoi, _)) = l.char_indices().nth(n) {
+        let Some(cat) = l[..cuoi].rfind(' ').filter(|c| !l[..*c].trim().is_empty()) else { break };
+        v.push(&l[..cat]);
+        l = &l[cat + 1..];
+    }
+    v.push(l);
+    v
+}
+#[test]
+fn be_dong_dai() {
+    assert_eq!(be_dong("một hai ba bốn", 8), ["một hai", "ba bốn"]);
+    assert_eq!(be_dong("", 8), [""]);
+    assert_eq!(be_dong("  dài_không_có_dấu_cách", 8), ["  dài_không_có_dấu_cách"]);
+}
 fn giay_phep(ui: &mut Ui) {
     static DONG: std::sync::OnceLock<Vec<&str>> = std::sync::OnceLock::new();
-    let ds = DONG.get_or_init(|| crate::GIAY_PHEP.lines().collect());
+    let ds = DONG.get_or_init(|| crate::GIAY_PHEP.lines().flat_map(|l| be_dong(l, 84)).collect());
     let k = mau(ui).muc;
     ui.spacing_mut().item_spacing.y = 0.0;
     // tệp này dài cả vạn dòng nên chỉ dàn những dòng đang nhìn thấy
@@ -325,7 +342,7 @@ fn video_cua_toi(ui: &mut Ui, c: &mut Cua) {
             let hinh = if x.hinh.is_empty() { format!("mau/{}.jpg", x.kieu) } else { x.hinh.clone() };
             let bam = anh_mau(ui, &hinh, &format!("Mở {}", x.ten), dang);
             let cm = if x.chuyen_muc.is_empty() { String::new() } else { format!(", {}", x.chuyen_muc) };
-            ten_ta(ui, &x.ten, &format!("{}, {}{cm}", ngay(x.luc), phut(x.giay)));
+            ten_ta(ui, &x.ten, &format!("{}, dài {}{cm}", ngay(x.luc), phut(x.giay)));
             let w = ui.available_width();
             if ui.add(Nut::moi("Mở").nho().rong(w)).clicked() || bam {
                 let ma = x.ma.clone();

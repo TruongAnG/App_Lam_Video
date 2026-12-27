@@ -108,7 +108,7 @@ pub fn VideoCuaToi() -> impl IntoView {
                 Some(Ok(v)) => view! { <div class="luoi_mau tren">{v.into_iter().map(|x| { let (a, b, c) = (x.ma.clone(), x.ma.clone(), x.ma.clone()); let dang = s.da.with_untracked(|d| d.ma == x.ma); view! {
                     <div class="the_mau" class:dang=dang>
                         {if x.hinh.starts_with("data:image/") { view! { <img src=x.hinh.clone() alt=""/> }.into_any() } else { view! { <img src=format!("mau/{}.jpg", x.kieu) alt=""/> }.into_any() }}
-                        <b>{x.ten.clone()}</b><small>{format!("{}, {}{}", ngay(x.luc), phut(x.giay), if x.chuyen_muc.is_empty() { String::new() } else { format!(", {}", x.chuyen_muc) })}</small>
+                        <b>{x.ten.clone()}</b><small>{format!("{}, dài {}{}", ngay(x.luc), phut(x.giay), if x.chuyen_muc.is_empty() { String::new() } else { format!(", {}", x.chuyen_muc) })}</small>
                         <button class="nut nho_" on:click=move |_| { let a = a.clone(); spawn_local(async move { match du_an::doc(&a).await { Ok(d) => { m().mo_du_an(d); dong() } Err(e) => m().loi(e) } }) }>"Mở"</button>
                         <button class="nut nho_" on:click=move |_| { if xoa.with_untracked(|x| *x == b) { let b = b.clone(); xoa.set(String::new()); spawn_local(async move { match du_an::xoa(&b).await { Ok(()) => { let r = du_an::ds().await; ds.try_set(Some(r)); } Err(e) => m().loi(e) } }) } else { xoa.set(b.clone()) } }>{move || if xoa.with(|x| *x == c) { "Bấm lần nữa để xoá hẳn" } else { "Xoá" }}</button>
                     </div>

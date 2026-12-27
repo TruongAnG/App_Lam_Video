@@ -2,8 +2,10 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 use eframe::{egui, egui_wgpu, wgpu};
 use std::{
+    cell::Cell,
     path::{Path, PathBuf},
     process::ExitCode,
+    rc::Rc,
     sync::{Arc, Mutex},
 };
 use ung_dung::{
@@ -14,7 +16,7 @@ use ung_dung::{
     },
     goi,
     hang::{Ai, Noi},
-    he, khoa, nen, xuat, TEN,
+    he, khoa, man_hinh, nen, xuat, TEN,
 };
 
 /// Thư mục hình, nhạc, giọng nằm cạnh tệp chạy; bản đang viết dở thì lấy thẳng trong mã nguồn
@@ -83,30 +85,46 @@ fn tuy_chon(v: egui::ViewportBuilder) -> eframe::NativeOptions {
     o.wgpu_options.wgpu_setup = egui_wgpu::WgpuSetup::CreateNew(tao);
     o
 }
-fn cua_so() -> eframe::NativeOptions {
-    // cỡ và chỗ đứng của lần mở trước
-    let cu: Vec<f32> =
-        nen::nho("cua_so").map(|t| t.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_default();
-    let mut v = egui::ViewportBuilder::default()
-        .with_title(TEN)
-        .with_app_id("xuong-video")
-        .with_min_inner_size([980.0, 620.0])
-        .with_clamp_size_to_monitor_size(true)
-        .with_inner_size([1440.0, 900.0]);
-    if let [w, h, to] = cu[..] {
-        v = v.with_inner_size([w.max(980.0), h.max(620.0)]).with_maximized(to > 0.0);
-    }
-    tuy_chon(v)
+/// Mở cửa sổ cho vừa màn hình rồi dựng app bên trong. Màn hình chỉ đo đúng lúc cửa sổ sắp mở, nên `chon` chạy lúc đó.
+fn mo_cua_so<A: eframe::App + 'static>(
+    ten: &str,
+    v: egui::ViewportBuilder,
+    chon: impl Fn(Option<egui::Rect>) -> man_hinh::Cho + 'static,
+    dung: impl FnOnce(&eframe::CreationContext) -> A + 'static,
+) -> Result<(), eframe::Error> {
+    let phong = Rc::new(Cell::new(1.0));
+    // không đo được màn hình thì eframe đặt cửa sổ này vào giữa
+    let mut o = tuy_chon(v.with_title(ten).with_inner_size(chon(None).co));
+    let p = phong.clone();
+    o.window_builder = Some(Box::new(move |v| {
+        let c = chon(he::cho_lam().map(man_hinh::khung));
+        p.set(c.phong);
+        let v = v.with_inner_size(c.co).with_min_inner_size(c.it_nhat).with_maximized(c.mo_to);
+        match c.goc {
+            Some(g) => v.with_position(g),
+            None => v,
+        }
+    }));
+    eframe::run_native(
+        ten,
+        o,
+        Box::new(move |c| {
+            c.egui_ctx.set_zoom_factor(phong.get());
+            Ok(Box::new(dung(c)))
+        }),
+    )
 }
 /// Cửa sổ nhỏ của bộ cài và phần gỡ app
-fn cua_so_nho(ten: &str, cao: f32) -> eframe::NativeOptions {
+fn mo_cua_so_nho<A: eframe::App + 'static>(
+    ten: &str,
+    cao: f32,
+    dung: impl FnOnce(&eframe::CreationContext) -> A + 'static,
+) -> Result<(), eframe::Error> {
     let v = egui::ViewportBuilder::default()
-        .with_title(ten)
         .with_app_id("xuong-video-cai")
-        .with_inner_size([620.0, cao])
         .with_resizable(false)
         .with_maximize_button(false);
-    tuy_chon(v)
+    mo_cua_so(ten, v, move |lam| man_hinh::nho(lam, egui::vec2(620.0, cao)), dung)
 }
 const LOI_CUA_SO: &str = "Cập nhật trình điều khiển card đồ hoạ rồi thử lại nhé.";
 
@@ -134,7 +152,7 @@ fn bo_cai(dan: &Dan, bo: cai::BoCai, du_lieu: PathBuf) -> Result<(), String> {
         return Ok(());
     }
     let ten = format!("Cài {TEN}");
-    eframe::run_native(&ten, cua_so_nho(&ten, 430.0), Box::new(|c| Ok(Box::new(CuaCai::moi(&c.egui_ctx, bo, app, du_lieu)))))
+    mo_cua_so_nho(&ten, 430.0, |c| CuaCai::moi(&c.egui_ctx, bo, app, du_lieu))
         .map_err(|e| format!("Không mở được cửa sổ cài đặt: {e}.\n\n{LOI_CUA_SO}"))
 }
 /// Gỡ app cùng mọi dữ liệu của nó. Có `--im` thì gỡ luôn, không hỏi và giữ lại video đã xuất.
@@ -148,12 +166,8 @@ fn go(dan: &Dan, app: PathBuf, du_lieu: PathBuf) -> Result<(), String> {
     } else {
         let con = Arc::new(Mutex::new(None));
         let (c, ten) = (con.clone(), format!("Gỡ {TEN}"));
-        eframe::run_native(
-            &ten,
-            cua_so_nho(&ten, 520.0),
-            Box::new(|x| Ok(Box::new(CuaGo::moi(&x.egui_ctx, app, du_lieu, phim, c)))),
-        )
-        .map_err(|e| format!("Không mở được cửa sổ gỡ app: {e}.\n\n{LOI_CUA_SO}"))?;
+        mo_cua_so_nho(&ten, 520.0, |x| CuaGo::moi(&x.egui_ctx, app, du_lieu, phim, c))
+            .map_err(|e| format!("Không mở được cửa sổ gỡ app: {e}.\n\n{LOI_CUA_SO}"))?;
         let x = con.lock().map(|mut c| c.take()).unwrap_or_default();
         x
     };
@@ -191,11 +205,13 @@ fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
     let ai = Arc::new(Ai::moi(du_lieu, noi()));
     let moi = dan.co("--vua-cap-nhat");
     let thu = dan.so("--thu").map(PathBuf::from);
-    let thu_ai = dan.co("--thu-ai");
-    let r = eframe::run_native(
+    let (thu_ai, chi_ai) = (dan.co("--thu-ai"), dan.co("--chi-ai"));
+    let cu = nen::nho("cua_so").and_then(|t| man_hinh::doc(&t));
+    let r = mo_cua_so(
         TEN,
-        cua_so(),
-        Box::new(move |c| {
+        egui::ViewportBuilder::default().with_app_id("xuong-video"),
+        move |lam| man_hinh::chinh(lam, cu),
+        move |c| {
             #[cfg(windows)]
             {
                 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -212,10 +228,10 @@ fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
             }
             if let Some(d) = &thu {
                 let the = the.map(|i| format!("{} ({:?}, {:?})", i.name, i.backend, i.device_type));
-                tu_do::chay(d, &c.egui_ctx, the.into(), thu_ai);
+                tu_do::chay(d, &c.egui_ctx, the.into(), thu_ai, chi_ai);
             }
-            Ok(Box::new(x))
-        }),
+            x
+        },
     );
     r.map_err(|e| format!("Không mở được cửa sổ: {e}.\n\n{LOI_CUA_SO}"))?;
     he::lam_viec_sau();

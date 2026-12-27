@@ -29,6 +29,7 @@ pub mod hang;
 pub mod he;
 mod kho;
 pub mod khoa;
+pub mod man_hinh;
 pub mod mau;
 pub mod may;
 pub mod nen;

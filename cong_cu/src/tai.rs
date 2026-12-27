@@ -12,20 +12,30 @@ use std::{
 struct Bo {
     ten: &'static str,
     ma: &'static str,
-    sha: &'static str,
+    /// Mã của các bản đã kiểm. Nguồn có khi đưa tệp mới lên dưới tên cũ; phải so và nghe thử rồi mới thêm mã vào đây.
+    sha: &'static [&'static str],
     nang: &'static str,
+}
+impl Bo {
+    fn dung_ban(&self, ma: &str) -> bool {
+        self.sha.contains(&ma)
+    }
 }
 const NGUON: &str = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models";
 const VIET: Bo = Bo {
     ten: "tiếng Việt, tiếng Anh và 29 thứ tiếng khác (Supertonic 3)",
     ma: "sherpa-onnx-supertonic-3-tts-int8-2026-05-11",
-    sha: "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427",
+    sha: &["82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"],
     nang: "129 MB",
 };
 const TRUNG: Bo = Bo {
     ten: "tiếng Trung (Kokoro v1.1-zh)",
     ma: "kokoro-int8-multi-lang-v1_1",
-    sha: "259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c",
+    sha: &[
+        // 26/12/2026: lớp cuối để nguyên số thực nên tiếng đỡ rè, từ điển thêm và sửa hơn trăm từ
+        "6ea79a9e7384721688b715d0fd4075a057559ca98e82b17760ead993918c777c",
+        "259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c",
+    ],
     nang: "147 MB",
 };
 
@@ -53,7 +63,7 @@ fn lay(b: &Bo) -> PathBuf {
     fs::create_dir_all(&tm).unwrap_or_else(|e| dung(e));
     let ra = tm.join(b.ma);
     let nen = tm.join(format!("{}.tar.bz2", b.ma));
-    if !ma_tep(&nen).is_ok_and(|m| m == b.sha) {
+    if !ma_tep(&nen).is_ok_and(|m| b.dung_ban(&m)) {
         println!("Đang tải giọng {}, {}…", b.ten, b.nang);
         let link = format!("{NGUON}/{}.tar.bz2", b.ma);
         let tai = Command::new("curl").args(["-L", "--fail", "--progress-bar", "-o"]).arg(&nen).arg(&link).status();
@@ -64,7 +74,7 @@ fn lay(b: &Bo) -> PathBuf {
             ));
         }
         let m = ma_tep(&nen).unwrap_or_else(|e| dung(e));
-        if m != b.sha {
+        if !b.dung_ban(&m) {
             dung(format!("Tệp tải về không đúng bản đã kiểm (mã {m}). Mình dừng ở đây cho an toàn."));
         }
     }
