@@ -19,6 +19,8 @@ panic = "abort"
 opt-level = 2
 debug = false
 
-# nhân ma trận nhanh hơn trong trình duyệt, xem va/rten-gemm/README.md
+# rten-gemm: nhân ma trận nhanh hơn trong trình duyệt. egui-wgpu: vẽ cửa sổ nhanh trên máy không có card đồ hoạ.
+# Mỗi thư mục có README.md nói rõ sửa chỗ nào.
 [patch.crates-io]
 rten-gemm = { path = "va/rten-gemm" }
+egui-wgpu = { path = "va/egui-wgpu" }

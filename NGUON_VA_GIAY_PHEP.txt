@@ -264,8 +264,8 @@ Nhạc nền: 12 bài ngắn do app này tự soạn bằng mã, không lấy c�
   Tác giả: Emil Ernerfeldt
 - egui 0.38.1: MIT OR Apache-2.0
   Tác giả: Emil Ernerfeldt
-- egui-wgpu 0.38.1: MIT OR Apache-2.0
-  Tác giả: Nils Hasenbanck, embotech, Emil Ernerfeldt
+- egui-wgpu 0.38.1 (đã sửa: vẽ nhanh trên máy không có card đồ hoạ): MIT OR Apache-2.0
+  Copyright (c) 2018-2021 Emil Ernerfeldt <emil.ernerfeldt@gmail.com>
 - egui-winit 0.38.1: MIT OR Apache-2.0
   Tác giả: Emil Ernerfeldt
 - either 1.19.0: MIT OR Apache-2.0
