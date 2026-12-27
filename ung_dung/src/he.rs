@@ -177,34 +177,42 @@ pub fn bao(chu: &str) {
 fn ten_khoa(du_lieu: &Path) -> Vec<u16> {
     rong(format!("Local\\xuong-video-{:08x}", loi::nhip::bam_chu(&du_lieu.to_string_lossy())))
 }
+/// Cửa sổ chính của app. Phải khớp cả loại cửa sổ (tên winit đặt), vì thư mục «Xưởng video» mở trong Explorer
+/// cũng mang đúng tên này.
 #[cfg(windows)]
 fn cua_so_app() -> Option<windows_sys::Win32::Foundation::HWND> {
-    let t = rong(crate::TEN);
-    // SAFETY: chuỗi kết thúc bằng 0 và sống tới hết lời gọi
-    let w = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW(std::ptr::null(), t.as_ptr()) };
+    let (loai, ten) = (rong("Window Class"), rong(crate::TEN));
+    // SAFETY: hai chuỗi đều kết thúc bằng 0 và sống tới hết lời gọi
+    let w = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW(loai.as_ptr(), ten.as_ptr()) };
     (!w.is_null()).then_some(w)
 }
 /// Giữ chỗ: app đang mở rồi thì đưa cửa sổ đó lên trước và trả về false
 #[cfg(windows)]
 pub fn mot_ban(du_lieu: &Path) -> bool {
     use windows_sys::Win32::{
-        Foundation::{GetLastError, ERROR_ALREADY_EXISTS},
+        Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS},
         System::Threading::CreateMutexW,
-        UI::WindowsAndMessaging::{IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE},
+        UI::WindowsAndMessaging::{IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_RESTORE},
     };
     let ten = ten_khoa(du_lieu);
-    // SAFETY: chuỗi kết thúc bằng 0; khoá này giữ tới khi app tắt nên không đóng tay nắm
-    unsafe {
-        CreateMutexW(std::ptr::null(), 0, ten.as_ptr());
-        if GetLastError() != ERROR_ALREADY_EXISTS {
-            return true;
-        }
-        if let Some(w) = cua_so_app() {
-            if IsIconic(w) != 0 {
-                ShowWindow(w, SW_RESTORE);
+    // có khoá mà cửa sổ không hiện: bản kia vừa bấm đóng hoặc vừa bấm mở, chờ xem nó tắt hẳn hay hiện ra
+    for _ in 0..100 {
+        // SAFETY: chuỗi kết thúc bằng 0; giữ được chỗ thì không đóng tay nắm, để khoá còn tới khi app tắt
+        unsafe {
+            let h = CreateMutexW(std::ptr::null(), 0, ten.as_ptr());
+            if GetLastError() != ERROR_ALREADY_EXISTS {
+                return true;
             }
-            SetForegroundWindow(w);
+            CloseHandle(h);
+            if let Some(w) = cua_so_app().filter(|w| IsWindowVisible(*w) != 0) {
+                if IsIconic(w) != 0 {
+                    ShowWindow(w, SW_RESTORE);
+                }
+                SetForegroundWindow(w);
+                return false;
+            }
         }
+        std::thread::sleep(std::time::Duration::from_millis(100));
     }
     false
 }

@@ -211,7 +211,8 @@ pub fn don_tep_cuoi(tam: &Path) {
     if let (Some(d), Some(t)) = (tam.parent(), tam.file_name().and_then(|t| t.to_str())) {
         use std::os::windows::process::CommandExt;
         const KHONG_CUA_SO: u32 = 0x0800_0000;
-        let lenh = format!("/d /c \"ping -n 4 127.0.0.1 >nul & del /f /q {t}\"");
+        // còn ai giữ app vừa tắt (như cửa sổ Cài đặt của Windows) thì chưa xoá được, nên mỗi giây thử lại một lần
+        let lenh = format!("/d /c \"for /l %i in (1,1,90) do if exist {t} del /f /q {t} & ping -n 2 127.0.0.1 >nul\"");
         let _ = std::process::Command::new("cmd.exe").raw_arg(lenh).current_dir(d).creation_flags(KHONG_CUA_SO).spawn();
     }
     #[cfg(not(windows))]

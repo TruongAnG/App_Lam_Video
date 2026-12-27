@@ -70,6 +70,8 @@ function Buoc([string]$Ten, [scriptblock]$Viec) {
         $Hong.Add("${Ten}: $($_.Exception.Message)")
         Write-Host $_.ScriptStackTrace
         try { Chup "loi_$($Hong.Count)" } catch {}
+        # app còn mở thì bước sau hỏng theo
+        Get-Process Xuong-video, Cai-Xuong-video -ErrorAction Ignore | Stop-Process -Force -ErrorAction Ignore
     }
     Write-Host '::endgroup::'
     $d = '{0}: {1} ({2:n0} giây)' -f $Ten, $kq, ((Get-Date) - $t).TotalSeconds
@@ -94,6 +96,8 @@ function Mo([string]$Tep, [string[]]$Dan, [string]$Ghi) {
 function Cho_Xong($P, [int]$Giay) {
     if (-not $P.WaitForExit($Giay * 1000)) { $P.Kill(); throw "chạy quá $Giay giây" }
     $P.ExitCode
+    # còn giữ tay nắm thì Windows chưa cho xoá tệp chạy
+    $P.Dispose()
 }
 function Cho_Toi([string]$Gi, [int]$Giay, [scriptblock]$Dk) {
     $t = Get-Date
@@ -157,6 +161,20 @@ Buoc 'Cài không hỏi' {
     $nang = (Get-ChildItem $App -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
     $Tom.Add("App cài xong nặng $([math]::Round($nang)) MB")
 }
+Buoc 'Windows Defender quét' {
+    $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+    if (-not (Test-Path $mp)) { $Tom.Add('Windows Defender: máy này không có nên chưa quét'); return }
+    # lấy mẫu vi-rút mới nhất, không được thì quét bằng mẫu có sẵn
+    $p = Mo $mp '-SignatureUpdate' 'mau_vi_rut'
+    if (-not $p.WaitForExit(150000)) { $p.Kill() }
+    Get-Content "$Ra\mau_vi_rut.txt" -ErrorAction Ignore | ForEach-Object { Write-Host $_ }
+    foreach ($x in "$Ban\Cai-Xuong-video.exe", $App) {
+        $kq = & $mp -Scan -ScanType 3 -File $x -DisableRemediation | Out-String
+        Write-Host $kq
+        Dung ($kq -notmatch 'found \d+ threat') "Defender báo động với $x"
+        $Tom.Add("Windows Defender quét $(Split-Path $x -Leaf): $(if ($kq -match 'found no threats') { 'không thấy gì' } else { 'không quét được' })")
+    }
+}
 Buoc 'Cửa sổ của bộ cài' {
     $null = Mo "$Ban\Cai-Xuong-video.exe"
     $c = Cua_So 'Cai-Xuong-video'
@@ -180,9 +198,9 @@ Buoc 'Gõ tiếng Việt' {
     Write-Host "vùng vẽ $([Tay]::Co($h)), đang ở trên cùng: $([Tay]::GetForegroundWindow() -eq $h)"
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     $goc = [Windows.Automation.AutomationElement]::FromHandle($h)
-    $dk = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
+    $o_chu = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
     # ô đầu là tên video, ô kế là chỗ gõ đề tài
-    $null = Cho_Toi 'ô gõ đề tài' 30 { $script:cac_o = @($goc.FindAll('Descendants', $dk)); $script:cac_o.Count -ge 2 }
+    $null = Cho_Toi 'ô gõ đề tài' 30 { $script:cac_o = @($goc.FindAll('Descendants', $o_chu)); $script:cac_o.Count -ge 2 }
     foreach ($o in $script:cac_o) { Write-Host "ô «$($o.Current.Name)» ở $($o.Current.BoundingRectangle)" }
     $k = $script:cac_o[1].Current.BoundingRectangle
     [Tay]::Bam([int]($k.X + $k.Width / 2), [int]($k.Y + $k.Height / 2))
@@ -193,13 +211,24 @@ Buoc 'Gõ tiếng Việt' {
     [Tay]::Chu('thích hộp giấy ấm')
     Start-Sleep 4
     Chup 'go_tieng_viet'
-    $co = foreach ($o in $goc.FindAll('Descendants', $dk)) {
+    $co = foreach ($o in $goc.FindAll('Descendants', $o_chu)) {
         $v = $null
         if ($o.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$v)) { $v.Current.Value }
     }
     Write-Host "các ô chữ: $($co -join ' | ')"
     Dong_App $c
     Dung ($co -contains 'vì sao mèo thích hộp giấy ấm') 'chữ gõ vào không đúng'
+}
+Buoc 'Mở thêm lần nữa, đóng rồi mở lại ngay' {
+    $null = Mo $Exe
+    $c = Cua_So
+    $m = Cho_Xong (Mo $Exe) 20
+    Dung ($m -eq 0) "bản mở thêm thoát với mã $m"
+    Dung (@(Get-Process Xuong-video).Count -eq 1) 'hai bản cùng mở'
+    Dung ([Tay]::BamX($c.H)) 'không bấm được dấu X'
+    $null = Mo $Exe
+    Dung ($c.P.WaitForExit(20000)) 'bản cũ không tắt'
+    Dong_App (Cua_So)
 }
 Buoc 'Tự cập nhật' {
     # bản mới giả: tệp chạy khác đi một byte, mang số bản 9.9.9, đặt trên một trang tải về ngay trong máy này
@@ -269,3 +298,4 @@ $t | Set-Content "$Ra\tom_tat.md" -Encoding utf8
 Write-Host $t
 if ($env:GITHUB_STEP_SUMMARY) { $t | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8 }
 if ($Hong.Count) { exit 1 }
+exit 0

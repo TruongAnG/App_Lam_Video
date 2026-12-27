@@ -127,7 +127,8 @@ Dựng bằng `cargo xay` (cần thêm `rustup target add wasm32-unknown-unknown
 | `app/` | Hình, phông chữ, tiếng động, nhạc, video mẫu |
 | `kich_ban_mau/` | Kịch bản chữ của 59 video mẫu, mỗi mẫu ba thứ tiếng |
 | `phong/` | Phông chữ gắn sẵn trong lõi |
-| `web/`, `va/` | Bản xem thử trong claude.ai |
+| `va/` | Hai thư viện của người khác mà app phải sửa: chỗ vẽ cửa sổ (`egui-wgpu`, cho máy không có card đồ hoạ) và chỗ nhân ma trận (`rten-gemm`, cho bản trên trang) |
+| `web/` | Bản xem thử trong claude.ai |
 
 Hình H.264 được nén bằng bộ nén có sẵn của Windows, có card đồ hoạ hỗ trợ thì dùng card cho nhanh.
 
