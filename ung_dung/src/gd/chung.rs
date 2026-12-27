@@ -97,7 +97,7 @@ pub fn dat_dang(ctx: &egui::Context) {
         dat(&mut f, k, FontData::from_static(b));
     }
     // chữ Trung lấy từ phông đi kèm app, chỉ tốn chỗ khi thật sự có
-    let trung = std::fs::read(crate::nen::trang().join("chu_ve/noto_sc.ttf")).ok();
+    let trung = std::fs::read(crate::nen::noi_kho().join("chu_ve/noto_sc.ttf")).ok();
     let co = trung.is_some();
     if let Some(b) = trung {
         dat(&mut f, "sc", FontData::from_owned(b));
@@ -247,6 +247,7 @@ fn duong(ten: &str) -> &'static str {
         "chep" => "M9 9h11v11H9zM15 9V4H4v11h5",
         "them" => "M12 5v14M5 12h14",
         "dong" => "M6 6l12 12M18 6L6 18",
+        "tai" => "M12 4v11M7 11l5 5 5-5M5 20h14",
         "tim" => "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20",
         "loa" => "M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11",
         "mic" => "M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6",
@@ -347,7 +348,7 @@ pub fn hinh_nho(ui: &Ui, ma: &str, co: f32) -> Option<TextureId> {
         Some(id)
     })
 }
-/// Ảnh từ tệp của app (đường dẫn trong `trang`) hoặc tệp trên đĩa; mở ở luồng khác
+/// Ảnh từ tệp của app (đường dẫn trong thư mục `kho`) hoặc tệp trên đĩa; mở ở luồng khác
 pub fn anh_tep(ui: &Ui, duong: &str) -> Option<TextureHandle> {
     let co = ANH.with(|a| a.borrow().get(duong).cloned());
     if let Some(x) = co {
@@ -381,10 +382,6 @@ pub fn dat_anh(ctx: &egui::Context, k: &str, a: &image::RgbaImage) {
     let t = ctx.load_texture(k, i, TextureOptions::LINEAR);
     ANH.with(|x| x.borrow_mut().insert(k.into(), Some(t)));
 }
-/// Ảnh trên đĩa đã đổi thì mở lại từ đầu
-pub fn quen_anh(k: &str) {
-    ANH.with(|x| x.borrow_mut().remove(k));
-}
 
 // ---------- nút ----------
 #[derive(Clone, Copy, PartialEq)]
@@ -393,6 +390,8 @@ enum Kieu {
     Chinh,
     Tron,
     LienKet,
+    /// nút xoá hẳn một thứ: chữ đỏ, bấm vào mới thành nền đỏ
+    Xoa,
     /// ô chọn trong một nhóm
     O(bool),
 }
@@ -435,6 +434,11 @@ impl Nut {
     }
     pub fn lien_ket(mut self) -> Nut {
         self.kieu = Kieu::LienKet;
+        self
+    }
+    /// Nút làm mất hẳn một thứ của người dùng
+    pub fn xoa(mut self) -> Nut {
+        self.kieu = Kieu::Xoa;
         self
     }
     /// Nút trong một nhóm chọn một
@@ -499,6 +503,8 @@ impl Widget for Nut {
                     m.muc,
                 ),
                 Kieu::LienKet => (Color32::TRANSPARENT, Color32::TRANSPARENT, m.chinh),
+                Kieu::Xoa if re_ || nhan_ => (m.nhan, m.nhan, m.giay),
+                Kieu::Xoa => (m.giay, m.nhan, m.nhan),
             };
             if self.kieu == Kieu::LienKet && re_ {
                 chu = m.chinh2;

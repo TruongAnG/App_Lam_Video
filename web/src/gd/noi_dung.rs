@@ -7,7 +7,7 @@ use crate::{
     nhap,
 };
 use leptos::{html, prelude::*};
-use loi::{canh::HinhRieng, kieu, loi_van};
+use loi::{canh::HinhRieng, kieu};
 use std::collections::HashMap;
 use wasm_bindgen_futures::spawn_local;
 

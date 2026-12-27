@@ -4,9 +4,10 @@ use crate::{
     ai::{ban_tai_ve, hoi_mot, ten, Huy},
     nen::*,
 };
+use futures_util::future::{select, Either};
 use serde::Deserialize;
 use serde_json::Value;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, future::Future, rc::Rc};
 
 /// Nơi nhận phần chữ AI đang viết dở
 pub type Nghe = Rc<RefCell<dyn FnMut(String)>>;
@@ -87,6 +88,25 @@ async fn cho_ranh(ms: f64, huy: &Option<Huy>) -> bool {
     }
     dem(|n| *n = n.saturating_sub(1));
     !dung
+}
+/// Làm một việc hỏi AI nhưng chỉ chờ chừng đó giây. Quá giờ thì bỏ câu hỏi và trả về None; người dùng bấm dừng
+/// thì câu hỏi cũng dừng theo.
+pub async fn trong_han<T, F: Future<Output = T>>(ca: &Huy, giay: f64, viec: impl FnOnce(Huy) -> F) -> Option<T> {
+    let rieng = Huy::moi();
+    let mut viec = Box::pin(viec(rieng.clone()));
+    let het = bay_gio() + giay * 1000.0;
+    loop {
+        match select(viec, Box::pin(cho(250))).await {
+            Either::Left((r, _)) => return Some(r),
+            Either::Right((_, con)) => viec = con,
+        }
+        if ca.da_dung() {
+            rieng.dung();
+        } else if bay_gio() > het {
+            rieng.dung();
+            return None;
+        }
+    }
 }
 /// Một trang đọc được từ link người dùng đưa
 #[derive(Clone, Default, PartialEq, Debug, Deserialize)]

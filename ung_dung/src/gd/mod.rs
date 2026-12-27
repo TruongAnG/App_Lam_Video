@@ -1,5 +1,6 @@
 //! Cửa sổ của app: thanh đầu, năm ngăn bên trái, màn xem, dải phim. Mỗi ngăn là một tệp riêng.
 mod cai_dat;
+pub mod cai_go;
 mod canh;
 mod chung;
 mod hop;
@@ -9,11 +10,13 @@ mod noi_ai;
 mod noi_dung;
 mod tieng;
 mod tro_ly;
+pub mod tu_do;
 use crate::{
     ai::{self, CoAi, Noi},
+    cap_nhat,
     doc_giong::Tt,
     du_an::Muc,
-    hang,
+    hang, he,
     may::{m, Hop, May, The, S},
     nen::*,
 };
@@ -75,6 +78,12 @@ impl Xuong {
         let may = May::mo(s);
         may.it_ve.set(it_ve);
         ai::mo(a, k.noi);
+        if let Some(u) = cap_nhat::may() {
+            u.dat_tu_dong(cai_dat::tu_cap_nhat());
+            let c = c.clone();
+            u.khi_doi(move || c.request_repaint());
+            u.chay_ngam();
+        }
         spawn_local(async move {
             may.nap_mau().await;
             if let Err(e) = may.khoi_dong().await {
@@ -112,6 +121,7 @@ impl Xuong {
         }
     }
     fn ve(&mut self, ui: &mut Ui) {
+        tu_do::dem_khung();
         let r = ui.max_rect();
         let k = mau(ui);
         ui.painter().rect_filled(r, 0.0, k.giay);
@@ -211,6 +221,7 @@ impl Xuong {
             hang(ui, |ui| {
                 if nut(ui, true, Nut::moi("Chờ lưu xong").chinh()) {
                     self.hoi_dong = false;
+                    he::thoi_tat();
                 }
                 if nut(ui, true, Nut::moi("Vẫn đóng")) {
                     crate::xuat::huy();
@@ -220,7 +231,10 @@ impl Xuong {
                 }
             });
         });
-        self.hoi_dong &= !dong;
+        if dong {
+            self.hoi_dong = false;
+            he::thoi_tat();
+        }
     }
 
     // ---------- thanh đầu ----------
@@ -237,6 +251,13 @@ impl Xuong {
                 s.hop.set(Hop::Xuat);
             }
             ui.add_space(4.0);
+            if let cap_nhat::Tt::San(ban) = cap_nhat::trang_thai() {
+                let r = ui.add(Nut::moi("Dùng bản mới").voi("tai"));
+                let loi = format!("Bản {ban} đã tải xong. Bấm để app đóng rồi mở lại bằng bản mới, video đang làm vẫn còn.");
+                if r.on_hover_text(loi).clicked() {
+                    he::tat_roi_mo(ui.ctx(), &[]);
+                }
+            }
             if ui.add(Nut::net("chinh", "Cài đặt").tron()).clicked() {
                 s.hop.set(Hop::CaiDat);
             }
@@ -729,6 +750,9 @@ impl eframe::App for Xuong {
         chay_viec();
     }
     fn on_exit(&mut self) {
+        if he::sap_xoa() {
+            return;
+        }
         m().luu_ngay();
         ghi_nho_ngay();
     }

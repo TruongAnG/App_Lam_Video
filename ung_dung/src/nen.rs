@@ -262,28 +262,28 @@ pub fn ngau_nhien() -> f64 {
 // ---------- tệp của app và chỗ để dữ liệu ----------
 #[derive(Clone, Default)]
 struct Noi {
-    trang: PathBuf,
+    kho: PathBuf,
     du_lieu: PathBuf,
 }
 thread_local! {
-    static NOI: RefCell<Noi> = const { RefCell::new(Noi { trang: PathBuf::new(), du_lieu: PathBuf::new() }) };
+    static NOI: RefCell<Noi> = const { RefCell::new(Noi { kho: PathBuf::new(), du_lieu: PathBuf::new() }) };
     static NHO: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
     static NHO_CHUA_GHI: Cell<bool> = const { Cell::new(false) };
 }
-/// `trang` là thư mục hình, nhạc, giọng đi kèm app; `du_lieu` là nơi để video và cài đặt của người dùng
-pub fn dat_noi(trang: &Path, du_lieu: &Path) {
-    NOI.with(|n| *n.borrow_mut() = Noi { trang: trang.into(), du_lieu: du_lieu.into() });
+/// `kho` là thư mục hình, nhạc, giọng đi kèm app; `du_lieu` là nơi để video và cài đặt của người dùng
+pub fn dat_noi(kho: &Path, du_lieu: &Path) {
+    NOI.with(|n| *n.borrow_mut() = Noi { kho: kho.into(), du_lieu: du_lieu.into() });
     let cu = std::fs::read_to_string(du_lieu.join("nho.json")).ok().and_then(|t| serde_json::from_str(&t).ok());
     NHO.with(|n| *n.borrow_mut() = cu.unwrap_or_default());
 }
-pub fn trang() -> PathBuf {
-    NOI.with(|n| n.borrow().trang.clone())
+pub fn noi_kho() -> PathBuf {
+    NOI.with(|n| n.borrow().kho.clone())
 }
 pub fn du_lieu() -> PathBuf {
     NOI.with(|n| n.borrow().du_lieu.clone())
 }
 pub async fn tai_mang(duong: &str) -> Result<Vec<u8>, String> {
-    let (p, ten) = (trang().join(duong), duong.to_string());
+    let (p, ten) = (noi_kho().join(duong), duong.to_string());
     lam_nen(move || std::fs::read(p).map_err(|e| format!("Thiếu tệp {ten} của app ({e}). Cài lại app giúp mình"))).await?
 }
 pub async fn tai_chu(duong: &str) -> Result<String, String> {

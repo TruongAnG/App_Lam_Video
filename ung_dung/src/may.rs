@@ -55,6 +55,8 @@ pub struct May {
     pub rieng_co: RefCell<HashSet<String>>,
     /// máy vẽ cửa sổ bằng CPU: vẽ lại thưa hơn cho đỡ nặng
     pub it_ve: Cell<bool>,
+    /// số khung phim đã đưa lên màn xem
+    pub dem_hien: Cell<u32>,
 }
 thread_local! { static M: RefCell<Option<Rc<May>>> = const { RefCell::new(None) }; }
 pub fn m() -> Rc<May> {
@@ -73,7 +75,7 @@ impl May {
         let m = Rc::new(May {
             s,
             ve: DoiVe::moi(crate::tho::so_luong_ve()),
-            doi_doc: DoiDoc::moi(trang(), ram_gb() < 7.0),
+            doi_doc: DoiDoc::moi(noi_kho(), ram_gb() < 7.0),
             doc: Default::default(),
             da_doc: Default::default(),
             clip: Default::default(),
@@ -98,6 +100,7 @@ impl May {
             so_bao: Cell::new(0),
             rieng_co: Default::default(),
             it_ve: Cell::new(false),
+            dem_hien: Cell::new(0),
         });
         M.with(|o| *o.borrow_mut() = Some(m.clone()));
         m
@@ -105,7 +108,7 @@ impl May {
     // ---------- mở xưởng ----------
     /// Nạp kho hình và danh sách nhạc
     pub async fn khoi_dong(self: &Rc<Self>) -> Result<(), String> {
-        let t = trang().join("hinh");
+        let t = noi_kho().join("hinh");
         lam_nen(move || {
             let doc = |n: &str| {
                 std::fs::read_to_string(t.join(format!("{n}.json")))
@@ -207,6 +210,7 @@ impl May {
 
     // ---------- hiện hình khi đứng yên ----------
     fn hien(&self, k: &Khung) {
+        self.dem_hien.set(self.dem_hien.get().wrapping_add(1));
         let a = anh_mau(k);
         let mut m = self.man.borrow_mut();
         match m.as_mut() {
@@ -298,7 +302,7 @@ impl May {
         let giong: Vec<Arc<Vec<f32>>> =
             (0..da.canh.len()).map(|i| self.clip_canh(&da, i).map(|c| c.du.clone()).unwrap_or_default()).collect();
         let vong = self.nhac.borrow().get(&da.nhac).copied().unwrap_or(0.0);
-        let t = trang();
+        let t = noi_kho();
         let s: Song = Arc::new(lam_nen(move || tron_tieng(&t, &da, &moc, &giong, vong as f32)).await?);
         *self.da_tron.borrow_mut() = Some((ban, s.clone()));
         Ok(s)
@@ -489,7 +493,7 @@ impl May {
     }
 }
 /// Trộn trên luồng riêng. Nhạc và tiếng động đã mở thì giữ lại cho lần sau, chỉ giữ những thứ video này dùng.
-fn tron_tieng(trang: &Path, da: &DuAn, moc: &[Moc], giong: &[Arc<Vec<f32>>], vong: f32) -> Vec<Vec<f32>> {
+fn tron_tieng(noi: &Path, da: &DuAn, moc: &[Moc], giong: &[Arc<Vec<f32>>], vong: f32) -> Vec<Vec<f32>> {
     static AM: Mutex<Option<HashMap<String, Arc<Am>>>> = Mutex::new(None);
     let mut can: HashSet<String> = HashSet::new();
     if !da.nhac.is_empty() && da.nhac_to > 0.0 {
@@ -504,7 +508,7 @@ fn tron_tieng(trang: &Path, da: &DuAn, moc: &[Moc], giong: &[Arc<Vec<f32>>], von
         kho.retain(|k, _| can.contains(k));
         for k in can {
             if !kho.contains_key(&k) {
-                let a = std::fs::read(trang.join(format!("{k}.mp3"))).ok().and_then(|b| tieng::giai_ma::giai_ma(b).ok());
+                let a = std::fs::read(noi.join(format!("{k}.mp3"))).ok().and_then(|b| tieng::giai_ma::giai_ma(b).ok());
                 if let Some(a) = a {
                     kho.insert(k, Arc::new(a.ve_hz(HZ)));
                 }

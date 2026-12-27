@@ -98,7 +98,7 @@ fn ghi_tai(f: &File, mut b: &[u8], mut vt: u64) -> io::Result<()> {
 }
 /// Chỗ trống còn lại của ổ đĩa
 #[cfg(windows)]
-fn con_trong(d: &std::path::Path) -> Option<u64> {
+pub fn con_trong(d: &std::path::Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     let p: Vec<u16> = d.as_os_str().encode_wide().chain([0]).collect();
     let mut n = 0u64;
@@ -114,7 +114,7 @@ fn con_trong(d: &std::path::Path) -> Option<u64> {
     (r != 0).then_some(n)
 }
 #[cfg(not(windows))]
-fn con_trong(_: &std::path::Path) -> Option<u64> {
+pub fn con_trong(_: &std::path::Path) -> Option<u64> {
     None
 }
 /// Số byte RAM của máy

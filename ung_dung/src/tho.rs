@@ -328,7 +328,8 @@ fn doc_bo(d: &Path) -> Result<HashMap<String, Vec<u8>>, String> {
                     let mut g = flate2::write::GzDecoder::new(Vec::with_capacity(x["co"].as_u64().unwrap_or(0) as usize));
                     for t in x["tep"].as_array().into_iter().flatten() {
                         let b = std::fs::read(d.join(t[0].as_str().unwrap_or(""))).map_err(|e| hong(&e))?;
-                        g.write_all(giong::goi::mo(&b).ok_or_else(|| hong(&ten))?).map_err(|e| hong(&e))?;
+                        // trong bản tải về các khúc đã bỏ vỏ, trong mã nguồn thì chưa
+                        g.write_all(giong::goi::mo(&b).unwrap_or(&b)).map_err(|e| hong(&e))?;
                     }
                     Ok((ten, g.finish().map_err(|e| hong(&e))?))
                 })

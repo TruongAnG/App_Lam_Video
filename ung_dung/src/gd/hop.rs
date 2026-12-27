@@ -42,6 +42,8 @@ pub fn cua_so_chan(
         .show(ctx, |ui| {
             let k = mau(ui);
             ui.set_width(w);
+            // khung nổi của egui mặc định chỉ cao 400, phải nới ra cho vừa màn hình
+            ui.set_max_height(man.height() - 32.0);
             ui.spacing_mut().item_spacing.y = 0.0;
             let mut dong = false;
             let (d, _) = ui.allocate_exact_size(vec2(w, 58.0), Sense::hover());
@@ -92,7 +94,6 @@ pub struct Cua {
     q: String,
     kq: (String, Vec<(String, String)>),
     goi_y: Vec<(String, String)>,
-    giay_phep: Option<RwSignal<Vec<String>>>,
     thu: Option<RwSignal<Thu>>,
     pub ai: noi_ai::NhoAi,
     pub cai: cai_dat::NhoCai,
@@ -119,7 +120,7 @@ pub fn ve(ctx: &egui::Context, c: &mut Cua) {
     let da_dong = match h {
         Hop::Khong => return,
         Hop::KieuHinh => cua_so(ctx, "Kiểu hình", 1120.0, |ui| kieu_hinh(ui, c)),
-        Hop::GiayPhep => cua_so(ctx, "Nguồn và giấy phép", 720.0, |ui| giay_phep(ui, c)),
+        Hop::GiayPhep => cua_so(ctx, "Nguồn và giấy phép", 720.0, giay_phep),
         Hop::Video => cua_so(ctx, "Video của tôi", 1120.0, |ui| video_cua_toi(ui, c)),
         Hop::Xuat => cua_so(ctx, "Lưu video", 560.0, |ui| luu_video(ui, c)),
         Hop::ChonHinh(i, k) => {
@@ -188,6 +189,7 @@ fn kieu_hinh(ui: &mut Ui, c: &mut Cua) {
     });
     cach(ui, 14.0);
     ui.horizontal(|ui| {
+        ui.set_min_height(46.0);
         chu(ui, "Xem mẫu bằng");
         ui.add_space(6.0);
         ui.allocate_ui(vec2(300.0f32.min(ui.available_width()), 46.0), |ui| {
@@ -269,19 +271,12 @@ fn the_loai(ui: &mut Ui, x: &VideoMau, ngu: &str) {
     }
 }
 /// Hình, phông chữ, giọng, tiếng động lấy từ đâu và theo giấy phép nào
-fn giay_phep(ui: &mut Ui, c: &mut Cua) {
-    let t = *c.giay_phep.get_or_insert_with(|| {
-        let t = RwSignal::new(vec!["Đang mở…".to_string()]);
-        spawn_local(async move {
-            let c = tai_chu("giay_phep.txt").await.unwrap_or_else(|e| e);
-            t.set(c.lines().map(String::from).collect());
-        });
-        t
-    });
+fn giay_phep(ui: &mut Ui) {
+    static DONG: std::sync::OnceLock<Vec<&str>> = std::sync::OnceLock::new();
+    let ds = DONG.get_or_init(|| crate::GIAY_PHEP.lines().collect());
     let k = mau(ui).muc;
     ui.spacing_mut().item_spacing.y = 0.0;
     // tệp này dài cả vạn dòng nên chỉ dàn những dòng đang nhìn thấy
-    let ds = t.xem();
     let cao = 22.0;
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), cao * ds.len() as f32), Sense::hover());
     let nhin = ui.clip_rect();

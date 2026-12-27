@@ -19,9 +19,12 @@ mod viet;
 
 pub mod ai;
 mod am_thanh;
+pub mod cai;
+pub mod cap_nhat;
 mod doc_giong;
 pub mod du_an;
 pub mod gd;
+pub mod goi;
 pub mod hang;
 pub mod he;
 mod kho;
@@ -39,5 +42,7 @@ pub mod xuat;
 
 /// Tên app, cũng là tên cửa sổ
 pub const TEN: &str = "Xưởng video";
+/// Hình, phông chữ, giọng, tiếng động và mã của người khác: lấy ở đâu, theo giấy phép nào
+pub const GIAY_PHEP: &str = include_str!("../../NGUON_VA_GIAY_PHEP.txt");
 /// Bản của app, lấy từ Cargo.toml
 pub const BAN: &str = env!("CARGO_PKG_VERSION");

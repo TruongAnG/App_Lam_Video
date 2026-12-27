@@ -1,6 +1,7 @@
 # Xưởng video
 
-App làm video từ một câu đề tài hoặc từ lời bạn viết sẵn. Tải về là chạy trên Windows, viết bằng Rust.
+App làm video từ một câu đề tài hoặc từ lời bạn viết sẵn. Phần mềm Windows có cửa sổ riêng, viết trọn bằng Rust,
+không chạy qua trình duyệt.
 
 Bạn gõ đề tài (hoặc dán bài, đưa link, ảnh, tệp chữ), app chia cảnh, chọn hình, đọc giọng, thêm nhạc và tiếng động,
 rồi xuất ra tệp MP4. Video dọc, vuông hay ngang đều được.
@@ -11,15 +12,19 @@ Vài video mẫu làm bằng app:
 
 ![Tám ảnh bìa video mẫu, mỗi cái một kiểu hình](app/anh_dai_dien.jpg)
 
-## Tải về dùng ngay (Windows 10 và 11)
+## Tải về dùng ngay (Windows 10 và 11, bản 64 bit)
 
-1. Mở [trang tải về](../../releases/latest), bấm vào tệp `Xuong-video-windows.zip`.
-2. Bấm chuột phải vào tệp vừa tải, chọn **Giải nén tất cả** (Extract All).
-3. Mở thư mục vừa giải nén, bấm đúp `Xuong-video.exe`.
+1. Mở [trang tải về](../../releases/latest), bấm vào tệp `Cai-Xuong-video.exe` (chừng 290 MB).
+2. Bấm đúp tệp vừa tải, bấm **Cài đặt**. Cài xong app tự mở, ngoài màn hình chính có biểu tượng. Không cần quyền quản trị, không cần cài thêm gì.
    Nếu Windows hiện khung xanh "Windows protected your PC", bấm **More info** rồi **Run anyway**. Khung này hiện vì app chưa mua chữ ký số.
-4. Đợi vài giây cho app tự tìm AI miễn phí, tên con AI đang dùng hiện ở góc trên. Gõ đề tài rồi bấm **Làm video**.
+3. Đợi vài giây cho app tự tìm AI miễn phí, tên con AI đang dùng hiện ở góc trên. Gõ đề tài rồi bấm **Làm video**.
 
-App không cài gì vào Windows, đóng cửa sổ là tắt hẳn. Muốn gỡ thì xoá thư mục đã giải nén và thư mục `%LOCALAPPDATA%\XuongVideo`.
+**Cập nhật.** App tự xem trang tải về lúc mở lên và vài tiếng một lần. Có bản mới thì app chỉ tải những phần đã đổi, thường chừng 17 MB, rồi dùng ở
+lần mở sau. Bấm **Dùng bản mới** thì đổi ngay. Không thích thì tắt trong **Cài đặt**.
+
+**Gỡ sạch.** Trong app mở **Cài đặt**, bấm **Gỡ app**, hoặc gỡ ở mục Ứng dụng của Windows như mọi phần mềm khác. App, khoá AI, AI trong máy, video
+đang làm dở và mọi cài đặt đều bị xoá. Video đã xuất thì được giữ lại, trừ khi bạn chọn xoá luôn. Muốn giữ app mà chỉ xoá dữ liệu thì bấm
+**Xoá sạch dữ liệu**.
 
 ## Có gì trong app
 
@@ -35,11 +40,10 @@ App không cài gì vào Windows, đóng cửa sổ là tắt hẳn. Muốn gỡ
 
 ## Phần AI dùng gì
 
-| | Bản tải về | Đặt thành trang riêng trong claude.ai |
-|---|---|---|
-| Viết, soát, vẽ, trả lời | AI miễn phí trên mạng do app tự tìm, hết lượt thì AI chạy ngay trong máy | Claude của tài khoản đang mở trang |
-| Tìm tư liệu | Google nếu khoá cho phép, không thì Wikipedia và tin báo của GDELT; đọc được link bạn dán | Tìm trên mạng của Claude |
-| Lưu video đang làm | Trên máy | Theo tài khoản, mở máy nào cũng thấy |
+- **Viết, soát, vẽ, trả lời**: các AI miễn phí trên mạng do app tự tìm, cộng với khoá của bạn nếu có. Hết lượt thì app tự đổi con khác, cuối cùng là
+  AI chạy ngay trong máy.
+- **Tìm tư liệu**: Google nếu khoá cho phép, không thì Wikipedia và tin báo của GDELT. App đọc được link bạn dán.
+- **Video đang làm** nằm trên máy bạn.
 
 ### AI miễn phí app tự tìm
 
@@ -84,65 +88,60 @@ Không có AI nào thì vẫn xem và sửa 59 mẫu, dựng video từ lời b�
 
 ## Tự dựng từ mã nguồn
 
-Cần: [Rust](https://rustup.rs) và Chrome hoặc Edge. Trên Windows, khi cài Rust nếu nó hỏi cài thêm
-"Visual Studio C++ Build Tools" thì đồng ý.
-
+Cần [Rust](https://rustup.rs). Trên Windows, khi cài Rust nếu nó hỏi cài thêm "Visual Studio C++ Build Tools" thì đồng ý.
 Mở cửa sổ lệnh ở thư mục này rồi chạy lần lượt:
 
 ```
 cargo giong
-cargo xay
-cargo mo
+cargo build --release -p ung_dung
+cargo dong_goi target/release/xuong-video.exe target/ban
 ```
 
 1. `cargo giong` tải hai bộ giọng đọc miễn phí, khoảng 276 MB, chỉ một lần. Mã SHA-256 được soát trước khi mở.
-   Chỉ cần tiếng Việt và tiếng Anh thì chạy `cargo giong viet` (129 MB).
-2. `cargo xay` dựng app ra thư mục `trang/`. Lần đầu mất vài phút. Đang sửa mã và muốn thử nhanh thì dùng `cargo xay nhanh`.
-3. `cargo mo` mở app ở http://127.0.0.1:8123. Chỉ máy này vào được.
+2. Lệnh thứ hai dựng tệp chạy của app. Lần đầu mất vài phút.
+3. `cargo dong_goi` làm bộ cài và các gói cập nhật, để trong thư mục `target/ban`.
 
-Muốn ra tệp chạy như bản tải về (làm trên Windows, sau khi đã chạy `cargo giong` và `cargo xay`):
+Đang sửa mã và muốn mở app ngay thì chạy `cargo run -p ung_dung`, app lấy hình và giọng thẳng trong thư mục `app/`.
 
-```
-cargo build --release -p ung_dung
-cargo dong_goi target/release/xuong-video.exe
-```
+Mỗi lần nhánh `main` đổi, GitHub tự dựng, rồi cài, chạy, cập nhật và gỡ thử trên một máy Windows thật (`.github/thu.ps1`). Số bản trong
+`ung_dung/Cargo.toml` tăng thì bản mới được đưa lên trang tải về, và app đã cài ở các máy sẽ tự cập nhật theo. App chỉ tải được khi trang tải về mở cho
+mọi người xem. Muốn để trang đó ở repo khác thì đổi biến `XUONG_VIDEO_TRANG_TAI` trong `.github/workflows/windows.yml`.
 
-Tệp zip nằm ở `target/Xuong-video-windows.zip`. Mỗi lần có thay đổi ở nhánh `main`, GitHub cũng tự dựng, mở thử trên một máy Windows, và đưa lên
-trang tải về khi số bản trong `ung_dung/Cargo.toml` tăng.
+### Bản xem thử trong claude.ai
 
-Muốn đặt thành trang riêng (artifact) trong claude.ai thì đưa cả thư mục `trang/` lên và khai các quyền: `sample` (kèm tìm web và ảnh), `db`, `user`,
-`downloads`, `microphone`, `ui`.
+Thư mục `web/` là bản cũ hơn của giao diện, để đặt thành một trang riêng (artifact) trong claude.ai. App Windows không dùng tới nó.
+Dựng bằng `cargo xay` (cần thêm `rustup target add wasm32-unknown-unknown`), rồi đưa cả thư mục `trang/` lên và khai các quyền: `sample` (kèm tìm web và
+ảnh), `db`, `user`, `downloads`, `microphone`, `ui`.
 
 ## Trong repo có gì
 
 | Thư mục | Để làm gì |
 |---|---|
+| `ung_dung/` | App Windows: cửa sổ (egui, vẽ bằng DirectX 12), nghe thử, lưu MP4, tự tìm AI miễn phí, AI trong máy, tìm tư liệu, cài, cập nhật, gỡ |
+| `chung/` | Phần dùng chung của app Windows và bản trong claude.ai: tổ AI, trợ lý, lời dặn cho AI, danh sách kiểu và giọng |
 | `loi/` | Lõi: kế hoạch cảnh, chia lời, tự khớp hình, máy vẽ 2D và 3D, 52 kiểu hình |
 | `giong/` | Giọng đọc: chạy hai mô hình Supertonic 3 và Kokoro bằng Rust |
 | `tieng/` | Âm thanh: giải mã, trộn giọng với nhạc, chỉnh độ to, nén AAC, đóng gói MP4 |
-| `web/` | Giao diện (Leptos) và các luồng nền chạy trong trình duyệt |
-| `ung_dung/` | Tệp chạy của bản tải về: mở cửa sổ app, tự tìm AI miễn phí, giữ khoá, tải và gọi AI trong máy, tìm tư liệu |
 | `nao/` | Bộ tính cho AI chạy trong máy: đọc tệp mô hình GGUF, nhân ma trận bằng AVX2, viết từng mẩu chữ |
-| `cong_cu/` | Các lệnh `cargo xay`, `cargo giong`, `cargo mo`, `cargo dong_goi`, bài thử trọn đường và phần làm lại video mẫu |
+| `cong_cu/` | Các lệnh `cargo giong`, `cargo dong_goi`, `cargo xay` và phần làm lại video mẫu |
 | `app/` | Hình, phông chữ, tiếng động, nhạc, video mẫu |
 | `kich_ban_mau/` | Kịch bản chữ của 59 video mẫu, mỗi mẫu ba thứ tiếng |
 | `phong/` | Phông chữ gắn sẵn trong lõi |
-| `va/` | Một thư viện nhân ma trận được sửa cho nhanh hơn trong trình duyệt |
+| `web/`, `va/` | Bản xem thử trong claude.ai |
 
-Mọi thứ từ vẽ hình, đọc giọng, trộn tiếng tới đóng gói MP4 đều là Rust biên dịch sang WebAssembly. Cửa sổ app dùng Edge hoặc Chrome có sẵn trên
-máy, và việc nén hình H.264 dùng bộ nén của trình duyệt đó. Hai tệp `web/index.html` và `web/tho.js` chỉ có vài dòng để bật lõi Rust lên.
+Hình H.264 được nén bằng bộ nén có sẵn của Windows, có card đồ hoạ hỗ trợ thì dùng card cho nhanh.
 
 ### Muốn thêm
 
 - **Thêm video mẫu**: viết vào một tệp trong `kich_ban_mau/`, cách viết nằm ở đầu tệp `cong_cu/src/mau.rs`. Rồi chạy
   `cargo run --release -p cong_cu -- mau doc <mã mẫu>` và `… mau bia <mã mẫu>` (cần có ffmpeg).
 - **Thêm kiểu hình**: thêm một dòng vào bảng `KIEU` trong `loi/src/kieu.rs`.
-- **Thêm định dạng kể chuyện hoặc đổi tên giọng**: `web/src/du_lieu.rs`.
+- **Thêm định dạng kể chuyện hoặc đổi tên giọng**: `chung/du_lieu.rs`.
 - **Dạy app khớp từ với hình**: `loi/src/tu_dien.rs`.
 
-Chạy các bài kiểm: `cargo test --release`. Vẽ thử cả 52 kiểu hình với dữ liệu thiếu, thừa, sai đủ kiểu (chừng một phút):
-`cargo test --release -p cong_cu -- --ignored`.
-Thử trọn đường như người dùng, từ mở app tới lưu MP4: `cargo run --release -p cong_cu -- thu <tệp chạy>`.
+Chạy các bài kiểm: `cargo test --release -p loi -p tieng -p giong -p nao -p ung_dung -p cong_cu`. Vẽ thử cả 52 kiểu hình với dữ liệu thiếu, thừa, sai đủ
+kiểu (chừng một phút): `cargo test --release -p cong_cu -- --ignored`. Để app tự chạy qua các việc chính rồi ghi lại số đo:
+`Xuong-video.exe --thu=<thư mục>`.
 
 ## Giọng đọc và quyền dùng
 

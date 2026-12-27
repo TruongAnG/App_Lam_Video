@@ -100,22 +100,7 @@ pub fn noi_luu() -> PathBuf {
 }
 #[cfg(windows)]
 fn thu_muc_video() -> Option<PathBuf> {
-    use std::os::windows::ffi::OsStringExt;
-    use windows_sys::Win32::{
-        System::Com::CoTaskMemFree,
-        UI::Shell::{FOLDERID_Videos, SHGetKnownFolderPath},
-    };
-    // SAFETY: chuỗi Windows trả về kết thúc bằng 0, chép xong mới trả lại bộ nhớ
-    unsafe {
-        let mut p = std::ptr::null_mut();
-        let r = SHGetKnownFolderPath(&FOLDERID_Videos, 0, std::ptr::null_mut(), &mut p);
-        let d = (r == 0 && !p.is_null()).then(|| {
-            let n = (0..).take_while(|i| *p.add(*i) != 0).count();
-            PathBuf::from(std::ffi::OsString::from_wide(std::slice::from_raw_parts(p, n)))
-        });
-        CoTaskMemFree(p.cast());
-        d
-    }
+    crate::he::thu_muc_quen(&windows_sys::Win32::UI::Shell::FOLDERID_Videos)
 }
 #[cfg(not(windows))]
 fn thu_muc_video() -> Option<PathBuf> {
@@ -378,7 +363,9 @@ mod thu {
         ] {
             assert_eq!(ten_tep(a), b);
         }
-        assert_eq!(ten_tep(&"dài ".repeat(60)).chars().count(), 69);
+        assert_eq!(ten_tep(&"dài ".repeat(60)).chars().count(), 70);
+        // cắt trúng dấu cách thì bỏ luôn dấu cách, Windows không nhận tên có dấu cách ở cuối
+        assert_eq!(ten_tep(&"mườichữdà ".repeat(20)).chars().count(), 69);
     }
     #[test]
     fn nhip() {

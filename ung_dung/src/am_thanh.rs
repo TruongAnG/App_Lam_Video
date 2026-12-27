@@ -20,6 +20,7 @@ fn khoa<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 /// Đồng hồ của lần phát hiện tại
+#[cfg_attr(not(windows), allow(dead_code))]
 struct Phat {
     song: Song,
     /// vị trí đang phát, tính bằng mẫu của `song`
@@ -91,6 +92,7 @@ impl Loa {
     }
 }
 /// Đổ tiếng vào một khúc `ra` gồm `kenh` kênh xen kẽ, đổi tần số mẫu bằng nội suy bậc ba
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn do_tieng(p: &mut Phat, ra: &mut [f32], kenh: usize, hz: u32) {
     let buoc = HZ as f64 / hz.max(1) as f64;
     let (a, b) = (&p.song[0], p.song.last().unwrap_or(&p.song[0]));
@@ -248,7 +250,7 @@ fn luong_loa(c: &Arc<Chung>, n: &mpsc::Receiver<Lenh>) {
         };
         match l {
             Some(Lenh::Phat(g)) => {
-                loa = None;
+                drop(loa.take());
                 hong.store(false, Release);
                 loa = that::mo_loa(c, &hong);
                 let _ = g.send(loa.is_some());
@@ -256,7 +258,7 @@ fn luong_loa(c: &Arc<Chung>, n: &mpsc::Receiver<Lenh>) {
             Some(Lenh::Dung) => loa = None,
             // tai nghe vừa bị rút hoặc đổi loa: mở lại loa mặc định và phát tiếp từ chỗ đang nghe
             None if hong.swap(false, AcqRel) => {
-                loa = None;
+                drop(loa.take());
                 if let Some(p) = khoa(&c.phat).as_mut() {
                     let (luc, vi, tre) = p.moc;
                     p.vi = (vi + (luc.elapsed().as_secs_f64() - tre) * HZ as f64).max(0.0);

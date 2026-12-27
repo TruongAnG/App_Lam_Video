@@ -81,5 +81,5 @@ pub fn giong(chon: Option<&str>) {
     if chon != Some("viet") {
         goi::kokoro(&lay(&TRUNG), &app.join("giong_trung"));
     }
-    println!("Xong. Thư mục tai_ve/ xoá được rồi. Chạy `cargo xay` để đưa giọng vào app.");
+    println!("Xong. Thư mục tai_ve/ xoá được rồi. Mở app: cargo mo");
 }

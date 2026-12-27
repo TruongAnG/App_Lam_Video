@@ -6,6 +6,7 @@ exclude = ["va"]
 [profile.release]
 opt-level = 3
 debug = false
+strip = true
 
 # bản đưa lên trang: nhỏ và nhanh nhất, dựng lâu hơn
 [profile.web]

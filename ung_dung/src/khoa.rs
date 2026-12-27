@@ -53,6 +53,12 @@ pub fn thu_muc() -> PathBuf {
     goc.join("XuongVideo")
 }
 
+/// Máy này đã nối khoá nào chưa
+pub fn co(du_lieu: &Path) -> bool {
+    let k = doc(du_lieu);
+    let mot = [&k.gemini, &k.groq, &k.openrouter, &k.zai].iter().any(|x| !x.is_empty());
+    mot || !k.fpt.is_empty()
+}
 /// Lấy khoá trong một tệp cấu hình. Mỗi khoá là một chuỗi, hoặc một danh sách thì lấy cái đầu.
 pub fn tu_json(v: &Value) -> Khoa {
     let nhieu = |ten: &str| -> Vec<String> {

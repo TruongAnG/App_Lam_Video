@@ -1,7 +1,7 @@
 //! Tổ AI: mỗi người một việc, người sau dùng kết quả của người trước.
 //! Tìm tư liệu → lên ý tưởng → viết → soát số liệu → chọn hình → vẽ hình riêng → đọc giọng → xem lại.
 use crate::{
-    ai::{hoi_hai, hoi_json, Hoi, Huy, LoiAi},
+    ai::{hoi_hai, hoi_json, trong_han, Hoi, Huy, LoiAi},
     du_lieu as dl,
     may::{May, The},
     nen::*,
@@ -874,9 +874,19 @@ impl May {
         let da = self.s.da.get_untracked();
         let tieng = ds_tieng().await;
         let anh = if crate::ai::xem_duoc() { self.anh_tong(&da).await } else { None };
-        let mut q = Hoi::moi(p_duyet(&da, anh.is_some(), &tieng)).kho().huy(h);
-        q.anh = anh.into_iter().collect();
-        match hoi_json::<Duyet>(q, None).await {
+        // Video đã xem được rồi, nên bước này không bắt người dùng chờ lâu: AI biết xem hình mà bận
+        // thì đưa kịch bản cho con khác, quá giờ nữa thì bỏ qua
+        let mot_lan = |anh: Vec<_>| {
+            let mut q = Hoi::moi(p_duyet(&da, !anh.is_empty(), &tieng)).kho();
+            q.anh = anh;
+            trong_han(h, 70.0, |x| hoi_json::<Duyet>(q.huy(&x), None))
+        };
+        let co_hinh = anh.is_some();
+        let mut r = mot_lan(anh.into_iter().collect()).await;
+        if co_hinh && !h.da_dung() && !matches!(&r, Some(Ok(_))) {
+            r = mot_lan(vec![]).await;
+        }
+        match r.unwrap_or_else(|| Err(LoiAi::moi("rate_limited", "AI đang đông khách"))) {
             Ok((d, _)) => {
                 let mut n = 0;
                 self.sua(|da| {
@@ -906,7 +916,7 @@ impl May {
             Err(e) if e.chi_may() => {
                 self.buoc(DUYET, Tt::Bo, "Bước này cần AI trên mạng. Bạn xem lướt từng cảnh giúp mình");
             }
-            Err(e) => self.buoc(DUYET, Tt::Hong, format!("{}. Video vẫn dùng được", e.chu)),
+            Err(e) => self.buoc(DUYET, Tt::Bo, format!("{}. App bỏ qua bước này, video vẫn dùng được", e.chu)),
         }
         Ok(())
     }

@@ -1,4 +1,4 @@
-//! Dựng app ra thư mục `trang/`: biên dịch Rust sang WebAssembly rồi chép tài nguyên cạnh nó.
+//! Dựng bản xem thử trên trang claude.ai ra thư mục `trang/`: biên dịch Rust sang WebAssembly rồi chép tài nguyên cạnh nó.
 use crate::{dung, goc};
 use std::{fs, io, path::Path, process::Command};
 
@@ -75,5 +75,4 @@ pub fn xay(nhanh: bool) {
     if !g.join("app/giong/muc_luc.json").exists() {
         println!("Chưa có bộ giọng đọc. Chạy `cargo giong` rồi `cargo xay` lại để nghe được giọng.");
     }
-    println!("Mở app: cargo mo");
 }

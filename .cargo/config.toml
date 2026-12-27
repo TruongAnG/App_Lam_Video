@@ -1,7 +1,7 @@
 [alias]
-xay = "run --release -q -p cong_cu -- xay"
+xay = "run --release -q -p cong_cu --features trang -- xay"
 giong = "run --release -q -p cong_cu -- giong"
-mo = "run --release -q -p cong_cu -- mo"
+mo = "run --release -p ung_dung"
 dong_goi = "run --release -q -p cong_cu -- dong_goi"
 
 [target.wasm32-unknown-unknown]

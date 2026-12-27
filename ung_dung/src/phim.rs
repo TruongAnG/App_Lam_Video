@@ -57,14 +57,69 @@ pub use win::MayGhi;
 #[cfg(windows)]
 mod win {
     use super::*;
+    use std::{ffi::c_void, mem::transmute, ptr::null_mut, sync::OnceLock};
     use tieng::HZ;
     use windows::{
-        core::{Interface, GUID, HSTRING},
+        core::{Error, Interface, GUID, HRESULT, HSTRING},
         Win32::{
             Media::MediaFoundation::*,
             System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED},
         },
     };
+    use windows_sys::{
+        w,
+        Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32},
+    };
+
+    type Ra = *mut *mut c_void;
+    /// Các hàm mở đầu của phần phim ảnh. Nạp lúc cần chứ không gắn sẵn vào app: Windows bản N không có hai tệp này,
+    /// gắn sẵn thì ở đó app không mở lên nổi.
+    struct Ham {
+        bat: unsafe extern "system" fn(u32, u32) -> HRESULT,
+        tat: unsafe extern "system" fn() -> HRESULT,
+        thuoc_tinh: unsafe extern "system" fn(Ra, u32) -> HRESULT,
+        kieu: unsafe extern "system" fn(Ra) -> HRESULT,
+        vung: unsafe extern "system" fn(u32, Ra) -> HRESULT,
+        mau: unsafe extern "system" fn(Ra) -> HRESULT,
+        ghi: unsafe extern "system" fn(*const u16, *mut c_void, *mut c_void, Ra) -> HRESULT,
+    }
+    fn ham() -> windows::core::Result<&'static Ham> {
+        static H: OnceLock<Option<Ham>> = OnceLock::new();
+        let h = H.get_or_init(|| {
+            // SAFETY: chỉ nạp từ thư mục hệ thống, và kiểu của từng hàm đúng như tài liệu của Windows
+            unsafe {
+                let a = LoadLibraryExW(w!("mfplat.dll"), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+                let b = LoadLibraryExW(w!("mfreadwrite.dll"), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+                if a.is_null() || b.is_null() {
+                    return None;
+                }
+                let lay = |m, ten: &std::ffi::CStr| GetProcAddress(m, ten.as_ptr().cast());
+                Some(Ham {
+                    bat: transmute::<unsafe extern "system" fn() -> isize, _>(lay(a, c"MFStartup")?),
+                    tat: transmute::<unsafe extern "system" fn() -> isize, _>(lay(a, c"MFShutdown")?),
+                    thuoc_tinh: transmute::<unsafe extern "system" fn() -> isize, _>(lay(a, c"MFCreateAttributes")?),
+                    kieu: transmute::<unsafe extern "system" fn() -> isize, _>(lay(a, c"MFCreateMediaType")?),
+                    vung: transmute::<unsafe extern "system" fn() -> isize, _>(lay(a, c"MFCreateMemoryBuffer")?),
+                    mau: transmute::<unsafe extern "system" fn() -> isize, _>(lay(a, c"MFCreateSample")?),
+                    ghi: transmute::<unsafe extern "system" fn() -> isize, _>(lay(b, c"MFCreateSinkWriterFromURL")?),
+                })
+            }
+        });
+        // không thấy tệp hay hàm nào thì báo như Windows vẫn báo: thiếu mô-đun
+        h.as_ref().ok_or(Error::from_hresult(HRESULT(0x8007_007Eu32 as i32)))
+    }
+    /// Nhận đối tượng do một hàm ở trên tạo ra
+    ///
+    /// # Safety
+    /// `f` phải ghi vào con trỏ một đối tượng đúng kiểu `T` khi báo thành công
+    unsafe fn nhan<T: Interface>(f: impl FnOnce(Ra) -> HRESULT) -> windows::core::Result<T> {
+        let mut p = null_mut();
+        f(&mut p).ok()?;
+        if p.is_null() {
+            return Err(Error::from_hresult(HRESULT(0x8000_4003u32 as i32)));
+        }
+        Ok(T::from_raw(p))
+    }
 
     fn bo_nen(e: windows::core::Error) -> Hong {
         Hong::BoNen(format!("{} 0x{:08X}", e.message().trim(), e.code().0 as u32))
@@ -76,7 +131,7 @@ mod win {
             // SAFETY: gọi cặp bật và tắt trên cùng một luồng, xem Drop
             unsafe {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-                if let Err(e) = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) {
+                if let Err(e) = ham().and_then(|h| (h.bat)(MF_VERSION, MFSTARTUP_NOSOCKET).ok()) {
                     CoUninitialize();
                     return Err(thieu(e));
                 }
@@ -88,7 +143,7 @@ mod win {
         fn drop(&mut self) {
             // SAFETY: chỉ tạo được sau khi đã bật xong
             unsafe {
-                let _ = MFShutdown();
+                let _ = ham().map(|h| (h.tat)());
                 CoUninitialize();
             }
         }
@@ -103,7 +158,8 @@ mod win {
     fn kieu(chinh: &GUID, phu: &GUID) -> windows::core::Result<IMFMediaType> {
         // SAFETY: đối tượng COM do Windows tạo, dùng đúng kiểu
         unsafe {
-            let t = MFCreateMediaType()?;
+            let h = ham()?;
+            let t: IMFMediaType = nhan(|p| (h.kieu)(p))?;
             t.SetGUID(&MF_MT_MAJOR_TYPE, chinh)?;
             t.SetGUID(&MF_MT_SUBTYPE, phu)?;
             Ok(t)
@@ -112,13 +168,14 @@ mod win {
     fn mau(b: &[u8], luc: i64, dai: i64) -> windows::core::Result<IMFSample> {
         // SAFETY: vùng nhớ khoá được dài đúng `b.len()` byte, chép xong mới mở khoá
         unsafe {
-            let d = MFCreateMemoryBuffer(b.len() as u32)?;
+            let h = ham()?;
+            let d: IMFMediaBuffer = nhan(|p| (h.vung)(b.len() as u32, p))?;
             let mut p = std::ptr::null_mut();
             d.Lock(&mut p, None, None)?;
             std::ptr::copy_nonoverlapping(b.as_ptr(), p, b.len());
             d.Unlock()?;
             d.SetCurrentLength(b.len() as u32)?;
-            let s = MFCreateSample()?;
+            let s: IMFSample = nhan(|p| (h.mau)(p))?;
             s.AddBuffer(&d)?;
             s.SetSampleTime(luc)?;
             s.SetSampleDuration(dai)?;
@@ -143,13 +200,13 @@ mod win {
             // SAFETY: mọi đối tượng đều do Windows tạo và còn sống trong lúc gọi
             let r = unsafe {
                 (|| -> windows::core::Result<_> {
-                    let mut a = None;
-                    MFCreateAttributes(&mut a, 3)?;
-                    let a = a.unwrap();
+                    let h = ham()?;
+                    let a: IMFAttributes = nhan(|p| (h.thuoc_tinh)(p, 3))?;
                     a.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, !mem as u32)?;
                     a.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 0)?;
                     a.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
-                    let g = MFCreateSinkWriterFromURL(&HSTRING::from(tep), None, &a)?;
+                    let ten = HSTRING::from(tep);
+                    let g: IMFSinkWriter = nhan(|p| (h.ghi)(ten.as_ptr(), null_mut(), a.as_raw(), p))?;
                     let chung = |t: &IMFMediaType| -> windows::core::Result<()> {
                         t.SetUINT64(&MF_MT_FRAME_SIZE, cap(co.w, co.h))?;
                         t.SetUINT64(&MF_MT_FRAME_RATE, cap(co.nhip, 1))?;

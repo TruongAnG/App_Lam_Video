@@ -1,8 +1,11 @@
-**Cách mở**
+**Cách cài**
 
-1. Tải `Xuong-video-windows.zip` ở dưới, bấm chuột phải vào tệp, chọn **Giải nén tất cả** (Extract All).
-2. Mở thư mục vừa giải nén, bấm đúp `Xuong-video.exe`.
+1. Tải tệp `Cai-Xuong-video.exe` ở dưới (chừng 290 MB). Các tệp `.zip` và `ban.json` là để app tự cập nhật, bạn không cần tải.
+2. Bấm đúp tệp vừa tải, bấm **Cài đặt**. Cài xong app tự mở.
 3. Nếu Windows hiện khung xanh "Windows protected your PC", bấm **More info** rồi **Run anyway**. Khung này hiện vì app chưa mua chữ ký số.
-4. App tự tìm AI miễn phí, không cần khoá. Muốn dùng không giới hạn thì bấm nút AI ở góc trên, tải AI về chạy ngay trong máy (2,6 GB).
 
-Cần Windows 10 hoặc 11, có Edge hoặc Chrome.
+App tự tìm AI miễn phí, không cần khoá. Có bản mới thì app tự tải, lần mở sau là dùng.
+
+Muốn gỡ: vào **Cài đặt** trong app, bấm **Gỡ app**, hoặc gỡ trong mục Ứng dụng của Windows như mọi phần mềm khác. App, khoá AI và dữ liệu của app bị xoá hết, video đã xuất thì vẫn còn trừ khi bạn chọn xoá luôn.
+
+Cần Windows 10 hoặc 11 bản 64 bit. Không cần card đồ hoạ rời, không cần cài thêm gì.
