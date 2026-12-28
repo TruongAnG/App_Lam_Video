@@ -242,6 +242,32 @@ fn y_chu(t: &TuLieu) -> String {
         .join("\n")
 }
 
+/// Link viết gọn lại để so hai link có phải một trang không
+fn gon_link(s: &str) -> String {
+    let s = s.trim().trim_start_matches("https://").trim_start_matches("http://").trim_start_matches("www.");
+    let s = s.split('#').next().unwrap_or(s).trim_end_matches('/').as_bytes();
+    let (mut ra, mut i) = (vec![], 0);
+    while i < s.len() {
+        let ma = s.get(i + 1..i + 3).filter(|_| s[i] == b'%').and_then(|h| std::str::from_utf8(h).ok());
+        let ma = ma.and_then(|h| u8::from_str_radix(h, 16).ok());
+        ra.push(ma.unwrap_or(s[i]));
+        i += if ma.is_some() { 3 } else { 1 };
+    }
+    String::from_utf8_lossy(&ra).to_lowercase()
+}
+/// Bản tải về tự tra nên biết rõ đã đọc những trang nào. AI ghi link khác là nó tự đặt ra, nên bỏ link đó đi.
+fn bo_nguon_la<'a>(y: &mut [Y], co: impl Iterator<Item = &'a (String, String)>) {
+    let co: Vec<String> = co.map(|n| gon_link(&n.1)).collect();
+    // Google tự tìm thì chỉ trả về link trung gian, không so được
+    if !crate::ai::ban_tai_ve() || co.iter().any(|l| l.contains("grounding-api-redirect")) {
+        return;
+    }
+    for y in y.iter_mut().filter(|y| y.nguon.starts_with("http") && !co.contains(&gon_link(&y.nguon))) {
+        y.nguon.clear();
+        y.ten_nguon.clear();
+    }
+}
+
 fn p_tim(de: &De, them: &[String]) -> String {
     format!("{VAI}
 Bạn là NGƯỜI TÌM TƯ LIỆU. Hôm nay là {}.
@@ -720,6 +746,9 @@ impl May {
                     let q = Hoi { moi: d.moi, ..Hoi::moi(p_tim(&d, &them)).nhe(nhe::tim(&d)).tim(true).huy(h) };
                     let (mut t, ng) = hoi_hai::<TuLieu>(q, nhe::doc_tim, None).await?;
                     t.y.retain(|y| !y.noi.trim().is_empty());
+                    let cua_ban =
+                        self.s.lam.with_untracked(|l| l.as_ref().map(|l| l.nguon.clone()).unwrap_or_default());
+                    bo_nguon_la(&mut t.y, ng.iter().chain(&cua_ban));
                     let trang: std::collections::BTreeSet<&str> =
                         t.y.iter()
                             .map(|y| y.nguon.as_str())
@@ -730,7 +759,16 @@ impl May {
                         let ghi = "Không tìm được trang nào hợp, nên kịch bản chỉ nói điều chắc chắn";
                         self.buoc(TIM, Tt::Bo, format!("{da_doc}{ghi}"));
                     } else {
-                        self.buoc(TIM, Tt::Xong, format!("{da_doc}Giữ {} ý từ {} trang", t.y.len(), trang.len()));
+                        // Wikipedia có trang ghi chuyện từng ngày, các bài còn lại của nó không phải tin mới
+                        let tin = |u: &&str| !u.contains("wikipedia.org/") || u.contains("Current_events");
+                        let ghi = match (t.y.len(), trang.len()) {
+                            (n, 0) => format!("Không tra được trang nào, nên chỉ dùng {n} điều AI đã biết"),
+                            (n, m) if d.moi && !trang.iter().any(tin) => {
+                                format!("Chưa thấy tin nào trong 30 ngày qua, nên giữ {n} ý từ {m} bài Wikipedia")
+                            }
+                            (n, m) => format!("Giữ {n} ý từ {m} trang"),
+                        };
+                        self.buoc(TIM, Tt::Xong, format!("{da_doc}{ghi}"));
                     }
                     self.lam(|l| {
                         let y = t.y.iter().filter(|y| y.nguon.starts_with("http"));
@@ -1183,6 +1221,28 @@ mod thu {
     use super::*;
     use crate::ai::doc_json;
 
+    #[test]
+    fn nguon_la() {
+        let y = |l: &str| Y { noi: "ý".into(), nguon: l.into(), ten_nguon: "tên".into(), chac: "cao".into() };
+        let co = |l: &str| ("tên".to_string(), l.to_string());
+        let that = [co("https://vi.wikipedia.org/wiki/M%C3%A8o"), co("https://a.vn/bai/")];
+        let mut v = [
+            y("https://vi.wikipedia.org/wiki/Mèo#Tên"),
+            y("http://www.a.vn/bai"),
+            y("https://a.vn/bai-khac"),
+            y("https://a.vn/100%"),
+            y(""),
+        ];
+        bo_nguon_la(&mut v, that.iter());
+        assert_eq!(v.iter().map(|y| !y.nguon.is_empty()).collect::<Vec<_>>(), [true, true, false, false, false]);
+        assert_eq!((v[0].ten_nguon.as_str(), v[2].ten_nguon.as_str(), v[2].noi.as_str()), ("tên", "", "ý"));
+        // Google tự tìm thì giữ nguyên, vì link nó trả về không so được
+        let mut v = [y("https://a.vn/x")];
+        bo_nguon_la(&mut v, [co("https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc")].iter());
+        assert_eq!(v[0].nguon, "https://a.vn/x");
+        bo_nguon_la(&mut v, [].iter());
+        assert_eq!(v[0].nguon, "");
+    }
     #[test]
     fn hinh_lech_ma() {
         let can: Vec<CanVe> = [("v0_hat", "Hạt bụi"), ("v1_giot", "Giọt nước")]

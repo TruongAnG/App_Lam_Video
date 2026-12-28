@@ -242,7 +242,7 @@ pub fn ngay_may(ms: f64) -> (i64, u32, u32) {
     ngay_tu(((ms / 60_000.0) as i64 + lech_gio()).div_euclid(1440))
 }
 /// Đổi số ngày kể từ 1/1/1970 ra năm, tháng, ngày
-fn ngay_tu(so: i64) -> (i64, u32, u32) {
+pub fn ngay_tu(so: i64) -> (i64, u32, u32) {
     let z = so + 719_468;
     let ky = z.div_euclid(146_097);
     let n = z.rem_euclid(146_097);

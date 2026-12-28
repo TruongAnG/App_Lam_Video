@@ -69,7 +69,7 @@ Máy có card đồ hoạ thì lưu nhanh hơn, vì app dùng luôn bộ nén ph
 
 - **Viết, soát, vẽ, trả lời**: các AI miễn phí trên mạng do app tự tìm, cộng với khoá của bạn nếu có. Hết lượt thì app tự đổi con khác, cuối cùng là
   AI chạy ngay trong máy.
-- **Tìm tư liệu**: Google nếu khoá cho phép, không thì Wikipedia và tin báo của GDELT. App đọc được link bạn dán.
+- **Tìm tư liệu**: Google nếu khoá cho phép, không thì Wikipedia. Khi bạn chọn chỉ lấy chuyện trong 30 ngày qua, app hỏi kho tin GDELT và trang ghi chuyện từng ngày của Wikipedia; hai nơi đều không có thì app nói rõ là đang dùng bài bách khoa. App đọc được link bạn dán.
 - **Video đang làm** nằm trên máy bạn.
 
 ### AI miễn phí app tự tìm
