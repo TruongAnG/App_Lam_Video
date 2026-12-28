@@ -6,7 +6,7 @@ không chạy qua trình duyệt.
 Bạn gõ đề tài (hoặc dán bài, đưa link, ảnh, tệp chữ), app chia cảnh, chọn hình, đọc giọng, thêm nhạc và tiếng động,
 rồi xuất ra tệp MP4. Video dọc, vuông hay ngang đều được.
 
-![Màn hình chính của app](app/man_hinh.jpg)
+![App đang mở trên Windows](app/man_hinh.jpg)
 
 Vài video mẫu làm bằng app:
 
@@ -38,17 +38,17 @@ Máy văn phòng bình thường là đủ, không cần card rời.
 | Card đồ hoạ | Card liền trong máy là đủ. Không có card nào thì app tự vẽ bằng bộ xử lý |
 | Ổ đĩa | Chừng 300 MB cho app, thêm chỗ cho video |
 
-Đo trên máy thử của GitHub, thuộc loại yếu: 2 luồng xử lý, RAM 8 GB, không có card đồ hoạ.
+Đo hai lần trên máy thử của GitHub, thuộc loại yếu: 2 luồng xử lý, RAM 8 GB, không có card đồ hoạ.
 
 | Việc | Đo được |
 |---|---|
 | Bấm mở tới lúc dùng được | 0,4 giây |
 | Bộ nhớ lúc mới mở | 100 MB |
-| Bộ nhớ lúc nặng nhất, khi đọc giọng | chừng 660 MB, đọc cả ba thứ tiếng liền nhau thì 920 MB. Nghỉ vài phút là app trả lại, còn dưới 100 MB |
+| Bộ nhớ lúc nặng nhất, khi đọc giọng | chừng 670 MB, đọc cả ba thứ tiếng liền nhau thì 930 MB. Nghỉ vài phút là app trả lại, còn dưới 100 MB |
 | Bộ xử lý khi để yên | 0,2 % |
-| Bộ xử lý khi đang xem video | 29 %, cửa sổ chạy 59 khung hình mỗi giây |
-| Đọc giọng cho 19 giây lời | 8 giây |
-| Lưu video 18 giây ở 1080p | 20 giây |
+| Bộ xử lý khi đang xem video | 20 đến 29 %, cửa sổ chạy 59 khung hình mỗi giây |
+| Đọc giọng cho 19 giây lời | 5 đến 8 giây |
+| Lưu video 18 giây ở 1080p | 20 đến 31 giây |
 | Từ một câu đề tài tới video gần một phút có giọng, AI miễn phí làm hết | 3 đến 4 phút |
 
 Máy có card đồ hoạ thì lưu nhanh hơn, vì app dùng luôn bộ nén phim của card.
