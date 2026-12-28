@@ -165,13 +165,16 @@ fn go(dan: &Dan, app: PathBuf, du_lieu: PathBuf) -> Result<(), String> {
         cai::go(&app, &du_lieu, dan.co("--ca-video").then_some(phim.as_path()))?
     } else {
         let con = Arc::new(Mutex::new(None));
-        let (c, ten) = (con.clone(), format!("Gỡ {TEN}"));
-        mo_cua_so_nho(&ten, 520.0, |x| CuaGo::moi(&x.egui_ctx, app, du_lieu, phim, c))
+        let (c, ten, p) = (con.clone(), format!("Gỡ {TEN}"), phim.clone());
+        mo_cua_so_nho(&ten, 520.0, |x| CuaGo::moi(&x.egui_ctx, app, du_lieu, p, c))
             .map_err(|e| format!("Không mở được cửa sổ gỡ app: {e}.\n\n{LOI_CUA_SO}"))?;
         let x = con.lock().map(|mut c| c.take()).unwrap_or_default();
         x
     };
     if let Some(t) = con {
+        xuat::don_do_dang(&phim);
+        // chỉ xoá được khi trong đó không còn video nào
+        let _ = std::fs::remove_dir(&phim);
         cai::don_tep_cuoi(&t);
     }
     Ok(())
@@ -183,6 +186,7 @@ fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
     }
     let _ = std::fs::create_dir_all(&du_lieu);
     bat_loi(du_lieu.clone());
+    xuat::don_do_dang(&xuat::noi_luu());
     if app.join(goi::TEP).is_file() {
         match goi::ap_dung(app) {
             // vừa thay xong thì tệp đang chạy là bản cũ, mở lại bằng bản mới

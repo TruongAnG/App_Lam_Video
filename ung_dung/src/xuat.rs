@@ -106,6 +106,16 @@ fn thu_muc_video() -> Option<PathBuf> {
 fn thu_muc_video() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Videos"))
 }
+/// Đầu tên của tệp đang lưu dở. Lưu trọn vẹn rồi mới đổi sang tên thật.
+const DO_DANG: &str = ".dang_xuat_";
+/// Dọn tệp lưu dở còn lại từ những lần app hay máy bị tắt ngang
+pub fn don_do_dang(d: &Path) {
+    for f in std::fs::read_dir(d).into_iter().flatten().flatten() {
+        if f.file_name().to_string_lossy().starts_with(DO_DANG) {
+            let _ = std::fs::remove_file(f.path());
+        }
+    }
+}
 /// Tên chưa ai dùng trong thư mục: «Mèo.mp4», rồi «Mèo (2).mp4»
 fn cho_trong(d: &Path, ten: &str) -> PathBuf {
     (1..)
@@ -297,7 +307,7 @@ impl May {
         let (da, moc) = (self.s.da.get(), self.s.moc.get());
         let (w, h) = da.co(canh);
         let d = noi_luu();
-        let tam = d.join(format!(".dang_xuat_{}.mp4", std::process::id()));
+        let tam = d.join(format!("{DO_DANG}{}.mp4", std::process::id()));
         let (d2, tam2) = (d.clone(), tam.clone());
         lam_nen(move || {
             let _ = std::fs::remove_file(tam2);
@@ -350,6 +360,21 @@ impl May {
 #[cfg(test)]
 mod thu {
     use super::*;
+    #[test]
+    fn tat_ngang_luc_luu() {
+        let d = crate::goi::thu::thu_muc("do_dang");
+        std::fs::create_dir_all(&d).unwrap();
+        for t in [".dang_xuat_12.mp4", ".dang_xuat_9.tieng.wav", "Mèo.mp4", "ghi chú.txt"] {
+            std::fs::write(d.join(t), "x").unwrap();
+        }
+        don_do_dang(&d);
+        let mut con: Vec<_> = std::fs::read_dir(&d).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+        con.sort();
+        assert_eq!(con, ["Mèo.mp4", "ghi chú.txt"]);
+        std::fs::remove_dir_all(&d).unwrap();
+        // thư mục chưa có thì thôi
+        don_do_dang(&d);
+    }
     #[test]
     fn ten_tep_windows() {
         for (a, b) in [

@@ -320,6 +320,8 @@ Buoc 'Cửa sổ gỡ app' {
 Buoc 'Gỡ sạch' {
     $video = "$([Environment]::GetFolderPath('MyVideos'))\Xưởng video"
     $soVideo = @(Get-ChildItem $video -File -ErrorAction Ignore).Count
+    # như lần trước máy bị tắt ngang lúc đang lưu video
+    Set-Content "$video\.dang_xuat_1.mp4" 'do dang'
     $lenh = (Get-ItemProperty $So).QuietUninstallString
     Write-Host $lenh
     Dung ($lenh -match '^"(.+)" (.+)$') 'câu lệnh gỡ sai dạng'
