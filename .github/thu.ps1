@@ -47,6 +47,12 @@ public static class Tay {
     }, IntPtr.Zero);
     return ra;
   }
+  [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr h, int ma);
+  // bấm một nút trong hộp thoại của Windows theo mã của nó; 1 là nút đồng ý
+  public static bool BamNut(IntPtr hop, int ma) {
+    var n = GetDlgItem(hop, ma);
+    return n != IntPtr.Zero && PostMessageW(n, 0xF5, IntPtr.Zero, IntPtr.Zero);
+  }
   // như bấm dấu X ở góc cửa sổ
   public static bool BamX(IntPtr h) { return PostMessageW(h, 0x112, (IntPtr)0xF060, IntPtr.Zero); }
   static void Gui(ushort vk, ushort scan, uint co) {
@@ -77,6 +83,8 @@ public static class Tay {
 
 function Buoc([string]$Ten, [scriptblock]$Viec) {
     Write-Host "::group::$Ten"
+    # buông mọi tay nắm tới các lần chạy trước, còn giữ thì Windows chưa cho xoá tệp chạy
+    [GC]::Collect(); [GC]::WaitForPendingFinalizers()
     $t = Get-Date
     try { & $Viec; $kq = 'được' } catch {
         $kq = "HỎNG: $($_.Exception.Message)"
@@ -154,35 +162,54 @@ function Tim($H, [string]$Ten, [string[]]$Ma) {
         if ($x) { return $x }
     }
 }
+# kể những gì đang hiện trên cửa sổ, để đọc được ngay trong nhật ký
+function Ke($H) {
+    try { $ds = [Windows.Automation.AutomationElement]::FromHandle($H).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) }
+    catch { Write-Host "  không đọc được cửa sổ: $_"; return }
+    foreach ($x in @($ds) | Select-Object -First 70) {
+        try { $y = $x.Current } catch { continue }
+        Write-Host "  $($y.ControlType.ProgrammaticName -replace '^ControlType\.') mã «$($y.AutomationId)» lớp «$($y.ClassName)» tên «$($y.Name)» $(if (-not $y.IsEnabled) { '(mờ)' })"
+    }
+}
 function Bam_Vao($H, [string]$Ten, [string[]]$Ma) {
     $script:nut = $null
     $null = Cho_Toi "nút «$Ten$Ma»" 20 { $script:nut = Tim $H $Ten $Ma; $script:nut -and $script:nut.Current.IsEnabled }
     $k = $script:nut.Current.BoundingRectangle
     [Tay]::Bam([int]($k.X + $k.Width / 2), [int]($k.Y + $k.Height / 2))
 }
-# bấm «Chọn chỗ khác» trong bộ cài, rồi gõ đường dẫn vào hộp chọn thư mục của Windows
+# bấm «Chọn chỗ khác» trong bộ cài rồi chỉ hộp chọn thư mục của Windows tới thư mục đó
 function Chon_Cho($C, [string]$ThuMuc) {
     $o_ten = '1152', '1148'
-    $null = [Tay]::SetForegroundWindow($C.H)
-    Bam_Vao $C.H 'Chọn chỗ khác'
-    $script:hop = [IntPtr]::Zero
-    $null = Cho_Toi 'hộp chọn thư mục' 30 {
-        $script:hop = [Tay]::CuaSo($C.P.Id)
-        $script:hop -ne $C.H -and $script:hop -ne [IntPtr]::Zero -and (Tim $script:hop '' $o_ten)
+    foreach ($cach in 'gõ phím', 'đặt chữ', 'gõ phím') {
+        $null = [Tay]::SetForegroundWindow($C.H)
+        Bam_Vao $C.H 'Chọn chỗ khác'
+        $script:hop = [IntPtr]::Zero
+        $null = Cho_Toi 'hộp chọn thư mục' 30 {
+            $script:hop = [Tay]::CuaSo($C.P.Id)
+            $script:hop -ne $C.H -and $script:hop -ne [IntPtr]::Zero -and (Tim $script:hop '' $o_ten)
+        }
+        Start-Sleep 1
+        Bam_Vao $script:hop '' $o_ten
+        $v = $null
+        $null = (Tim $script:hop '' $o_ten).TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$v)
+        if ($v) { Write-Host "ô thư mục đang có «$($v.Current.Value)»"; $v.SetValue($(if ($cach -eq 'đặt chữ') { $ThuMuc } else { '' })) }
+        if ($cach -eq 'gõ phím') { [Tay]::Chu($ThuMuc) }
+        Start-Sleep 1
+        if ($v) { Write-Host "$cach xong, ô thư mục có «$($v.Current.Value)»" }
+        Chup "hop_thu_muc_$($ThuMuc.Substring(0, 1))"
+        # bấm lần đầu có khi chỉ đi vào thư mục đó, bấm lần nữa mới là chọn; nút không ăn thì gõ Enter
+        foreach ($lan in 1..6) {
+            $script:hop = [Tay]::CuaSo($C.P.Id)
+            if ($script:hop -eq $C.H) { break }
+            if ($lan % 3 -eq 0) { [Tay]::Phim(13); Write-Host "lần ${lan}: gõ Enter" }
+            else { Write-Host "lần ${lan}: bấm nút chọn, $([Tay]::BamNut($script:hop, 1))" }
+            Start-Sleep 2
+        }
+        if ([Tay]::CuaSo($C.P.Id) -ne $C.H) { Ke $script:hop; throw 'hộp chọn thư mục không đóng' }
+        try { $null = Cho_Toi 'đường dẫn mới' 10 { Tim $C.H "Cài vào $ThuMuc\XuongVideo" }; Start-Sleep 1; Ke $C.H; return }
+        catch { Write-Host "chọn bằng cách $cach chưa được"; Ke $C.H }
     }
-    Start-Sleep 1
-    Bam_Vao $script:hop '' $o_ten
-    [Tay]::Chu($ThuMuc)
-    Start-Sleep 1
-    Chup "hop_thu_muc_$($ThuMuc.Substring(0, 1))"
-    # nút «Select Folder»; lần đầu có khi chỉ đi vào thư mục đó, bấm lần nữa mới là chọn
-    foreach ($lan in 1..4) {
-        $n = Tim $script:hop '' '1'
-        if ([Tay]::CuaSo($C.P.Id) -eq $C.H -or -not $n) { break }
-        try { $n.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { Write-Host "bấm lần ${lan}: $_" }
-        Start-Sleep 2
-    }
-    Dung ([Tay]::CuaSo($C.P.Id) -eq $C.H) 'hộp chọn thư mục không đóng'
+    throw "không chọn được $ThuMuc"
 }
 # app nằm đúng chỗ, lối tắt và danh sách ứng dụng của Windows đều trỏ về đó
 function Dung_Cho([string]$Cho) {
@@ -370,20 +397,22 @@ Buoc 'Chọn nơi cài, chuyển app sang ổ khác' {
         $null = New-Item -ItemType Directory -Force "$DuLieu\ai"
         [IO.File]::WriteAllBytes($ai, [byte[]]::new(5MB))
     }
+    # ổ kia của máy thử nhỏ, không đủ chỗ cho AI thật thì thay bằng một tệp vừa phải
+    $trong = [IO.DriveInfo]::new($o).AvailableFreeSpace
+    if ($trong -lt (Get-Item $ai).Length + 1GB) { [IO.File]::WriteAllBytes($ai, [byte[]]::new(300MB)) }
     $nang = (Get-Item $ai).Length
+    Write-Host "ổ $o còn $([math]::Round($trong / 1MB)) MB, AI $([math]::Round($nang / 1MB)) MB"
     $null = Mo "$Ban\Cai-Xuong-video.exe"
     $c = Cua_So 'Cai-Xuong-video'
+    $null = $c.P.Handle
     $null = Cho_Toi 'bộ cài thấy app đang có' 30 { Tim $c.H "Cài vào $MacDinh" }
     # chỗ của riêng Windows thì bộ cài nói lý do và không cho cài
     Chon_Cho $c $env:ProgramFiles
-    $null = Cho_Toi 'đường dẫn mới' 15 { Tim $c.H "Cài vào $env:ProgramFiles\XuongVideo" }
-    Start-Sleep 1
     Chup 'cho_khong_cai_duoc'
-    Dung (-not (Tim $c.H 'Cài đặt').Current.IsEnabled) 'chỗ không cài được mà nút Cài đặt vẫn bấm được'
+    $n = Tim $c.H 'Cài đặt'
+    Dung ($n -and -not $n.Current.IsEnabled) 'chỗ không cài được mà nút Cài đặt vẫn bấm được'
     Dung (-not (Test-Path "$env:ProgramFiles\XuongVideo")) 'chưa cài mà đã tạo thư mục'
     Chon_Cho $c $thu_muc
-    $null = Cho_Toi 'đường dẫn mới' 15 { Tim $c.H "Cài vào $moi" }
-    Start-Sleep 1
     Chup 'chon_cho_khac'
     $t = Get-Date
     Bam_Vao $c.H 'Cài đặt'
