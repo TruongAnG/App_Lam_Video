@@ -69,23 +69,6 @@ jobs:
           name: ket-qua-thu
           path: ${{ runner.temp }}/thu
           retention-days: 7
-      - name: In ảnh màn hình ra nhật ký (tạm)
-        if: success() || failure()
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          $ma = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
-          $chat = New-Object Drawing.Imaging.EncoderParameters 1
-          $chat.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 72L
-          foreach ($t in Get-ChildItem $env:RUNNER_TEMP/thu -Filter *.png -Recurse | Sort-Object LastWriteTime -Descending | Select-Object -First 24) {
-            $a = [Drawing.Image]::FromFile($t.FullName)
-            $ti = [math]::Min(1, 1600 / $a.Width)
-            $b = New-Object Drawing.Bitmap $a, ([int]($a.Width * $ti)), ([int]($a.Height * $ti))
-            $m = New-Object IO.MemoryStream
-            $b.Save($m, $ma, $chat)
-            "ANH-DAU $($t.Name)"
-            [Convert]::ToBase64String($m.ToArray()) -split '(.{1000})' | Where-Object { $_ }
-            "ANH-CUOI"
-          }
       - name: Hỏi thử Wikipedia, kho tin và AI trong máy thật
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true

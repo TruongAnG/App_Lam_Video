@@ -26,6 +26,33 @@ lần mở sau. Bấm **Dùng bản mới** thì đổi ngay. Không thích thì
 đang làm dở và mọi cài đặt đều bị xoá. Video đã xuất thì được giữ lại, trừ khi bạn chọn xoá luôn. Muốn giữ app mà chỉ xoá dữ liệu thì bấm
 **Xoá sạch dữ liệu**.
 
+## Máy cỡ nào thì chạy được
+
+Máy văn phòng bình thường là đủ, không cần card rời.
+
+| Cần gì | Mức |
+|---|---|
+| Windows | 10 hoặc 11, bản 64 bit |
+| RAM | 8 GB thì thoải mái. Máy 4 GB thì app tự đọc giọng từng câu một và trả bộ nhớ sớm hơn |
+| Bộ xử lý | 2 nhân là chạy, kể cả đời cũ không có AVX. Càng nhiều nhân thì đọc giọng và lưu video càng nhanh |
+| Card đồ hoạ | Card liền trong máy là đủ. Không có card nào thì app tự vẽ bằng bộ xử lý |
+| Ổ đĩa | Chừng 300 MB cho app, thêm chỗ cho video |
+
+Đo trên máy thử của GitHub, thuộc loại yếu: 2 luồng xử lý, RAM 8 GB, không có card đồ hoạ.
+
+| Việc | Đo được |
+|---|---|
+| Bấm mở tới lúc dùng được | 0,4 giây |
+| Bộ nhớ lúc mới mở | 100 MB |
+| Bộ nhớ lúc nặng nhất, khi đọc giọng | chừng 660 MB, đọc cả ba thứ tiếng liền nhau thì 920 MB. Nghỉ vài phút là app trả lại, còn dưới 100 MB |
+| Bộ xử lý khi để yên | 0,2 % |
+| Bộ xử lý khi đang xem video | 29 %, cửa sổ chạy 59 khung hình mỗi giây |
+| Đọc giọng cho 19 giây lời | 8 giây |
+| Lưu video 18 giây ở 1080p | 20 giây |
+| Từ một câu đề tài tới video gần một phút có giọng, AI miễn phí làm hết | 3 đến 4 phút |
+
+Máy có card đồ hoạ thì lưu nhanh hơn, vì app dùng luôn bộ nén phim của card.
+
 ## Có gì trong app
 
 - **52 kiểu hình** chia theo 8 repo skill mà app học theo: người que, cắt giấy, phẳng rực màu, khối 3D, bản đồ, biểu đồ,
@@ -107,6 +134,12 @@ Mỗi lần nhánh `main` đổi, GitHub tự dựng, rồi cài, chạy, cập 
 `ung_dung/Cargo.toml` tăng thì bản mới được đưa lên trang tải về, và app đã cài ở các máy sẽ tự cập nhật theo. App chỉ tải được khi trang tải về mở cho
 mọi người xem. Muốn để trang đó ở repo khác thì đổi biến `XUONG_VIDEO_TRANG_TAI` trong `.github/workflows/windows.yml`.
 
+### Nhờ máy Windows của GitHub thử app
+
+Mở tab **Actions** của repo, chọn **Bản Windows**, bấm **Run workflow** rồi chọn nhánh muốn thử. GitHub mượn cho một máy Windows mới, dựng app, cài, bấm
+thử từng việc rồi xoá máy đó, mất chừng nửa tiếng. Xong thì kéo xuống cuối trang của lượt chạy: `Cai-Xuong-video` là bộ cài, `ket-qua-thu` là ảnh chụp
+màn hình và số đo. Máy này chỉ chạy theo lệnh đã viết sẵn. GitHub không cho dùng nó làm máy điều khiển từ xa.
+
 ### Bản xem thử trong claude.ai
 
 Thư mục `web/` là bản cũ hơn của giao diện, để đặt thành một trang riêng (artifact) trong claude.ai. App Windows không dùng tới nó.
@@ -141,7 +174,7 @@ Hình H.264 được nén bằng bộ nén có sẵn của Windows, có card đ�
 - **Thêm định dạng kể chuyện hoặc đổi tên giọng**: `chung/du_lieu.rs`.
 - **Dạy app khớp từ với hình**: `loi/src/tu_dien.rs`.
 
-Chạy các bài kiểm: `cargo test --release -p loi -p tieng -p giong -p nao -p ung_dung -p cong_cu`. Vẽ thử cả 52 kiểu hình với dữ liệu thiếu, thừa, sai đủ
+Chạy các bài kiểm: `cargo test --release -p loi -p tieng -p giong -p nao -p ve_mem -p ung_dung -p cong_cu`. Vẽ thử cả 52 kiểu hình với dữ liệu thiếu, thừa, sai đủ
 kiểu (chừng một phút): `cargo test --release -p cong_cu -- --ignored`. Để app tự chạy qua các việc chính rồi ghi lại số đo:
 `Xuong-video.exe --thu=<thư mục>`.
 

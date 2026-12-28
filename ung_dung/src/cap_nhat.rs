@@ -379,6 +379,28 @@ mod thu {
             fs::remove_dir_all(d).unwrap();
         }
     }
+    /// Hỏi GitHub thật: tệp ở trang tải về nằm sau một lần chuyển hướng sang máy chủ khác, đứt giữa chừng vẫn phải tải tiếp được
+    #[test]
+    #[ignore]
+    fn tai_tu_github_that() {
+        let d = thu_muc("github");
+        fs::create_dir_all(d.join("moi/tai")).unwrap();
+        let c = CapNhat::moi(d.clone(), None, "0.0.0");
+        let ten = "ripgrep-14.1.1-i686-pc-windows-msvc.zip";
+        let link = format!("https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/{ten}");
+        let ma = c.may.get(format!("{link}.sha256")).call().unwrap().body_mut().read_to_string().unwrap();
+        let sha = ma.split_whitespace().find(|x| x.len() == 64).unwrap().to_string();
+        let t = Tep { tep: ten.into(), nang: 1_918_749, sha };
+        c.tai(&link, &t, &|_| ()).unwrap();
+        OpenOptions::new().write(true).open(d.join("moi/tai").join(ten)).unwrap().set_len(700_000).unwrap();
+        let it_nhat = AtomicUsize::new(usize::MAX);
+        c.tai(&link, &t, &|n| {
+            it_nhat.fetch_min(n as usize, SeqCst);
+        })
+        .unwrap();
+        assert_eq!(it_nhat.load(SeqCst), 700_000, "tải tiếp chứ không tải lại từ đầu");
+        fs::remove_dir_all(d).unwrap();
+    }
     #[test]
     fn tep_bi_doi_thi_khong_nhan() {
         let (d, w) = (thu_muc("sai_ma"), thu_muc("trang_sai"));
