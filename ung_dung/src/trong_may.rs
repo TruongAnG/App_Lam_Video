@@ -36,7 +36,7 @@ impl Default for Kho {
         }
     }
 }
-const TEP: &str = "gemma-4-e2b.gguf";
+pub const TEP: &str = "gemma-4-e2b.gguf";
 /// Chia tệp thành khúc để tải nhiều luồng một lúc
 const KHUC: u64 = 32 << 20;
 const LUONG_TAI: usize = 4;

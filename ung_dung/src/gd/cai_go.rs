@@ -2,11 +2,14 @@
 use super::chung::*;
 use crate::{
     cai::{self, BoCai, DangCo},
-    goi, he,
+    goi, he, nhap,
 };
-use eframe::egui::{self, vec2, Margin, Rect, ScrollArea, Sense, Stroke, Ui, UiBuilder, ViewportCommand};
+use eframe::egui::{
+    self, accesskit::Role, pos2, vec2, CursorIcon, Margin, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder,
+    ViewportCommand, WidgetInfo,
+};
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU32, Ordering::*},
         mpsc, Arc,
@@ -95,32 +98,120 @@ fn bieu_tuong(ui: &Ui) -> Option<egui::TextureId> {
 }
 
 // ---------- cài ----------
+/// Chỗ định cài app
+struct Cho {
+    app: PathBuf,
+    /// cỡ của AI trong máy phải chép sang đó
+    ai: u64,
+    /// cài được không: ổ còn trống bao nhiêu, hoặc vì sao không được
+    duoc: Result<Option<u64>, String>,
+}
+impl Cho {
+    fn xem(bo: &BoCai, app: PathBuf, cu: Option<&Path>, du_lieu: &Path) -> Cho {
+        let ai = bo.ai_phai_chep(&app, cu, du_lieu);
+        Cho { duoc: cai::xem_noi(&app, du_lieu, bo.nang + ai), ai, app }
+    }
+}
 pub struct CuaCai {
     bo: Arc<BoCai>,
-    app: PathBuf,
+    cho: Cho,
     du_lieu: PathBuf,
-    /// bản đang có trên máy
-    cu: Option<String>,
+    /// app đang có trên máy nằm ở đâu, bản nào
+    cu: Option<(PathBuf, String)>,
     ngoai_man: bool,
     buoc: Buoc,
     viec: Option<Viec<bool>>,
+    /// đang mở hộp chọn thư mục
+    chon: Option<mpsc::Receiver<Option<Cho>>>,
 }
 impl CuaCai {
-    pub fn moi(c: &egui::Context, bo: BoCai, app: PathBuf, du_lieu: PathBuf) -> CuaCai {
+    pub fn moi(c: &egui::Context, bo: BoCai, app: PathBuf, cu: Option<PathBuf>, du_lieu: PathBuf) -> CuaCai {
         dat_dang(c);
-        let cu = cai::ban_da_cai(&app);
-        CuaCai { bo: Arc::new(bo), app, du_lieu, cu, ngoai_man: true, buoc: Buoc::Hoi, viec: None }
+        let cho = Cho::xem(&bo, app, cu.as_deref(), &du_lieu);
+        let cu = cu.and_then(|c| cai::ban_da_cai(&c).map(|b| (c, b)));
+        CuaCai { bo: Arc::new(bo), cho, du_lieu, cu, ngoai_man: true, buoc: Buoc::Hoi, viec: None, chon: None }
+    }
+    fn chon_cho(&mut self, ctx: &egui::Context) {
+        let (g, nhan) = mpsc::channel();
+        let (bo, dl, c) = (self.bo.clone(), self.du_lieu.clone(), ctx.clone());
+        let cu = self.cu.as_ref().map(|c| c.0.clone());
+        self.chon = Some(nhan);
+        nhap::chon_thu_muc("Chọn nơi cài Xưởng video", self.cho.app.clone(), move |p| {
+            let _ = g.send(p.map(|p| Cho::xem(&bo, cai::noi_trong(&p), cu.as_deref(), &dl)));
+            c.request_repaint();
+        });
     }
     fn bat_dau(&mut self, ctx: &egui::Context) {
-        let (bo, app, dl, ngoai) = (self.bo.clone(), self.app.clone(), self.du_lieu.clone(), self.ngoai_man);
+        let (bo, app, dl, ngoai) = (self.bo.clone(), self.cho.app.clone(), self.du_lieu.clone(), self.ngoai_man);
+        let cu = self.cu.as_ref().map(|c| c.0.clone());
         self.buoc = Buoc::Dang;
         self.viec = Some(Viec::moi(ctx, move |tien| {
             if he::dang_mo(&dl) && !he::dong_app(&dl) {
                 return Err(format!("{} đang mở. Đóng app rồi bấm Cài lần nữa", crate::TEN));
             }
-            bo.cai(&app, ngoai, tien)
+            bo.cai_hay_chuyen(&app, cu.as_deref(), &dl, ngoai, tien)
         }));
     }
+    /// Phần hỏi: cài vào đâu, có đặt biểu tượng không. Trả về true khi người dùng muốn chọn chỗ khác.
+    fn hoi(&self, ui: &mut Ui, ngoai_man: &mut bool) -> bool {
+        let mut doi = false;
+        dam(ui, "Cài vào");
+        ui.horizontal(|ui| {
+            const NUT: f32 = 166.0;
+            let w = ui.available_width() - NUT - ui.spacing().item_spacing.x;
+            doi = o_duong(ui, &self.cho.app, w);
+            doi |= nut(ui, self.chon.is_none(), Nut::moi("Chọn chỗ khác").rong(NUT));
+        });
+        let kem = if self.cho.ai > 0 { ", tính cả AI trong máy" } else { "" };
+        let can = format!("app cần {}{kem}.", co(self.bo.nang + self.cho.ai));
+        match &self.cho.duoc {
+            Err(e) => chu_loi(ui, e.clone()),
+            Ok(Some(c)) => {
+                let o = cai::o_dia(&self.cho.app).unwrap_or_default();
+                phu(ui, format!("Ổ {} còn trống {}, {can}", o.trim_end_matches(':'), co(*c)))
+            }
+            Ok(None) => phu(ui, can.replacen('a', "A", 1)),
+        };
+        cach(ui, 14.0);
+        if let Some(x) = tick(ui, "Đặt biểu tượng ngoài màn hình chính", *ngoai_man) {
+            *ngoai_man = x;
+        }
+        cach(ui, 14.0);
+        let ban = &self.bo.goi.ban;
+        let co_san = match &self.cu {
+            Some((c, _)) if !cai::cung_cho(c, &self.cho.app) => {
+                " App đang có trên máy sẽ chuyển hẳn sang chỗ này. Video và cài đặt vẫn giữ nguyên.".into()
+            }
+            Some((_, b)) if goi::moi_hon(b, ban) => format!(" Máy đang có bản {b}, mới hơn bản này."),
+            Some((_, b)) => format!(" Máy đang có bản {b}, video và cài đặt vẫn giữ nguyên."),
+            None => " Không cần quyền quản trị.".into(),
+        };
+        phu(ui, format!("Bản {ban}.{co_san}"));
+        if let Buoc::Hong(e) = &self.buoc {
+            cach(ui, 6.0);
+            chu_loi(ui, e.clone());
+        }
+        doi
+    }
+}
+/// Ô hiện chỗ cài, bấm vào cũng là chọn chỗ khác. Đường dẫn dài thì bớt khúc giữa, vẫn thấy ổ đĩa và thư mục cuối.
+fn o_duong(ui: &mut Ui, p: &Path, w: f32) -> bool {
+    let k = mau(ui);
+    let day = p.display().to_string();
+    let (r, re) = ui.allocate_exact_size(vec2(w, 44.0), Sense::click());
+    re.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), format!("Cài vào {day}")));
+    ui.painter().rect(r, 8.0, k.giay, Stroke::new(1.0, if re.hovered() { k.mo } else { k.ke }), StrokeKind::Inside);
+    tieu_diem(ui, &re, r, 8.0);
+    let khuc: Vec<&str> = day.split(['\\', '/']).collect();
+    let s = std::path::MAIN_SEPARATOR;
+    let rut = (2..khuc.len()).map(|i| format!("{}{s}…{s}{}", khuc[0], khuc[i..].join(std::path::MAIN_SEPARATOR_STR)));
+    let g = std::iter::once(day.clone())
+        .chain(rut)
+        .map(|t| be_chu(ui, &t, 15.0, Dam::Thuong, k.muc, f32::INFINITY, 1))
+        .find(|g| g.size().x <= w - 26.0)
+        .unwrap_or_else(|| be_chu(ui, &day, 15.0, Dam::Thuong, k.muc, w - 26.0, 1));
+    ui.painter().galley(pos2(r.left() + 13.0, r.center().y - g.size().y / 2.0), g, k.muc);
+    re.on_hover_text(day).on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 impl eframe::App for CuaCai {
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
@@ -130,7 +221,7 @@ impl eframe::App for CuaCai {
             self.buoc = match r {
                 Ok(true) => {
                     // cài xong thì mở app luôn, khỏi phải đi tìm
-                    if he::chay(&self.app.join(goi::EXE), &[]) {
+                    if he::chay(&self.cho.app.join(goi::EXE), &[]) {
                         ctx.send_viewport_cmd(ViewportCommand::Close);
                     }
                     Buoc::Xong(Instant::now())
@@ -139,48 +230,37 @@ impl eframe::App for CuaCai {
                 Err(e) => Buoc::Hong(e),
             };
         }
-        let ban = self.bo.goi.ban.clone();
+        if let Some(r) = self.chon.as_ref().and_then(|c| c.try_recv().ok()) {
+            self.chon = None;
+            if let Some(c) = r {
+                (self.cho, self.buoc) = (c, Buoc::Hoi);
+            }
+        }
         let tien_ = self.viec.as_ref().map_or(0.0, |v| v.tien.load(Relaxed) as f64 / 1000.0);
-        let mut bam = false;
-        let mut thoi = false;
+        let (mut bam, mut thoi, mut doi) = (false, false, false);
+        let duoc = self.cho.duoc.is_ok() && self.chon.is_none();
+        let mut ngoai_man = self.ngoai_man;
         khung_nho(
             ui,
             |ui| {
                 dau(ui, crate::TEN);
                 chu(ui, "App làm video từ một câu: tự viết kịch bản, vẽ hình, đọc giọng rồi dựng thành phim.");
-                cach(ui, 10.0);
-                match &self.buoc {
-                    Buoc::Hoi | Buoc::Hong(_) => {
-                        if let Some(x) = tick(ui, "Đặt biểu tượng ngoài màn hình chính", self.ngoai_man) {
-                            self.ngoai_man = x;
-                        }
-                        cach(ui, 4.0);
-                        phu(ui, format!("Bản {ban}, cần {} trống. Không cần quyền quản trị.", co(self.bo.nang)));
-                        phu(ui, format!("App sẽ nằm ở {}", self.app.display()));
-                        match &self.cu {
-                            Some(c) if goi::moi_hon(c, &ban) => {
-                                phu(ui, format!("Máy đang có bản {c}, mới hơn bản này."));
-                            }
-                            Some(c) => {
-                                phu(ui, format!("Máy đang có bản {c}. Video và cài đặt của bạn vẫn giữ nguyên."));
-                            }
-                            None => {}
-                        }
-                        if let Buoc::Hong(e) = &self.buoc {
-                            cach(ui, 6.0);
-                            chu_loi(ui, e.clone());
-                        }
-                    }
+                cach(ui, 18.0);
+                match self.buoc {
+                    Buoc::Hoi | Buoc::Hong(_) => doi = self.hoi(ui, &mut ngoai_man),
                     Buoc::Dang => {
                         dam(ui, format!("Đang cài, {}%", so_viet(tien_ * 100.0, 0)));
                         tien(ui, tien_);
                     }
-                    Buoc::Xong(_) => da_xong(ui, "Cài xong. Mở app ở menu Start hoặc ngoài màn hình chính.", 17.0),
+                    Buoc::Xong(_) => {
+                        let ngoai = if ngoai_man { " hoặc ngoài màn hình chính" } else { "" };
+                        da_xong(ui, &format!("Cài xong. Mở app ở menu Start{ngoai}."), 17.0)
+                    }
                 }
             },
             |ui| match self.buoc {
                 Buoc::Hoi | Buoc::Hong(_) => {
-                    bam = nut(ui, true, Nut::moi("Cài đặt").chinh().rong(150.0));
+                    bam = nut(ui, duoc, Nut::moi("Cài đặt").chinh().rong(150.0));
                     thoi = nut(ui, true, Nut::moi("Thôi"));
                 }
                 Buoc::Dang => {
@@ -193,6 +273,10 @@ impl eframe::App for CuaCai {
                 Buoc::Xong(_) => thoi = nut(ui, true, Nut::moi("Đóng").chinh().rong(150.0)),
             },
         );
+        self.ngoai_man = ngoai_man;
+        if doi && self.chon.is_none() {
+            self.chon_cho(&ctx);
+        }
         if bam {
             self.bat_dau(&ctx);
         }

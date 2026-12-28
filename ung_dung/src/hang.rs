@@ -2,6 +2,7 @@
 //! Việc còn lại giao cho các AI đang cho hỏi miễn phí mà app tự tìm được, và các nơi người dùng đã nối khoá.
 //! Mọi nơi trên mạng đều hết lượt, hoặc máy mất mạng, thì AI trong máy làm tiếp.
 use crate::{
+    cai,
     khoa::{self, Khoa},
     tim::{self, Trang},
     tim_ai::TimAi,
@@ -460,7 +461,7 @@ impl Ai {
             ("zai", noi.zai.clone()),
         ];
         let tim_ai = Arc::new(TimAi::moi(may_goi(150), noi_cho, &du_lieu));
-        let trong_may = TrongMay::moi(du_lieu.join("ai"), noi.kho.clone());
+        let trong_may = TrongMay::moi(cai::noi_ai(&cai::noi_chay(), &du_lieu), noi.kho.clone());
         Ai {
             may: may_goi(240),
             doc: may_goi(20),

@@ -72,7 +72,7 @@ pub fn sha_tep(p: &Path) -> io::Result<String> {
 }
 
 /// Windows hay giữ tệp thêm một lúc (quét virus, lập mục lục), nên đổi tên hay xoá hỏng thì thử lại vài lần
-fn thu_lai<T>(mut f: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+pub fn thu_lai<T>(mut f: impl FnMut() -> io::Result<T>) -> io::Result<T> {
     let mut lan = 0;
     loop {
         match f() {

@@ -1,4 +1,5 @@
-# Thử bộ cài trên Windows thật như một người dùng: cài, mở, gõ tiếng Việt, làm rồi lưu video, tự cập nhật, gỡ sạch.
+# Thử bộ cài trên Windows thật như một người dùng: cài, mở, gõ tiếng Việt, làm rồi lưu video, tự cập nhật,
+# chuyển app sang ổ khác, gỡ sạch.
 #   pwsh .github/thu.ps1 <thư mục chứa bộ cài> <thư mục ghi kết quả> <tệp cong_cu.exe>
 param([string]$Ban, [string]$Ra, [string]$CongCu)
 $ErrorActionPreference = 'Stop'
@@ -7,7 +8,8 @@ $Ban = (Resolve-Path $Ban).Path
 $null = New-Item -ItemType Directory -Force $Ra
 $Ra = (Resolve-Path $Ra).Path
 $CongCu = (Resolve-Path $CongCu).Path
-$App = "$env:LOCALAPPDATA\Programs\XuongVideo"
+$MacDinh = "$env:LOCALAPPDATA\Programs\XuongVideo"
+$App = $MacDinh
 $Exe = "$App\Xuong-video.exe"
 $DuLieu = "$env:LOCALAPPDATA\XuongVideo"
 $So = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\XuongVideo'
@@ -15,7 +17,7 @@ $LoiTat = 'Programs', 'Desktop' | ForEach-Object { "$([Environment]::GetFolderPa
 $Hong = [Collections.Generic.List[string]]::new()
 $Tom = [Collections.Generic.List[string]]::new()
 
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Threading;
 public static class Tay {
@@ -141,6 +143,61 @@ function Dong_App($C) {
     }
     Write-Host "bấm X, tắt sau $([math]::Round(((Get-Date) - $t).TotalSeconds, 1)) giây"
 }
+# một nút hay ô chữ trên cửa sổ, tìm như trình đọc màn hình: theo tên, hoặc theo mã trong hộp thoại của Windows
+function Tim($H, [string]$Ten, [string[]]$Ma) {
+    $t = [Windows.Automation.AutomationElement]
+    $dk = if ($Ma) { $Ma | ForEach-Object { [Windows.Automation.PropertyCondition]::new($t::AutomationIdProperty, $_) } }
+    else { [Windows.Automation.PropertyCondition]::new($t::NameProperty, $Ten) }
+    foreach ($d in $dk) {
+        # cửa sổ đang mở ra hay đang đóng lại thì chưa đọc được
+        try { $x = $t::FromHandle($H).FindFirst('Descendants', $d) } catch { $x = $null }
+        if ($x) { return $x }
+    }
+}
+function Bam_Vao($H, [string]$Ten, [string[]]$Ma) {
+    $script:nut = $null
+    $null = Cho_Toi "nút «$Ten$Ma»" 20 { $script:nut = Tim $H $Ten $Ma; $script:nut -and $script:nut.Current.IsEnabled }
+    $k = $script:nut.Current.BoundingRectangle
+    [Tay]::Bam([int]($k.X + $k.Width / 2), [int]($k.Y + $k.Height / 2))
+}
+# bấm «Chọn chỗ khác» trong bộ cài, rồi gõ đường dẫn vào hộp chọn thư mục của Windows
+function Chon_Cho($C, [string]$ThuMuc) {
+    $o_ten = '1152', '1148'
+    $null = [Tay]::SetForegroundWindow($C.H)
+    Bam_Vao $C.H 'Chọn chỗ khác'
+    $script:hop = [IntPtr]::Zero
+    $null = Cho_Toi 'hộp chọn thư mục' 30 {
+        $script:hop = [Tay]::CuaSo($C.P.Id)
+        $script:hop -ne $C.H -and $script:hop -ne [IntPtr]::Zero -and (Tim $script:hop '' $o_ten)
+    }
+    Start-Sleep 1
+    Bam_Vao $script:hop '' $o_ten
+    [Tay]::Chu($ThuMuc)
+    Start-Sleep 1
+    Chup "hop_thu_muc_$($ThuMuc.Substring(0, 1))"
+    # nút «Select Folder»; lần đầu có khi chỉ đi vào thư mục đó, bấm lần nữa mới là chọn
+    foreach ($lan in 1..4) {
+        $n = Tim $script:hop '' '1'
+        if ([Tay]::CuaSo($C.P.Id) -eq $C.H -or -not $n) { break }
+        try { $n.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { Write-Host "bấm lần ${lan}: $_" }
+        Start-Sleep 2
+    }
+    Dung ([Tay]::CuaSo($C.P.Id) -eq $C.H) 'hộp chọn thư mục không đóng'
+}
+# app nằm đúng chỗ, lối tắt và danh sách ứng dụng của Windows đều trỏ về đó
+function Dung_Cho([string]$Cho) {
+    foreach ($f in 'Xuong-video.exe', 'goi.json', 'Giay-phep.txt', 'kho\giong\muc_luc.json') { Dung (Test-Path "$Cho\$f") "thiếu $Cho\$f" }
+    foreach ($l in $LoiTat) {
+        Dung (Test-Path $l) "thiếu lối tắt $l"
+        # WScript.Shell không đọc được tệp mang tên tiếng Việt, nên hỏi thẳng Explorer
+        $toi = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $l)).ParseName((Split-Path $l -Leaf)).GetLink.Path
+        Dung ($toi -eq "$Cho\Xuong-video.exe") "lối tắt $l trỏ tới «$toi»"
+    }
+    $s = Get-ItemProperty $So
+    Write-Host ($s | Select-Object DisplayName, DisplayVersion, InstallLocation, UninstallString, EstimatedSize | Out-String)
+    Dung ($s.DisplayName -eq 'Xưởng video') "tên trong Windows là «$($s.DisplayName)»"
+    Dung ($s.InstallLocation -eq $Cho) "Windows ghi app nằm ở «$($s.InstallLocation)»"
+}
 
 # nút «Lưu video» màu xanh ở góc phải và nền trắng của cột trái: cửa sổ trống trơn thì không có hai màu này
 function Du_Hinh($C) {
@@ -167,16 +224,7 @@ Buoc 'Cài không hỏi' {
     $m = Cho_Xong (Mo "$Ban\Cai-Xuong-video.exe" '--im', '--khong-mo' 'cai') 300
     Dung ($m -eq 0) "mã thoát $m. $(Get-Content "$Ra\cai.loi.txt" -Raw -ErrorAction Ignore)"
     $Tom.Add("Cài mất $([math]::Round(((Get-Date) - $t).TotalSeconds, 1)) giây")
-    foreach ($f in $Exe, "$App\goi.json", "$App\Giay-phep.txt", "$App\kho\giong\muc_luc.json") { Dung (Test-Path $f) "thiếu $f" }
-    foreach ($l in $LoiTat) {
-        Dung (Test-Path $l) "thiếu lối tắt $l"
-        # WScript.Shell không đọc được tệp mang tên tiếng Việt, nên hỏi thẳng Explorer
-        $toi = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $l)).ParseName((Split-Path $l -Leaf)).GetLink.Path
-        Dung ($toi -eq $Exe) "lối tắt $l trỏ tới «$toi»"
-    }
-    $s = Get-ItemProperty $So
-    Write-Host ($s | Select-Object DisplayName, DisplayVersion, UninstallString, EstimatedSize | Out-String)
-    Dung ($s.DisplayName -eq 'Xưởng video') "tên trong Windows là «$($s.DisplayName)»"
+    Dung_Cho $App
     $nang = (Get-ChildItem $App -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
     $Tom.Add("App cài xong nặng $([math]::Round($nang)) MB")
 }
@@ -215,7 +263,6 @@ Buoc 'Gõ tiếng Việt' {
     $null = [Tay]::ShowWindow($h, 9)
     $null = [Tay]::SetForegroundWindow($h)
     Write-Host "vùng vẽ $([Tay]::Co($h)), đang ở trên cùng: $([Tay]::GetForegroundWindow() -eq $h)"
-    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     $goc = [Windows.Automation.AutomationElement]::FromHandle($h)
     $o_chu = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Edit)
     # ô đầu là tên video, ô kế là chỗ gõ đề tài
@@ -276,15 +323,17 @@ Buoc 'Mở thêm lần nữa, đóng rồi mở lại ngay' {
     Dung ($c.P.WaitForExit(20000)) 'bản cũ không tắt'
     Dong_App (Cua_So)
 }
-Buoc 'Tự cập nhật' {
+function Tu_Cap_Nhat {
     # bản mới giả: tệp chạy khác đi một byte, mang số bản 9.9.9, đặt trên một trang tải về ngay trong máy này
     $web = "$env:RUNNER_TEMP\trang_tai"
-    $null = New-Item -ItemType Directory -Force "$web\moi", "$web\releases\latest\download", "$web\releases\download"
     $b = [IO.File]::ReadAllBytes($Exe)
-    [IO.File]::WriteAllBytes("$web\moi.exe", $b + [byte]0)
-    & $CongCu dong_goi "$web\moi.exe" "$web\releases\download\v9.9.9" 9.9.9
-    Dung ($LASTEXITCODE -eq 0) 'không gói được bản mới giả'
-    Copy-Item "$web\releases\download\v9.9.9\ban.json" "$web\releases\latest\download\"
+    if (-not (Test-Path "$web\releases\latest\download\ban.json")) {
+        $null = New-Item -ItemType Directory -Force "$web\moi", "$web\releases\latest\download", "$web\releases\download"
+        [IO.File]::WriteAllBytes("$web\moi.exe", $b + [byte]0)
+        & $CongCu dong_goi "$web\moi.exe" "$web\releases\download\v9.9.9" 9.9.9
+        Dung ($LASTEXITCODE -eq 0) 'không gói được bản mới giả'
+        Copy-Item "$web\releases\download\v9.9.9\ban.json" "$web\releases\latest\download\"
+    }
     $mc = Start-Process python -ArgumentList '-m', 'http.server', '47900', '--bind', '127.0.0.1', '--directory', $web -PassThru -WindowStyle Hidden
     $env:XUONG_VIDEO_TRANG_TAI = 'http://127.0.0.1:47900'
     try {
@@ -309,6 +358,54 @@ Buoc 'Tự cập nhật' {
         Dung (-not (Test-Path "$App\moi")) 'còn sót thư mục moi'
     } finally { Stop-Process $mc -ErrorAction Ignore; $env:XUONG_VIDEO_TRANG_TAI = '' }
 }
+Buoc 'Tự cập nhật' { Tu_Cap_Nhat }
+Buoc 'Chọn nơi cài, chuyển app sang ổ khác' {
+    $o = if (Test-Path 'D:\') { 'D:' } else { $env:SystemDrive }
+    $thu_muc = "$o\Phần mềm của tôi"
+    $moi = "$thu_muc\XuongVideo"
+    $null = New-Item -ItemType Directory -Force $thu_muc
+    # AI trong máy phải đi theo app; bước làm video chưa tải nó về thì đặt một tệp cho có
+    $ai = "$DuLieu\ai\gemma-4-e2b.gguf"
+    if (-not (Test-Path $ai)) {
+        $null = New-Item -ItemType Directory -Force "$DuLieu\ai"
+        [IO.File]::WriteAllBytes($ai, [byte[]]::new(5MB))
+    }
+    $nang = (Get-Item $ai).Length
+    $null = Mo "$Ban\Cai-Xuong-video.exe"
+    $c = Cua_So 'Cai-Xuong-video'
+    $null = Cho_Toi 'bộ cài thấy app đang có' 30 { Tim $c.H "Cài vào $MacDinh" }
+    # chỗ của riêng Windows thì bộ cài nói lý do và không cho cài
+    Chon_Cho $c $env:ProgramFiles
+    $null = Cho_Toi 'đường dẫn mới' 15 { Tim $c.H "Cài vào $env:ProgramFiles\XuongVideo" }
+    Start-Sleep 1
+    Chup 'cho_khong_cai_duoc'
+    Dung (-not (Tim $c.H 'Cài đặt').Current.IsEnabled) 'chỗ không cài được mà nút Cài đặt vẫn bấm được'
+    Dung (-not (Test-Path "$env:ProgramFiles\XuongVideo")) 'chưa cài mà đã tạo thư mục'
+    Chon_Cho $c $thu_muc
+    $null = Cho_Toi 'đường dẫn mới' 15 { Tim $c.H "Cài vào $moi" }
+    Start-Sleep 1
+    Chup 'chon_cho_khac'
+    $t = Get-Date
+    Bam_Vao $c.H 'Cài đặt'
+    Start-Sleep -Milliseconds 1500
+    Chup 'dang_chuyen'
+    Dung ($c.P.WaitForExit(400000)) 'cài mãi không xong'
+    $Tom.Add("Chuyển app và AI $([math]::Round($nang / 1MB)) MB sang ổ $o mất $([math]::Round(((Get-Date) - $t).TotalSeconds, 1)) giây")
+    $a = Cua_So
+    Start-Sleep 6
+    Chup 'mo_o_cho_moi'
+    Dung ($a.P.Path -eq "$moi\Xuong-video.exe") "app mở ra từ «$($a.P.Path)»"
+    Du_Hinh $a
+    Dong_App $a
+    Dung_Cho $moi
+    Dung (-not (Test-Path $MacDinh)) "chỗ cũ còn $((Get-ChildItem $MacDinh -Recurse -ErrorAction Ignore | Select-Object -First 5).FullName)"
+    if ($o -ne $env:SystemDrive) { $ai = "$moi\ai\gemma-4-e2b.gguf" }
+    Dung ((Get-Item $ai).Length -eq $nang) 'AI trong máy không đi theo'
+    if ($o -ne $env:SystemDrive) { Dung (-not (Test-Path "$DuLieu\ai")) 'AI trong máy còn ở chỗ cũ' }
+    $script:App = $moi
+    $script:Exe = "$moi\Xuong-video.exe"
+}
+Buoc 'Tự cập nhật ở chỗ mới' { Tu_Cap_Nhat }
 Buoc 'Cửa sổ gỡ app' {
     $null = Mo $Exe '--go'
     $c = Cua_So
@@ -317,11 +414,11 @@ Buoc 'Cửa sổ gỡ app' {
     Dong_App $c
     Dung (Test-Path $Exe) 'chưa bấm gỡ mà app đã mất'
 }
-Buoc 'Gỡ sạch' {
+function Go_Sach {
     $video = "$([Environment]::GetFolderPath('MyVideos'))\Xưởng video"
     $soVideo = @(Get-ChildItem $video -File -ErrorAction Ignore).Count
     # như lần trước máy bị tắt ngang lúc đang lưu video
-    Set-Content "$video\.dang_xuat_1.mp4" 'do dang'
+    if ($soVideo) { Set-Content "$video\.dang_xuat_1.mp4" 'do dang' }
     $lenh = (Get-ItemProperty $So).QuietUninstallString
     Write-Host $lenh
     Dung ($lenh -match '^"(.+)" (.+)$') 'câu lệnh gỡ sai dạng'
@@ -331,13 +428,22 @@ Buoc 'Gỡ sạch' {
     $con = @($App, $DuLieu) + $LoiTat | Where-Object { Test-Path $_ }
     Dung (-not $con) "còn sót: $($con -join ', ')"
     Dung (-not (Test-Path $So)) 'còn mục trong danh sách ứng dụng của Windows'
-    $tam = Get-ChildItem $env:TEMP -Filter 'xuong-video-go-*' -ErrorAction Ignore
+    $tam = Get-ChildItem $env:TEMP, (Split-Path $App) -Filter 'xuong-video-go-*' -ErrorAction Ignore
     Dung (-not $tam) "còn tệp tạm $($tam.Name)"
     Dung (@(Get-ChildItem $video -File -ErrorAction Ignore).Count -eq $soVideo) 'video đã xuất bị mất'
     # tìm khắp thư mục của người dùng xem còn gì mang tên app
     $sot = Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Force -ErrorAction Ignore |
         Where-Object { $_.Name -match 'xuong.?video|Xưởng' -and $_.FullName -notlike "$Ra*" }
-    $Tom.Add("Sau khi gỡ còn: $(if ($sot) { ($sot.FullName | Select-Object -First 8) -join ', ' } else { 'không còn gì' })")
+    $Tom.Add("Gỡ ở $App, còn lại: $(if ($sot) { ($sot.FullName | Select-Object -First 8) -join ', ' } else { 'không còn gì' })")
+}
+Buoc 'Gỡ sạch' { Go_Sach }
+Buoc 'Cài lại chỗ mặc định rồi gỡ' {
+    $script:App = $MacDinh
+    $script:Exe = "$App\Xuong-video.exe"
+    $m = Cho_Xong (Mo "$Ban\Cai-Xuong-video.exe" '--im', '--khong-mo', '--khong-bieu-tuong' 'cai_lai') 300
+    Dung ($m -eq 0) "mã thoát $m. $(Get-Content "$Ra\cai_lai.loi.txt" -Raw -Encoding utf8 -ErrorAction Ignore)"
+    Dung ((Test-Path $Exe) -and (Test-Path $LoiTat[0]) -and -not (Test-Path $LoiTat[1])) 'cài lại chưa đúng'
+    Go_Sach
 }
 
 $t = $Tom -join "`n"

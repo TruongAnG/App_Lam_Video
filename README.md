@@ -15,12 +15,15 @@ Vài video mẫu làm bằng app:
 ## Tải về dùng ngay (Windows 10 và 11, bản 64 bit)
 
 1. Mở [trang tải về](../../releases/latest), bấm vào tệp `Cai-Xuong-video.exe` (chừng 290 MB).
-2. Bấm đúp tệp vừa tải, bấm **Cài đặt**. Cài xong app tự mở, ngoài màn hình chính có biểu tượng. Không cần quyền quản trị, không cần cài thêm gì.
+2. Bấm đúp tệp vừa tải, bấm **Cài đặt**. Muốn để app ở ổ hay thư mục khác thì bấm **Chọn chỗ khác** trước. Cài xong app tự mở, ngoài màn hình chính có biểu tượng. Không cần quyền quản trị, không cần cài thêm gì.
    Nếu Windows hiện khung xanh "Windows protected your PC", bấm **More info** rồi **Run anyway**. Khung này hiện vì app chưa mua chữ ký số.
 3. Đợi vài giây cho app tự tìm AI miễn phí, tên con AI đang dùng hiện ở góc trên. Gõ đề tài rồi bấm **Làm video**.
 
 **Cập nhật.** App tự xem trang tải về lúc mở lên và vài tiếng một lần. Có bản mới thì app chỉ tải những phần đã đổi, thường chừng 17 MB, rồi dùng ở
 lần mở sau. Bấm **Dùng bản mới** thì đổi ngay. Không thích thì tắt trong **Cài đặt**.
+
+**Chuyển sang ổ khác.** Mở lại bộ cài, bấm **Chọn chỗ khác** rồi **Cài đặt**. App dời hẳn sang chỗ mới và chỗ cũ được dọn. Sang ổ khác thì AI trong
+máy (2,6 GB) cũng đi theo, nên ổ C không bị đầy. Video đang làm, khoá AI và cài đặt rất nhẹ, vẫn nằm ở `%LOCALAPPDATA%\XuongVideo` và không mất gì.
 
 **Gỡ sạch.** Trong app mở **Cài đặt**, bấm **Gỡ app**, hoặc gỡ ở mục Ứng dụng của Windows như mọi phần mềm khác. App, khoá AI, AI trong máy, video
 đang làm dở và mọi cài đặt đều bị xoá. Video đã xuất thì được giữ lại, trừ khi bạn chọn xoá luôn. Muốn giữ app mà chỉ xoá dữ liệu thì bấm

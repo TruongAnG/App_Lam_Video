@@ -138,22 +138,41 @@ impl Dan {
         self.0.iter().find_map(|a| a.strip_prefix(k)?.strip_prefix('='))
     }
 }
-/// Bộ cài: hỏi vài câu rồi cài. Có `--im` thì cài luôn, không mở cửa sổ.
+/// Để hộp chọn tệp của Windows nằm đè lên đúng cửa sổ này
+fn nho_cua_so(c: &eframe::CreationContext) {
+    #[cfg(windows)]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) {
+            ung_dung::nhap::dat_cua_so(h.hwnd.get());
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = c;
+}
+/// Bộ cài: hỏi vài câu rồi cài. Có `--im` thì cài luôn, không mở cửa sổ. `--noi=…` là chỗ muốn cài.
 fn bo_cai(dan: &Dan, bo: cai::BoCai, du_lieu: PathBuf) -> Result<(), String> {
-    let app = cai::noi_cai();
+    let cu = cai::dang_o();
+    let app = match dan.so("--noi") {
+        Some(p) => cai::noi_trong(&std::path::absolute(p).map_err(|e| e.to_string())?),
+        None => cai::noi_cai(),
+    };
     if dan.co("--im") {
         if he::dang_mo(&du_lieu) && !he::dong_app(&du_lieu) {
             return Err(format!("{TEN} đang mở"));
         }
-        bo.cai(&app, !dan.co("--khong-bieu-tuong"), &mut |_| true)?;
+        bo.cai_hay_chuyen(&app, cu.as_deref(), &du_lieu, !dan.co("--khong-bieu-tuong"), &mut |_| true)?;
         if !dan.co("--khong-mo") {
             he::chay(&app.join(goi::EXE), &[]);
         }
         return Ok(());
     }
     let ten = format!("Cài {TEN}");
-    mo_cua_so_nho(&ten, 430.0, |c| CuaCai::moi(&c.egui_ctx, bo, app, du_lieu))
-        .map_err(|e| format!("Không mở được cửa sổ cài đặt: {e}.\n\n{LOI_CUA_SO}"))
+    let dung = |c: &eframe::CreationContext| {
+        nho_cua_so(c);
+        CuaCai::moi(&c.egui_ctx, bo, app, cu, du_lieu)
+    };
+    mo_cua_so_nho(&ten, 540.0, dung).map_err(|e| format!("Không mở được cửa sổ cài đặt: {e}.\n\n{LOI_CUA_SO}"))
 }
 /// Gỡ app cùng mọi dữ liệu của nó. Có `--im` thì gỡ luôn, không hỏi và giữ lại video đã xuất.
 fn go(dan: &Dan, app: PathBuf, du_lieu: PathBuf) -> Result<(), String> {
@@ -165,8 +184,8 @@ fn go(dan: &Dan, app: PathBuf, du_lieu: PathBuf) -> Result<(), String> {
         cai::go(&app, &du_lieu, dan.co("--ca-video").then_some(phim.as_path()))?
     } else {
         let con = Arc::new(Mutex::new(None));
-        let (c, ten, p) = (con.clone(), format!("Gỡ {TEN}"), phim.clone());
-        mo_cua_so_nho(&ten, 520.0, |x| CuaGo::moi(&x.egui_ctx, app, du_lieu, p, c))
+        let (c, ten, a, p) = (con.clone(), format!("Gỡ {TEN}"), app.clone(), phim.clone());
+        mo_cua_so_nho(&ten, 520.0, |x| CuaGo::moi(&x.egui_ctx, a, du_lieu, p, c))
             .map_err(|e| format!("Không mở được cửa sổ gỡ app: {e}.\n\n{LOI_CUA_SO}"))?;
         let x = con.lock().map(|mut c| c.take()).unwrap_or_default();
         x
@@ -175,14 +194,14 @@ fn go(dan: &Dan, app: PathBuf, du_lieu: PathBuf) -> Result<(), String> {
         xuat::don_do_dang(&phim);
         // chỉ xoá được khi trong đó không còn video nào
         let _ = std::fs::remove_dir(&phim);
-        cai::don_tep_cuoi(&t);
+        cai::don_tep_cuoi(&t, &app);
     }
     Ok(())
 }
 /// Mở app. Trả về lỗi để báo cho người dùng.
 fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
     if dan.co("--xoa-du-lieu") {
-        cai::xoa_du_lieu(&du_lieu)?;
+        cai::xoa_du_lieu(app, &du_lieu)?;
     }
     let _ = std::fs::create_dir_all(&du_lieu);
     bat_loi(du_lieu.clone());
@@ -216,13 +235,7 @@ fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
         egui::ViewportBuilder::default().with_app_id("xuong-video"),
         move |lam| man_hinh::chinh(lam, cu),
         move |c| {
-            #[cfg(windows)]
-            {
-                use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-                if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) {
-                    ung_dung::nhap::dat_cua_so(h.hwnd.get());
-                }
-            }
+            nho_cua_so(c);
             // không có card đồ hoạ thì phần cửa sổ được vẽ thẳng trên bộ xử lý, xem `ve_mem`
             let the = c.wgpu_render_state.as_ref().map(|r| r.adapter.get_info());
             let mem = the.is_none();
@@ -253,7 +266,7 @@ fn main() -> ExitCode {
     }
     let du_lieu = khoa::thu_muc();
     let exe = std::env::current_exe().unwrap_or_default();
-    let app = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+    let app = cai::noi_chay();
     let r = if let Some(bo) = cai::BoCai::mo(&exe) {
         bo_cai(&dan, bo, du_lieu)
     } else if dan.co("--go") {

@@ -108,6 +108,28 @@ pub async fn chon_cho_luu(ten: &str, duoi: &'static str, mo_ta: &'static str) ->
     };
     lam_nen(f).await.ok()?
 }
+/// Hỏi người dùng chọn một thư mục, mở sẵn ở `tu`. Hộp thoại chạy ở luồng riêng, chọn xong hay bấm Huỷ thì `xong` được gọi.
+pub fn chon_thu_muc(ten: &'static str, tu: PathBuf, xong: impl FnOnce(Option<PathBuf>) + Send + 'static) {
+    let gia = GIA.with(|g| g.borrow().clone());
+    let cha = CHA.with(|c| *c.borrow());
+    std::thread::spawn(move || {
+        if let Some(v) = gia {
+            return xong(v.into_iter().next());
+        }
+        #[cfg(windows)]
+        let p = {
+            let h = hop::moi(cha).set_title(ten);
+            let co = tu.ancestors().find(|d| d.is_dir());
+            co.map_or(h.clone(), |d| h.set_directory(d)).pick_folder()
+        };
+        #[cfg(not(windows))]
+        let p = {
+            let _ = (cha, ten, tu);
+            std::env::var_os("XUONG_VIDEO_THU_MUC").map(PathBuf::from)
+        };
+        xong(p)
+    });
+}
 /// Hỏi chỗ rồi lưu. Trả về nơi đã lưu, hoặc `None` nếu người dùng bấm Huỷ.
 pub async fn luu_tep(
     ten: &str,

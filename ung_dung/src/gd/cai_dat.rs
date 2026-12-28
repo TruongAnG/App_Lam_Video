@@ -6,17 +6,20 @@ use super::{
 use crate::{
     cai::{self, DangCo},
     cap_nhat::{self, Tt},
-    goi, he, khoa,
+    he, khoa,
     may::{m, Hop},
     nen::{ghi_nho, nho},
     xuat,
 };
 use eframe::egui::Ui;
+use std::path::PathBuf;
 
 #[derive(Default)]
 pub struct NhoCai {
     /// đang hỏi có xoá sạch dữ liệu không, kèm những gì đang có
     hoi: Option<DangCo>,
+    /// chỗ của app, có qua bộ cài không, và chỗ của AI trong máy: xem một lần là đủ
+    cho: Option<(PathBuf, bool, PathBuf)>,
 }
 
 pub fn ve(ui: &mut Ui, c: &mut NhoCai) {
@@ -92,14 +95,25 @@ pub fn tu_cap_nhat() -> bool {
 fn du_lieu(ui: &mut Ui, c: &mut NhoCai) {
     dam(ui, "Dữ liệu trên máy");
     let noi = khoa::thu_muc();
+    let (app, da_cai, ai) = c.cho.get_or_insert_with(|| {
+        let app = cai::noi_chay();
+        (app.clone(), cai::ban_da_cai(&app).is_some(), cai::noi_ai(&app, &noi))
+    });
     let Some(d) = &c.hoi else {
-        phu(ui, format!("Video đang sửa, khoá AI, AI trong máy và cài đặt nằm ở {}", noi.display()));
-        let app = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())).unwrap_or_default();
+        if ai.starts_with(&noi) {
+            phu(ui, format!("Video đang sửa, khoá AI, AI trong máy và cài đặt nằm ở {}", noi.display()));
+        } else {
+            phu(ui, format!("Video đang sửa, khoá AI và cài đặt nằm ở {}", noi.display()));
+            phu(ui, format!("AI trong máy nằm ở {}", ai.display()));
+        }
+        if *da_cai {
+            phu(ui, format!("App nằm ở {}. Muốn chuyển sang ổ khác thì mở bộ cài rồi chọn chỗ mới.", app.display()));
+        }
         hang(ui, |ui| {
             if ui.add(Nut::moi("Xoá sạch dữ liệu").nho()).clicked() {
-                c.hoi = Some(cai::dang_co(&app.join(goi::KHO), &noi, &xuat::noi_luu()));
+                c.hoi = Some(cai::dang_co(app, &noi, &xuat::noi_luu()));
             }
-            if cai::ban_da_cai(&app).is_some() && ui.add(Nut::moi("Gỡ app").nho()).clicked() {
+            if *da_cai && ui.add(Nut::moi("Gỡ app").nho()).clicked() {
                 he::tat_roi_mo(ui.ctx(), &["--go"]);
             }
         });
