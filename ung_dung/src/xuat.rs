@@ -1,7 +1,7 @@
 //! Xuất phim: đội vẽ làm từng khung, luồng xuất nén rồi ghi thẳng ra đĩa. Xong thì tệp đã nằm sẵn trong thư mục
 //! người dùng chọn; chưa chọn thì là một ngăn riêng trong thư mục Video của họ.
 use crate::{
-    cai::{cho_cua_app, cung_cho, noi_chay, o_dia},
+    cai::{app_hay_don, cung_cho, nam_trong, noi_chay, o_dia},
     kho::loi_dia,
     may::May,
     nen::*,
@@ -186,8 +186,8 @@ impl May {
             let p = nhap::hoi_thu_muc("Chọn thư mục lưu video", noi_luu()).await;
             may.noi.update(|n| n.dang_chon = false);
             let Some(d) = p.map(noi_trong) else { return };
-            if cho_cua_app(&d, &noi_chay(), &du_lieu()) {
-                return may.loi("Thư mục này để chứa app. Chọn thư mục khác cho video nhé");
+            if app_hay_don(&d, &noi_chay(), &du_lieu()) {
+                return may.loi("App hay dọn thư mục này, để video vào là mất. Chọn thư mục khác nhé");
             }
             let d2 = d.clone();
             match lam_nen(move || xem_noi_luu(&d2, 0, true)).await.and_then(|r| r) {
@@ -248,13 +248,15 @@ pub fn da_luu(du_lieu: &Path) -> Vec<PathBuf> {
     v
 }
 /// Gỡ app xong thì dọn tệp lưu dở, rồi bỏ thư mục do app đặt ra nếu trong đó không còn gì. Thư mục người dùng tự chọn
-/// thì trống cũng để lại.
-pub fn don_noi_luu(noi: &[PathBuf]) {
+/// thì trống cũng để lại, trừ khi nó nằm trong chỗ cài app: lúc đó cả hai chỉ còn là cái vỏ.
+pub fn don_noi_luu(noi: &[PathBuf], app: &Path) {
     for d in noi {
         don_do_dang(d);
-        if d.file_name().is_some_and(|t| t == NGAN) {
+        // chỉ bỏ được thư mục trống, còn gì trong đó thì Windows không cho
+        if d.file_name().is_some_and(|t| t == NGAN) && !nam_trong(d, app) {
             let _ = std::fs::remove_dir(d);
         }
+        let _ = d.ancestors().take_while(|d| nam_trong(d, app)).try_for_each(std::fs::remove_dir);
     }
 }
 #[cfg(windows)]
@@ -580,7 +582,7 @@ mod thu {
             std::fs::create_dir_all(p).unwrap();
             std::fs::write(p.join(".dang_xuat_1.mp4"), "dở").unwrap();
         }
-        don_noi_luu(&[trong.clone(), ngan.clone(), cua_ho.clone()]);
+        don_noi_luu(&[trong.clone(), ngan.clone(), cua_ho.clone()], &d.join("app"));
         assert!(trong.is_dir() && !ngan.exists());
         assert_eq!(std::fs::read_dir(&trong).unwrap().count(), 0);
         assert_eq!(std::fs::read_dir(&cua_ho).unwrap().count(), 3);

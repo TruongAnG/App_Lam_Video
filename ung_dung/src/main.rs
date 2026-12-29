@@ -193,7 +193,7 @@ fn go(dan: &Dan, app: PathBuf, du_lieu: PathBuf) -> Result<(), String> {
         x
     };
     if let Some(t) = con {
-        xuat::don_noi_luu(&noi);
+        xuat::don_noi_luu(&noi, &app);
         cai::don_tep_cuoi(&t, &app);
     }
     Ok(())

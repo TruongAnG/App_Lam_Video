@@ -27,6 +27,7 @@ máy (2,6 GB) cũng đi theo, nên ổ C không bị đầy. Video đang làm, k
 
 **Chọn thư mục lưu video.** Lúc đầu video nằm ở `Xưởng video` trong thư mục Video của Windows. Muốn để ở thư mục hay ổ khác thì bấm
 **Lưu video** rồi bấm **Chọn thư mục**, trong **Cài đặt** cũng có nút này. App nhớ luôn cho những lần sau. Video đã lưu trước đó vẫn nằm ở chỗ cũ.
+Tạo một thư mục ngay trong chỗ cài app để chứa video cũng được, cập nhật hay gỡ app đều không đụng tới nó.
 
 **Gỡ sạch.** Trong app mở **Cài đặt**, bấm **Gỡ app**, hoặc gỡ ở mục Ứng dụng của Windows như mọi phần mềm khác. App, khoá AI, AI trong máy, video
 đang làm dở và mọi cài đặt đều bị xoá. Video đã xuất thì được giữ lại, trừ khi bạn chọn xoá luôn. Muốn giữ app mà chỉ xoá dữ liệu thì bấm

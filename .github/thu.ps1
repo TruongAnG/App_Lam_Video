@@ -17,6 +17,8 @@ $So = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\XuongVideo'
 $OKia = if (Test-Path 'D:\') { 'D:' } else { $env:SystemDrive }
 # thư mục lưu video người dùng tự chọn, trong đó có sẵn phim của họ
 $Phim = "$OKia\Video của tôi"
+# thư mục họ tạo ngay trong chỗ cài app: cập nhật, chuyển chỗ hay gỡ app đều không được đụng tới
+$CanhApp = "$MacDinh\Phim cạnh app"
 $LoiTat = 'Programs', 'Desktop' | ForEach-Object { "$([Environment]::GetFolderPath($_))\Xưởng video.lnk" }
 $Hong = [Collections.Generic.List[string]]::new()
 $Tom = [Collections.Generic.List[string]]::new()
@@ -356,7 +358,7 @@ Buoc 'Mở thêm lần nữa, đóng rồi mở lại ngay' {
     Dong_App (Cua_So)
 }
 Buoc 'Chọn thư mục lưu video' {
-    $null = New-Item -ItemType Directory -Force $Phim
+    $null = New-Item -ItemType Directory -Force $Phim, $CanhApp
     Set-Content "$Phim\đám cưới.mp4" 'phim của người dùng'
     $null = Mo $Exe
     $c = Cua_So
@@ -364,17 +366,20 @@ Buoc 'Chọn thư mục lưu video' {
     Start-Sleep 6
     $null = [Tay]::SetForegroundWindow($c.H)
     Bam_Vao $c.H 'Lưu video'
-    Chon_Thu_Muc $c 'Chọn thư mục' $Phim "Lưu vào $Phim"
-    Chup 'chon_noi_luu'
-    Bam_Vao $c.H 'HD, xong nhanh hơn'
-    Start-Sleep 1
-    Bam_Vao $c.H 'Bắt đầu'
-    $x = Cho_Toi 'lưu xong video' 300 { (Tim $c.H 'Mở xem') -or (Tim $c.H 'Thử lại') }
-    Chup 'luu_vao_cho_da_chon'
-    if (-not (Tim $c.H 'Mở xem')) { Ke $c.H; throw 'lưu video vào thư mục đã chọn bị lỗi' }
-    $tep = @(Get-ChildItem $Phim -File | Where-Object { $_.Name -ne 'đám cưới.mp4' })
-    Dung ($tep.Count -eq 1 -and $tep[0].Extension -eq '.mp4' -and $tep[0].Length -gt 200KB) "thư mục đã chọn có: $($tep.Name -join ', ')"
-    $Tom.Add("Lưu vào thư mục tự chọn: $($tep[0].FullName), $([math]::Round($tep[0].Length / 1MB, 1)) MB, mất $([math]::Round($x)) giây")
+    foreach ($noi in $Phim, $CanhApp) {
+        Chon_Thu_Muc $c 'Chọn thư mục' $noi "Lưu vào $noi"
+        Chup "chon_noi_luu_$([int]($noi -eq $CanhApp))"
+        Bam_Vao $c.H 'HD, xong nhanh hơn'
+        Start-Sleep 1
+        Bam_Vao $c.H 'Bắt đầu'
+        $x = Cho_Toi 'lưu xong video' 300 { (Tim $c.H 'Mở xem') -or (Tim $c.H 'Thử lại') }
+        Chup "luu_vao_cho_da_chon_$([int]($noi -eq $CanhApp))"
+        if (-not (Tim $c.H 'Mở xem')) { Ke $c.H; throw "lưu video vào «$noi» bị lỗi" }
+        $tep = @(Get-ChildItem $noi -File | Where-Object { $_.Name -ne 'đám cưới.mp4' })
+        Dung ($tep.Count -eq 1 -and $tep[0].Extension -eq '.mp4' -and $tep[0].Length -gt 200KB) "«$noi» có: $($tep.Name -join ', ')"
+        $Tom.Add("Lưu vào thư mục tự chọn: $($tep[0].FullName), $([math]::Round($tep[0].Length / 1MB, 1)) MB, mất $([math]::Round($x)) giây")
+        if ($noi -eq $Phim) { Bam_Vao $c.H 'Làm bản khác'; Start-Sleep 1 }
+    }
     Dong_App $c
     # đóng rồi mở lại thì app vẫn nhớ
     $null = Mo $Exe
@@ -382,7 +387,7 @@ Buoc 'Chọn thư mục lưu video' {
     Start-Sleep 5
     $null = [Tay]::SetForegroundWindow($c.H)
     Bam_Vao $c.H 'Cài đặt'
-    $null = Cho_Toi 'app nhớ thư mục đã chọn' 15 { Tim $c.H "Lưu vào $Phim" }
+    $null = Cho_Toi 'app nhớ thư mục đã chọn' 15 { Tim $c.H "Lưu vào $CanhApp" }
     Start-Sleep 1
     Chup 'cai_dat_noi_luu'
     Ke $c.H
@@ -423,7 +428,10 @@ function Tu_Cap_Nhat {
         Dung (-not (Test-Path "$App\moi")) 'còn sót thư mục moi'
     } finally { Stop-Process $mc -ErrorAction Ignore; $env:XUONG_VIDEO_TRANG_TAI = '' }
 }
-Buoc 'Tự cập nhật' { Tu_Cap_Nhat }
+Buoc 'Tự cập nhật' {
+    Tu_Cap_Nhat
+    Dung (Test-Path "$CanhApp\*.mp4") 'cập nhật làm mất video nằm cạnh app'
+}
 Buoc 'Chọn nơi cài, chuyển app sang ổ khác' {
     $o = $OKia
     $thu_muc = "$o\Phần mềm của tôi"
@@ -465,7 +473,9 @@ Buoc 'Chọn nơi cài, chuyển app sang ổ khác' {
     Du_Hinh $a
     Dong_App $a
     Dung_Cho $moi
-    Dung (-not (Test-Path $MacDinh)) "chỗ cũ còn $((Get-ChildItem $MacDinh -Recurse -ErrorAction Ignore | Select-Object -First 5).FullName)"
+    $con = @(Get-ChildItem $MacDinh -Force -ErrorAction Ignore | Where-Object { $_.FullName -ne $CanhApp })
+    Dung (-not $con) "chỗ cũ còn $($con.FullName -join ', ')"
+    Dung (Test-Path "$CanhApp\*.mp4") 'chuyển chỗ làm mất video nằm cạnh app'
     if ($o -ne $env:SystemDrive) { $ai = "$moi\ai\gemma-4-e2b.gguf" }
     Dung ((Get-Item $ai).Length -eq $nang) 'AI trong máy không đi theo'
     if ($o -ne $env:SystemDrive) { Dung (-not (Test-Path "$DuLieu\ai")) 'AI trong máy còn ở chỗ cũ' }
@@ -493,8 +503,12 @@ function Go_Sach {
     $m = Cho_Xong (Mo $Matches[1] $Matches[2].Split(' ') 'go') 60
     Dung ($m -eq 0) "mã thoát $m. $(Get-Content "$Ra\go.loi.txt" -Raw -Encoding utf8 -ErrorAction Ignore)"
     Start-Sleep 8
-    $con = @($App, $DuLieu) + $LoiTat | Where-Object { Test-Path $_ }
+    # người dùng có thư mục video trong chỗ cài app thì ở đó chỉ còn đúng thư mục ấy, không thì chỗ đó phải mất hẳn
+    $sot = if ($CanhApp -like "$App\*") { Get-ChildItem $App -Force | Where-Object { $_.FullName -ne $CanhApp } }
+    else { Get-Item $App -ErrorAction Ignore }
+    $con = @($sot | ForEach-Object FullName) + $DuLieu + $LoiTat | Where-Object { $_ -and (Test-Path $_) }
     Dung (-not $con) "còn sót: $($con -join ', ')"
+    Dung (Test-Path "$CanhApp\*.mp4") 'gỡ app làm mất video nằm cạnh app'
     Dung (-not (Test-Path $So)) 'còn mục trong danh sách ứng dụng của Windows'
     $tam = Get-ChildItem $env:TEMP, (Split-Path $App) -Filter 'xuong-video-go-*' -ErrorAction Ignore
     Dung (-not $tam) "còn tệp tạm $($tam.Name)"
@@ -502,7 +516,7 @@ function Go_Sach {
     Dung (@(Get-ChildItem $Phim -File -ErrorAction Ignore).Count -eq $soPhim) "thư mục tự chọn mất tệp, còn: $((Get-ChildItem $Phim).Name -join ', ')"
     # tìm khắp thư mục của người dùng xem còn gì mang tên app
     $sot = Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Force -ErrorAction Ignore |
-        Where-Object { $_.Name -match 'xuong.?video|Xưởng' -and $_.FullName -notlike "$Ra*" }
+        Where-Object { $_.Name -match 'xuong.?video|Xưởng' -and $_.FullName -notlike "$Ra*" -and $CanhApp -notlike "$($_.FullName)*" }
     $Tom.Add("Gỡ ở $App, còn lại: $(if ($sot) { ($sot.FullName | Select-Object -First 8) -join ', ' } else { 'không còn gì' })")
 }
 Buoc 'Gỡ sạch' { Go_Sach }

@@ -60,17 +60,18 @@ pub fn noi_trong(p: &Path) -> PathBuf {
     }
 }
 /// `a` là `b` hoặc nằm trong `b`. Windows không phân biệt chữ hoa chữ thường.
-fn nam_trong(a: &Path, b: &Path) -> bool {
+pub fn nam_trong(a: &Path, b: &Path) -> bool {
     let thuong = |p: &Path| PathBuf::from(p.to_string_lossy().to_lowercase());
     !b.as_os_str().is_empty() && thuong(a).starts_with(thuong(b))
 }
 pub fn cung_cho(a: &Path, b: &Path) -> bool {
     nam_trong(a, b) && nam_trong(b, a)
 }
-/// `d` có nằm trong chỗ để app hay chỗ để dữ liệu của nó không. Gỡ app là những chỗ đó bị dọn, đừng để lẫn đồ của
-/// người dùng vào.
-pub fn cho_cua_app(d: &Path, app: &Path, du_lieu: &Path) -> bool {
-    nam_trong(d, du_lieu) || ban_da_cai(app).is_some() && nam_trong(d, app)
+/// Để tệp vào thư mục `d` thì có ngày app xoá mất không: chỗ để dữ liệu bị xoá khi gỡ, các ngăn của app nằm cạnh tệp chạy
+/// bị thay khi cập nhật. Thư mục người dùng tự tạo ngay trong chỗ cài app thì không bao giờ bị đụng tới.
+pub fn app_hay_don(d: &Path, app: &Path, du_lieu: &Path) -> bool {
+    let mut ngan = CUA_APP.into_iter().chain([AI]);
+    nam_trong(d, du_lieu) || ban_da_cai(app).is_some() && ngan.any(|t| nam_trong(d, &app.join(t)))
 }
 /// Ổ đĩa của một đường dẫn, dạng «D:»
 #[cfg(windows)]
@@ -639,6 +640,9 @@ mod thu {
         assert_eq!((doc(app.join(EXE)), doc(app.join(GIAY_PHEP))), ("exe 0.3.0".into(), "giấy phép".into()));
         assert_eq!(doc(app.join("kho/giong/a.txt")), "giong 0.3.0");
         assert!(!app.join("moi").exists() && !app.join("cu").exists());
+        // người dùng tạo thư mục video ngay cạnh app: cài đè, gỡ rồi cài lại đều không được đụng tới
+        let canh = app.join("Phim của tôi");
+        viet(canh.join("Mưa.mp4"), "mưa");
         // cài đè bản mới: phần không đổi giữ nguyên
         bo_cai(&d.join("cai2.exe"), &goi("0.3.1", &[("app", "2"), ("giong", "g1"), ("mau", "m2")]));
         assert_eq!(BoCai::mo(&d.join("cai2.exe")).unwrap().cai(&app, false, &mut |_| true), Ok(true));
@@ -658,8 +662,13 @@ mod thu {
         }
         fs::write(app.join("tệp của tôi.txt"), "giữ lại").unwrap();
         let da_luu = [phim.join("Mèo.mp4"), phim.join("Mèo.srt")];
-        assert!(cho_cua_app(&app.join("Phim"), &app, &dl) && cho_cua_app(&dl, &app, &dl));
-        assert!(!cho_cua_app(&phim, &app, &dl) && !cho_cua_app(&phim, &phim, &dl));
+        for t in ["kho", "KHO/giong", "moi", "cu/x", "ai", "ai.dang_chuyen"] {
+            assert!(app_hay_don(&app.join(t), &app, &dl), "{t}");
+        }
+        assert!(app_hay_don(&dl, &app, &dl) && app_hay_don(&dl.join("Phim"), &app, &dl));
+        for p in [&canh, &app, &phim, &app.join("kho phim"), &d.join("Programs")] {
+            assert!(!app_hay_don(p, &app, &dl), "{}", p.display());
+        }
         let c = dang_co(&app, &dl, &da_luu);
         assert_eq!((c.du_an, c.co_khoa, c.ai, c.phim, c.phim_nang), (1, true, 5, 2, 6));
 
@@ -668,11 +677,16 @@ mod thu {
         assert!(!dl.exists() && !app.join(EXE).exists() && !app.join(goi::KHO).exists() && !app.join(TEP).exists());
         assert_eq!(doc(app.join("tệp của tôi.txt")), "giữ lại", "tệp lạ trong thư mục app thì không đụng tới");
         assert!(da_luu.iter().all(|p| p.is_file()));
-        // cài lại rồi gỡ, lần này xoá luôn video
+        assert_eq!((ds(&app).len(), doc(canh.join("Mưa.mp4"))), (2, "mưa".into()));
+        // cài lại ngay chỗ đó rồi gỡ, lần này xoá luôn video
         fs::remove_file(app.join("tệp của tôi.txt")).unwrap();
+        assert!(xem_noi(&app, &dl, 1000).is_ok());
         assert_eq!(b.cai(&app, true, &mut |_| true), Ok(true));
-        assert_eq!(go(&app, &dl, &da_luu), Ok(None));
-        assert!(!app.exists());
+        let ca = [&da_luu[..], &[canh.join("Mưa.mp4")]].concat();
+        assert_eq!(go(&app, &dl, &ca), Ok(None));
+        assert_eq!((ds(&app).len(), ds(&canh).len()), (1, 0));
+        crate::xuat::don_noi_luu(&[canh], &app);
+        assert!(!app.exists(), "chỗ cài app chỉ còn cái vỏ trống thì bỏ luôn");
         assert_eq!(fs::read_dir(&phim).unwrap().count(), 1, "chỉ còn tệp ghi chú của người dùng");
         fs::remove_dir_all(&d).unwrap();
     }
@@ -770,6 +784,7 @@ mod thu {
         viet(dl.join("ai/gemma-4-e2b.gguf"), "mô hình");
         viet(dl.join("du_an/a.json"), "{}");
         viet(a.join("của tôi.txt"), "giữ");
+        viet(a.join("Phim/Mưa.mp4"), "mưa");
         // dừng giữa chừng thì app cũ còn nguyên, chỗ mới không còn gì
         for lan in 0..3 {
             let mut n = 0;
@@ -787,7 +802,8 @@ mod thu {
         assert_eq!(b2.cai_hay_chuyen(&b, Some(&a), &dl, true, &mut |_| true), Ok(true));
         assert_eq!((ban_da_cai(&b).as_deref(), ban_da_cai(&a)), (Some("0.3.3"), None));
         assert_eq!(ds(&b), [GIAY_PHEP, EXE, TEP, goi::KHO]);
-        assert_eq!(ds(&a), ["của tôi.txt"], "tệp của người dùng ở chỗ cũ thì để lại");
+        assert_eq!(ds(&a), ["Phim", "của tôi.txt"], "tệp của người dùng ở chỗ cũ thì để lại");
+        assert_eq!(doc(a.join("Phim/Mưa.mp4")), "mưa");
         assert_eq!((doc(dl.join("ai/gemma-4-e2b.gguf")), noi_ai(&b, &dl)), ("mô hình".into(), dl.join("ai")));
         // chỗ cũ không có app thì không dọn gì ở đó, dù có thư mục trùng tên
         let nguoi = d.join("Của người ta");
