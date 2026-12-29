@@ -31,15 +31,19 @@ pub fn ve(ui: &mut Ui, c: &mut NhoCai) {
         ghi_nho("chu_de", &v);
     }
     cach(ui, 20.0);
-    dam(ui, "Video làm xong nằm ở");
-    let noi = xuat::noi_luu();
-    phu(ui, noi.display().to_string());
-    if ui.add(Nut::moi("Mở thư mục này").voi("thu_muc").nho()).clicked() {
-        let _ = std::fs::create_dir_all(&noi);
-        if !he::mo_tep(&noi) {
-            m().loi("Chưa mở được thư mục này");
+    noi_luu(ui, "Video làm xong lưu vào", None);
+    hang(ui, |ui| {
+        if ui.add(Nut::moi("Mở thư mục này").voi("thu_muc").nho()).clicked() {
+            let noi = xuat::noi_luu();
+            let _ = std::fs::create_dir_all(&noi);
+            if !he::mo_tep(&noi) {
+                m().loi("Chưa mở được thư mục này");
+            }
         }
-    }
+        if xuat::noi_da_chon().is_some() && ui.add(Nut::moi("Về chỗ mặc định").nho()).clicked() {
+            m().dat_noi_luu(None);
+        }
+    });
     cach(ui, 20.0);
     cap_nhat_(ui);
     cach(ui, 20.0);
@@ -48,6 +52,34 @@ pub fn ve(ui: &mut Ui, c: &mut NhoCai) {
     if ui.add(Nut::moi("Nguồn và giấy phép").nho()).clicked() {
         m().s.hop.set(Hop::GiayPhep);
     }
+}
+/// Chỗ lưu video: đang là thư mục nào, đổi được ngay tại đây, ổ đó còn trống bao nhiêu. `nang` là cỡ nhiều nhất của
+/// video sắp lưu, nếu có.
+pub fn noi_luu(ui: &mut Ui, ten: &str, nang: Option<u64>) {
+    dam(ui, ten);
+    let (d, n) = (xuat::noi_luu(), m().noi.xem());
+    if chon_duong(ui, "Lưu vào", &d, "Chọn thư mục", !n.dang_chon) {
+        m().chon_noi_luu();
+    }
+    let o = cai::o_dia(&d).map_or("Ổ này".into(), |o| format!("Ổ {}", o.trim_end_matches(':')));
+    let trong = match n.xem.as_ref().filter(|x| x.0 == d).map(|x| &x.1) {
+        Some(Err(e)) => {
+            chu_loi(ui, e.as_str());
+            return;
+        }
+        Some(Ok(t)) => *t,
+        None => None,
+    };
+    let video = nang.map(|n| format!("video này nặng nhất chừng {}", co(n)));
+    match (trong, video) {
+        (Some(t), Some(_)) if nang > Some(t) => {
+            chu_loi(ui, format!("{o} chỉ còn trống {}, không đủ cho video này. Chọn ổ khác nhé", co(t)))
+        }
+        (Some(t), Some(v)) => phu(ui, format!("{o} còn trống {}, {v}.", co(t))),
+        (Some(t), None) => phu(ui, format!("{o} còn trống {}.", co(t))),
+        (None, Some(v)) => phu(ui, format!("{}.", v.replacen('v', "V", 1))),
+        (None, None) => return,
+    };
 }
 fn cap_nhat_(ui: &mut Ui) {
     dam(ui, "Cập nhật");
@@ -111,7 +143,7 @@ fn du_lieu(ui: &mut Ui, c: &mut NhoCai) {
         }
         hang(ui, |ui| {
             if ui.add(Nut::moi("Xoá sạch dữ liệu").nho()).clicked() {
-                c.hoi = Some(cai::dang_co(app, &noi, &xuat::noi_luu()));
+                c.hoi = Some(cai::dang_co(app, &noi, &xuat::da_luu(&noi)));
             }
             if *da_cai && ui.add(Nut::moi("Gỡ app").nho()).clicked() {
                 he::tat_roi_mo(ui.ctx(), &["--go"]);
@@ -122,7 +154,7 @@ fn du_lieu(ui: &mut Ui, c: &mut NhoCai) {
     chu(ui, "App vẫn ở lại máy nhưng quên hết, như lúc mới cài. Những thứ này sẽ bị xoá hẳn:");
     ke_du_lieu(ui, d, false);
     if d.phim > 0 {
-        phu(ui, format!("{} tệp đã xuất trong thư mục Video thì vẫn giữ.", d.phim));
+        phu(ui, format!("{} tệp đã xuất ra máy thì vẫn giữ.", d.phim));
     }
     let mut thoi = false;
     hang(ui, |ui| {

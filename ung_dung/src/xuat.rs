@@ -1,10 +1,14 @@
-//! Xuất phim: đội vẽ làm từng khung, luồng xuất nén rồi ghi thẳng ra đĩa. Xong thì tệp đã nằm sẵn trong thư mục Video.
+//! Xuất phim: đội vẽ làm từng khung, luồng xuất nén rồi ghi thẳng ra đĩa. Xong thì tệp đã nằm sẵn trong thư mục
+//! người dùng chọn; chưa chọn thì là một ngăn riêng trong thư mục Video của họ.
 use crate::{
+    cai::{cho_cua_app, cung_cho, noi_chay, o_dia},
     kho::loi_dia,
     may::May,
     nen::*,
+    nhap,
     phim::{pcm16, Co, Hong, MayGhi},
     tho::{Ban, DoiVe, Khung, O},
+    trong_may::con_trong,
 };
 use loi::{canh::*, kieu};
 use std::{
@@ -91,12 +95,167 @@ pub fn ten_tep(ten: &str) -> String {
         t.into()
     }
 }
-/// Thư mục Video của người dùng, trong đó app có một ngăn riêng
-pub fn noi_luu() -> PathBuf {
+
+// ---------- chỗ lưu video ----------
+/// Tên thư mục app tự đặt ra để chứa video
+const NGAN: &str = "Xưởng video";
+/// Mục trong phần ghi nhớ nhỏ giữ thư mục người dùng đã chọn
+const NHO_NOI: &str = "noi_luu_video";
+/// Chưa ai chọn gì thì video vào ngăn riêng của app trong thư mục Video
+pub fn noi_mac_dinh() -> PathBuf {
     if let Some(d) = std::env::var_os("XUONG_VIDEO_PHIM").filter(|v| !v.is_empty()) {
         return d.into();
     }
-    thu_muc_video().unwrap_or_else(std::env::temp_dir).join("Xưởng video")
+    thu_muc_video().unwrap_or_else(std::env::temp_dir).join(NGAN)
+}
+/// Thư mục người dùng đã chọn, nếu có
+pub fn noi_da_chon() -> Option<PathBuf> {
+    nho(NHO_NOI).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+/// Nơi video làm xong được lưu vào
+pub fn noi_luu() -> PathBuf {
+    noi_da_chon().unwrap_or_else(noi_mac_dinh)
+}
+/// Người dùng chọn thư mục `p` thì video nằm ở đâu. Chọn thẳng gốc ổ đĩa thì thêm một thư mục riêng cho gọn.
+fn noi_trong(p: PathBuf) -> PathBuf {
+    if p.parent().is_none() {
+        p.join(NGAN)
+    } else {
+        p
+    }
+}
+/// Đường dẫn dài hơn mức này thì cộng thêm tên video là quá 260 chữ, bộ nén của Windows không ghi được
+const DAI_NHAT: usize = 170;
+/// Thư mục này lưu được một video nặng chừng `can` byte không. Được thì trả về ổ đó còn trống bao nhiêu, nếu hỏi được.
+/// `thu` là tạo thư mục rồi ghi thử một tệp vào đó, chỉ làm khi người dùng vừa chọn hoặc sắp lưu.
+pub fn xem_noi_luu(d: &Path, can: u64, thu: bool) -> Result<Option<u64>, String> {
+    if !d.is_absolute() {
+        return Err("Đây không phải một thư mục trên máy. Chọn thư mục khác nhé".into());
+    }
+    if d.to_string_lossy().encode_utf16().count() > DAI_NHAT {
+        return Err("Đường dẫn này dài quá, Windows không lưu nổi. Chọn thư mục ngắn hơn nhé".into());
+    }
+    let Some(goc) = d.ancestors().find(|d| d.is_dir()) else {
+        return Err(match o_dia(d) {
+            Some(o) => format!("Không thấy ổ {}. Cắm lại ổ đó hoặc chọn thư mục khác nhé", o.trim_end_matches(':')),
+            None => "Không thấy thư mục này. Chọn thư mục khác nhé".into(),
+        });
+    };
+    if goc != d && d.exists() {
+        return Err("Chỗ này là một tệp chứ không phải thư mục. Chọn thư mục khác nhé".into());
+    }
+    if thu {
+        let t = d.join(format!("{DO_DANG}thu_{}", std::process::id()));
+        let ghi = std::fs::create_dir_all(d).and_then(|_| std::fs::write(&t, "a"));
+        let _ = std::fs::remove_file(&t);
+        ghi.map_err(|e| loi_dia(&e))?;
+    }
+    let trong = con_trong(goc);
+    if let Some(c) = trong.filter(|c| *c < can) {
+        let mb = |n: u64| n.div_ceil(1_000_000);
+        return Err(format!("Ổ này chỉ còn trống {} MB, video cần chừng {} MB. Chọn ổ khác nhé", mb(c), mb(can)));
+    }
+    Ok(trong)
+}
+/// Chỗ lưu video lúc này, để cửa sổ hiện cho người dùng
+#[derive(Clone, Default, PartialEq, Debug)]
+pub struct NoiLuu {
+    /// thư mục đã xem, và ổ đó còn trống bao nhiêu hoặc vì sao không lưu được
+    pub xem: Option<(PathBuf, Result<Option<u64>, String>)>,
+    /// đang mở hộp chọn thư mục
+    pub dang_chon: bool,
+}
+impl May {
+    /// Xem lại chỗ lưu video. Ổ mạng hay ổ rời có khi trả lời chậm nên hỏi ở luồng khác.
+    pub fn xem_noi_luu(&self) {
+        let (d, noi) = (noi_luu(), self.noi);
+        spawn_local(async move {
+            let d2 = d.clone();
+            let r = lam_nen(move || xem_noi_luu(&d2, 0, false)).await.and_then(|r| r);
+            noi.update(|n| n.xem = Some((d, r)));
+        });
+    }
+    /// Hỏi người dùng muốn lưu video vào thư mục nào. Chỗ mới ghi được thì từ đó về sau app lưu vào đấy.
+    pub fn chon_noi_luu(self: &Rc<Self>) {
+        if self.noi.with(|n| n.dang_chon) {
+            return;
+        }
+        self.noi.update(|n| n.dang_chon = true);
+        let may = self.clone();
+        spawn_local(async move {
+            let p = nhap::hoi_thu_muc("Chọn thư mục lưu video", noi_luu()).await;
+            may.noi.update(|n| n.dang_chon = false);
+            let Some(d) = p.map(noi_trong) else { return };
+            if cho_cua_app(&d, &noi_chay(), &du_lieu()) {
+                return may.loi("Thư mục này để chứa app. Chọn thư mục khác cho video nhé");
+            }
+            let d2 = d.clone();
+            match lam_nen(move || xem_noi_luu(&d2, 0, true)).await.and_then(|r| r) {
+                Ok(_) => may.dat_noi_luu(Some(&d)),
+                Err(e) => may.loi(e),
+            }
+        });
+    }
+    /// Đổi chỗ lưu video. `None` là về chỗ mặc định.
+    pub fn dat_noi_luu(&self, d: Option<&Path>) {
+        let d = d.filter(|d| !cung_cho(d, &noi_mac_dinh()));
+        let Some(t) = d.map_or(Some(""), Path::to_str) else {
+            return self.loi("Tên thư mục này có ký tự lạ. Chọn thư mục khác nhé");
+        };
+        ghi_nho(NHO_NOI, t);
+        // lần lưu trước hỏng vì chỗ cũ thì cho làm lại từ đầu với chỗ mới
+        if self.s.xuat.with(|t| t.as_ref().is_some_and(|t| t.loi.is_some())) {
+            self.s.xuat.set(None);
+        }
+        let noi = noi_luu();
+        let ten = noi.file_name().unwrap_or(noi.as_os_str()).to_string_lossy().into_owned();
+        self.bao(format!("Từ giờ video lưu vào «{ten}»"));
+        self.xem_noi_luu();
+    }
+}
+
+/// Sổ ghi những video app đã lưu ra máy, nằm trong thư mục dữ liệu
+const SO: &str = "da_luu.json";
+#[derive(serde::Serialize, serde::Deserialize)]
+struct MotTep {
+    tep: PathBuf,
+    nang: u64,
+}
+fn doc_so(du_lieu: &Path) -> Vec<MotTep> {
+    std::fs::read(du_lieu.join(SO)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+fn ghi_so(du_lieu: &Path, p: &Path) {
+    let mut v = doc_so(du_lieu);
+    v.retain(|x| x.tep != p);
+    v.push(MotTep { tep: p.into(), nang: std::fs::metadata(p).map_or(0, |m| m.len()) });
+    let _ = serde_json::to_vec(&v).map(|b| ghi_chac(&du_lieu.join(SO), &b));
+}
+/// Những tệp app đã lưu ra máy mà giờ vẫn còn. Trong ngăn riêng của app thì tính hết video, phụ đề và ảnh; ở thư mục
+/// người dùng tự chọn thì chỉ tính đúng những tệp có trong sổ và chưa bị ai thay, vì ở đó còn có đồ của họ.
+pub fn da_luu(du_lieu: &Path) -> Vec<PathBuf> {
+    let cua_app = |p: &Path| {
+        let duoi = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+        p.is_file() && matches!(duoi.as_str(), "mp4" | "srt" | "png")
+    };
+    let ngan = std::fs::read_dir(noi_mac_dinh()).into_iter().flatten().flatten().map(|f| f.path());
+    let mut v: Vec<PathBuf> = ngan.filter(|p| cua_app(p)).collect();
+    let con = |x: &MotTep| std::fs::metadata(&x.tep).is_ok_and(|m| m.is_file() && m.len() == x.nang);
+    for x in doc_so(du_lieu).into_iter().filter(con) {
+        if !v.contains(&x.tep) {
+            v.push(x.tep);
+        }
+    }
+    v
+}
+/// Gỡ app xong thì dọn tệp lưu dở, rồi bỏ thư mục do app đặt ra nếu trong đó không còn gì. Thư mục người dùng tự chọn
+/// thì trống cũng để lại.
+pub fn don_noi_luu(noi: &[PathBuf]) {
+    for d in noi {
+        don_do_dang(d);
+        if d.file_name().is_some_and(|t| t == NGAN) {
+            let _ = std::fs::remove_dir(d);
+        }
+    }
 }
 #[cfg(windows)]
 fn thu_muc_video() -> Option<PathBuf> {
@@ -108,10 +267,12 @@ fn thu_muc_video() -> Option<PathBuf> {
 }
 /// Đầu tên của tệp đang lưu dở. Lưu trọn vẹn rồi mới đổi sang tên thật.
 const DO_DANG: &str = ".dang_xuat_";
-/// Dọn tệp lưu dở còn lại từ những lần app hay máy bị tắt ngang
+/// Dọn tệp lưu dở còn lại từ những lần app hay máy bị tắt ngang. Tệp của chính lần chạy này thì không đụng tới.
 pub fn don_do_dang(d: &Path) {
+    let dang = format!("{DO_DANG}{}.", std::process::id());
     for f in std::fs::read_dir(d).into_iter().flatten().flatten() {
-        if f.file_name().to_string_lossy().starts_with(DO_DANG) {
+        let ten = f.file_name().to_string_lossy().into_owned();
+        if ten.starts_with(DO_DANG) && !ten.starts_with(&dang) {
             let _ = std::fs::remove_file(f.path());
         }
     }
@@ -134,6 +295,13 @@ pub fn nhip_phim(fps: f32) -> (u32, u32) {
     } else {
         (30, 1)
     }
+}
+/// Video này lưu ra thì nặng nhất chừng bao nhiêu byte
+pub fn nang_nhat(da: &DuAn, canh: i32, dai: f64) -> u64 {
+    let (w, h) = da.co(canh);
+    let hinh = Co::moi(w, h, nhip_phim(kieu::lay(&da.kieu).fps).0).bit as f64 / 8.0;
+    // tiếng nén còn 20 000 byte mỗi giây, xem `phim`
+    ((hinh + 20_000.0) * dai) as u64
 }
 /// Chờ một kết quả ngay trên luồng này, dùng cho luồng xuất
 fn doi<F: Future + Unpin>(mut f: F) -> F::Output {
@@ -228,7 +396,7 @@ impl Lenh {
 }
 
 impl May {
-    /// Làm trọn một tệp MP4 và để sẵn trong thư mục Video. `canh` là cạnh ngắn: 1080 hoặc 720.
+    /// Làm trọn một tệp MP4 và để sẵn ở chỗ lưu video. `canh` là cạnh ngắn: 1080 hoặc 720.
     pub async fn xuat(self: &Rc<Self>, canh: i32, td: RwSignal<Option<TienDo>>) {
         let luot = LUOT.get() + 1;
         LUOT.set(luot);
@@ -268,6 +436,10 @@ impl May {
         if da.canh.is_empty() {
             return Err("Chưa có cảnh nào".into());
         }
+        // xem chỗ lưu trước khi làm, kẻo chờ cả phút rồi mới biết ổ đã rút ra hay không còn chỗ
+        let d = noi_luu();
+        let (d2, can) = (d.clone(), nang_nhat(&da, canh, self.s.dai()));
+        lam_nen(move || xem_noi_luu(&d2, can, true)).await??;
         let ten = ten_tep(if da.ten.is_empty() { &da.canh[0].loi } else { &da.ten });
         let thieu = self.chua_doc(&da);
         if !thieu.is_empty() {
@@ -306,7 +478,6 @@ impl May {
         // 3. hình
         let (da, moc) = (self.s.da.get(), self.s.moc.get());
         let (w, h) = da.co(canh);
-        let d = noi_luu();
         let tam = d.join(format!("{DO_DANG}{}.mp4", std::process::id()));
         let (d2, tam2) = (d.clone(), tam.clone());
         lam_nen(move || {
@@ -348,9 +519,11 @@ impl May {
             }
         };
         // 4. đặt tên thật khi tệp đã trọn vẹn
+        let dl = du_lieu();
         lam_nen(move || {
             let p = cho_trong(&d, &ten);
             std::fs::rename(&tam, &p).map_err(|e| loi_dia(&e))?;
+            ghi_so(&dl, &p);
             Ok(p)
         })
         .await?
@@ -374,6 +547,86 @@ mod thu {
         std::fs::remove_dir_all(&d).unwrap();
         // thư mục chưa có thì thôi
         don_do_dang(&d);
+    }
+    /// Người dùng trỏ chỗ lưu vào thư mục đã có sẵn đồ của họ
+    #[test]
+    fn so_ghi_video() {
+        let d = crate::goi::thu::thu_muc("so_ghi");
+        let (dl, cua_ho) = (d.join("XuongVideo"), d.join("Phim nhà mình"));
+        for p in [&dl, &cua_ho] {
+            std::fs::create_dir_all(p).unwrap();
+        }
+        let viet = |ten: &str, t: &str| {
+            let p = cua_ho.join(ten);
+            std::fs::write(&p, t).unwrap();
+            p
+        };
+        let cuoi = viet("đám cưới.mp4", "của người dùng");
+        let cua_app = |dl: &Path| da_luu(dl).into_iter().filter(|p| p.starts_with(&d)).collect::<Vec<_>>();
+        assert!(cua_app(&dl).is_empty(), "chưa lưu gì thì không nhận tệp nào của người dùng");
+        let (a, b) = (viet("Mèo.mp4", "mèo"), viet("Mưa.mp4", "mưa"));
+        ghi_so(&dl, &a);
+        ghi_so(&dl, &b);
+        ghi_so(&dl, &a);
+        assert_eq!(cua_app(&dl), [b.clone(), a.clone()]);
+        // tệp đã bị thay bằng thứ khác, hay đã dời đi, thì không còn là của app
+        std::fs::write(&a, "phim khác mang cùng tên").unwrap();
+        assert_eq!(cua_app(&dl), [b.clone()]);
+        std::fs::rename(&b, cua_ho.join("đã đổi tên.mp4")).unwrap();
+        assert!(cua_app(&dl).is_empty() && cuoi.is_file());
+        // dọn sau khi gỡ: bỏ tệp lưu dở, thư mục người dùng tự chọn thì trống cũng để lại
+        let (trong, ngan) = (d.join("Trống"), d.join(NGAN));
+        for p in [&trong, &ngan] {
+            std::fs::create_dir_all(p).unwrap();
+            std::fs::write(p.join(".dang_xuat_1.mp4"), "dở").unwrap();
+        }
+        don_noi_luu(&[trong.clone(), ngan.clone(), cua_ho.clone()]);
+        assert!(trong.is_dir() && !ngan.exists());
+        assert_eq!(std::fs::read_dir(&trong).unwrap().count(), 0);
+        assert_eq!(std::fs::read_dir(&cua_ho).unwrap().count(), 3);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+    #[test]
+    fn xem_truoc_cho_luu() {
+        let d = crate::goi::thu::thu_muc("cho_luu");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("tệp"), "x").unwrap();
+        // chỉ xem thì không tạo gì, sắp lưu thì tạo thư mục và ghi thử được, xong không để lại tệp thử
+        let moi = d.join("Video của tôi/tháng này");
+        assert!(xem_noi_luu(&moi, 0, false).is_ok() && !moi.exists());
+        assert!(xem_noi_luu(&moi, 1000, true).is_ok());
+        assert_eq!(std::fs::read_dir(&moi).unwrap().count(), 0);
+        let loi = |p: &Path| xem_noi_luu(p, 0, true).unwrap_err();
+        assert!(loi(&d.join("tệp")).contains("một tệp"));
+        assert!(loi(Path::new("tuong/doi")).contains("Chọn thư mục khác"));
+        assert!(loi(&d.join("dài ".repeat(60))).contains("dài quá"));
+        assert!(!loi(&d.join("tệp/con")).is_empty());
+        #[cfg(windows)]
+        {
+            let mat = ('A'..='Z').rev().map(|o| PathBuf::from(format!("{o}:\\"))).find(|o| !o.is_dir()).unwrap();
+            assert!(loi(&mat.join("Phim")).starts_with("Không thấy ổ "));
+            assert!(xem_noi_luu(&d, u64::MAX, false).unwrap_err().contains("chỉ còn trống"));
+        }
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+    #[test]
+    fn chon_roi_nho() {
+        let d = crate::goi::thu::thu_muc("chon_noi");
+        std::fs::create_dir_all(&d).unwrap();
+        dat_noi(&d, &d);
+        assert_eq!((noi_da_chon(), noi_luu()), (None, noi_mac_dinh()));
+        let v = d.join("Video của tôi");
+        ghi_nho(NHO_NOI, v.to_str().unwrap());
+        ghi_nho_ngay();
+        // như vừa mở lại app
+        dat_noi(&d, &d);
+        assert_eq!((noi_da_chon(), noi_luu()), (Some(v.clone()), v));
+        ghi_nho(NHO_NOI, "");
+        assert_eq!((noi_da_chon(), noi_luu()), (None, noi_mac_dinh()));
+        let goc = d.ancestors().last().unwrap().to_path_buf();
+        assert_eq!(noi_trong(goc.clone()), goc.join(NGAN), "chọn gốc ổ đĩa thì có thư mục riêng cho gọn");
+        assert_eq!(noi_trong(d.clone()), d);
+        std::fs::remove_dir_all(&d).unwrap();
     }
     #[test]
     fn ten_tep_windows() {

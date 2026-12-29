@@ -55,6 +55,8 @@ pub struct May {
     pub it_ve: Cell<bool>,
     /// số khung phim đã đưa lên màn xem
     pub dem_hien: Cell<u32>,
+    /// chỗ lưu video lúc này ra sao
+    pub noi: RwSignal<crate::xuat::NoiLuu>,
 }
 thread_local! { static M: RefCell<Option<Rc<May>>> = const { RefCell::new(None) }; }
 pub fn m() -> Rc<May> {
@@ -98,6 +100,7 @@ impl May {
             rieng_co: Default::default(),
             it_ve: Cell::new(false),
             dem_hien: Cell::new(0),
+            noi: RwSignal::new(Default::default()),
         });
         M.with(|o| *o.borrow_mut() = Some(m.clone()));
         m

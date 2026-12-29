@@ -1,5 +1,5 @@
-# Thử bộ cài trên Windows thật như một người dùng: cài, mở, gõ tiếng Việt, làm rồi lưu video, tự cập nhật,
-# chuyển app sang ổ khác, gỡ sạch.
+# Thử bộ cài trên Windows thật như một người dùng: cài, mở, gõ tiếng Việt, làm rồi lưu video, chọn thư mục lưu,
+# tự cập nhật, chuyển app sang ổ khác, gỡ sạch.
 #   pwsh .github/thu.ps1 <thư mục chứa bộ cài> <thư mục ghi kết quả> <tệp cong_cu.exe>
 param([string]$Ban, [string]$Ra, [string]$CongCu)
 $ErrorActionPreference = 'Stop'
@@ -13,6 +13,10 @@ $App = $MacDinh
 $Exe = "$App\Xuong-video.exe"
 $DuLieu = "$env:LOCALAPPDATA\XuongVideo"
 $So = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\XuongVideo'
+# ổ thứ hai của máy, máy chỉ có một ổ thì dùng luôn ổ của Windows
+$OKia = if (Test-Path 'D:\') { 'D:' } else { $env:SystemDrive }
+# thư mục lưu video người dùng tự chọn, trong đó có sẵn phim của họ
+$Phim = "$OKia\Video của tôi"
 $LoiTat = 'Programs', 'Desktop' | ForEach-Object { "$([Environment]::GetFolderPath($_))\Xưởng video.lnk" }
 $Hong = [Collections.Generic.List[string]]::new()
 $Tom = [Collections.Generic.List[string]]::new()
@@ -177,12 +181,12 @@ function Bam_Vao($H, [string]$Ten, [string[]]$Ma) {
     $k = $script:nut.Current.BoundingRectangle
     [Tay]::Bam([int]($k.X + $k.Width / 2), [int]($k.Y + $k.Height / 2))
 }
-# bấm «Chọn chỗ khác» trong bộ cài rồi chỉ hộp chọn thư mục của Windows tới thư mục đó
-function Chon_Cho($C, [string]$ThuMuc) {
+# bấm nút chọn thư mục rồi chỉ hộp thoại của Windows tới thư mục đó; xong thì cửa sổ phải hiện `$Mong`
+function Chon_Thu_Muc($C, [string]$Nut, [string]$ThuMuc, [string]$Mong) {
     $o_ten = '1152', '1148'
     foreach ($cach in 'gõ phím', 'đặt chữ', 'gõ phím') {
         $null = [Tay]::SetForegroundWindow($C.H)
-        Bam_Vao $C.H 'Chọn chỗ khác'
+        Bam_Vao $C.H $Nut
         $script:hop = [IntPtr]::Zero
         $null = Cho_Toi 'hộp chọn thư mục' 30 {
             $script:hop = [Tay]::CuaSo($C.P.Id)
@@ -206,11 +210,12 @@ function Chon_Cho($C, [string]$ThuMuc) {
             Start-Sleep 2
         }
         if ([Tay]::CuaSo($C.P.Id) -ne $C.H) { Ke $script:hop; throw 'hộp chọn thư mục không đóng' }
-        try { $null = Cho_Toi 'đường dẫn mới' 10 { Tim $C.H "Cài vào $ThuMuc\XuongVideo" }; Start-Sleep 1; Ke $C.H; return }
+        try { $null = Cho_Toi 'đường dẫn mới' 10 { Tim $C.H $Mong }; Start-Sleep 1; Ke $C.H; return }
         catch { Write-Host "chọn bằng cách $cach chưa được"; Ke $C.H }
     }
     throw "không chọn được $ThuMuc"
 }
+function Chon_Cho($C, [string]$ThuMuc) { Chon_Thu_Muc $C 'Chọn chỗ khác' $ThuMuc "Cài vào $ThuMuc\XuongVideo" }
 # app nằm đúng chỗ, lối tắt và danh sách ứng dụng của Windows đều trỏ về đó
 function Dung_Cho([string]$Cho) {
     foreach ($f in 'Xuong-video.exe', 'goi.json', 'Giay-phep.txt', 'kho\giong\muc_luc.json') { Dung (Test-Path "$Cho\$f") "thiếu $Cho\$f" }
@@ -350,6 +355,39 @@ Buoc 'Mở thêm lần nữa, đóng rồi mở lại ngay' {
     Dung ($c.P.WaitForExit(20000)) 'bản cũ không tắt'
     Dong_App (Cua_So)
 }
+Buoc 'Chọn thư mục lưu video' {
+    $null = New-Item -ItemType Directory -Force $Phim
+    Set-Content "$Phim\đám cưới.mp4" 'phim của người dùng'
+    $null = Mo $Exe
+    $c = Cua_So
+    $null = $c.P.Handle
+    Start-Sleep 6
+    $null = [Tay]::SetForegroundWindow($c.H)
+    Bam_Vao $c.H 'Lưu video'
+    Chon_Thu_Muc $c 'Chọn thư mục' $Phim "Lưu vào $Phim"
+    Chup 'chon_noi_luu'
+    Bam_Vao $c.H 'HD, xong nhanh hơn'
+    Start-Sleep 1
+    Bam_Vao $c.H 'Bắt đầu'
+    $x = Cho_Toi 'lưu xong video' 300 { (Tim $c.H 'Mở xem') -or (Tim $c.H 'Thử lại') }
+    Chup 'luu_vao_cho_da_chon'
+    if (-not (Tim $c.H 'Mở xem')) { Ke $c.H; throw 'lưu video vào thư mục đã chọn bị lỗi' }
+    $tep = @(Get-ChildItem $Phim -File | Where-Object { $_.Name -ne 'đám cưới.mp4' })
+    Dung ($tep.Count -eq 1 -and $tep[0].Extension -eq '.mp4' -and $tep[0].Length -gt 200KB) "thư mục đã chọn có: $($tep.Name -join ', ')"
+    $Tom.Add("Lưu vào thư mục tự chọn: $($tep[0].FullName), $([math]::Round($tep[0].Length / 1MB, 1)) MB, mất $([math]::Round($x)) giây")
+    Dong_App $c
+    # đóng rồi mở lại thì app vẫn nhớ
+    $null = Mo $Exe
+    $c = Cua_So
+    Start-Sleep 5
+    $null = [Tay]::SetForegroundWindow($c.H)
+    Bam_Vao $c.H 'Cài đặt'
+    $null = Cho_Toi 'app nhớ thư mục đã chọn' 15 { Tim $c.H "Lưu vào $Phim" }
+    Start-Sleep 1
+    Chup 'cai_dat_noi_luu'
+    Ke $c.H
+    Dong_App $c
+}
 function Tu_Cap_Nhat {
     # bản mới giả: tệp chạy khác đi một byte, mang số bản 9.9.9, đặt trên một trang tải về ngay trong máy này
     $web = "$env:RUNNER_TEMP\trang_tai"
@@ -387,7 +425,7 @@ function Tu_Cap_Nhat {
 }
 Buoc 'Tự cập nhật' { Tu_Cap_Nhat }
 Buoc 'Chọn nơi cài, chuyển app sang ổ khác' {
-    $o = if (Test-Path 'D:\') { 'D:' } else { $env:SystemDrive }
+    $o = $OKia
     $thu_muc = "$o\Phần mềm của tôi"
     $moi = "$thu_muc\XuongVideo"
     $null = New-Item -ItemType Directory -Force $thu_muc
@@ -446,6 +484,7 @@ Buoc 'Cửa sổ gỡ app' {
 function Go_Sach {
     $video = "$([Environment]::GetFolderPath('MyVideos'))\Xưởng video"
     $soVideo = @(Get-ChildItem $video -File -ErrorAction Ignore).Count
+    $soPhim = @(Get-ChildItem $Phim -File -ErrorAction Ignore).Count
     # như lần trước máy bị tắt ngang lúc đang lưu video
     if ($soVideo) { Set-Content "$video\.dang_xuat_1.mp4" 'do dang' }
     $lenh = (Get-ItemProperty $So).QuietUninstallString
@@ -460,6 +499,7 @@ function Go_Sach {
     $tam = Get-ChildItem $env:TEMP, (Split-Path $App) -Filter 'xuong-video-go-*' -ErrorAction Ignore
     Dung (-not $tam) "còn tệp tạm $($tam.Name)"
     Dung (@(Get-ChildItem $video -File -ErrorAction Ignore).Count -eq $soVideo) 'video đã xuất bị mất'
+    Dung (@(Get-ChildItem $Phim -File -ErrorAction Ignore).Count -eq $soPhim) "thư mục tự chọn mất tệp, còn: $((Get-ChildItem $Phim).Name -join ', ')"
     # tìm khắp thư mục của người dùng xem còn gì mang tên app
     $sot = Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Force -ErrorAction Ignore |
         Where-Object { $_.Name -match 'xuong.?video|Xưởng' -and $_.FullName -notlike "$Ra*" }

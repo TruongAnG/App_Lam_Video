@@ -6,6 +6,8 @@
 
 App tự tìm AI miễn phí, không cần khoá. Có bản mới thì app tự tải, lần mở sau là dùng.
 
+Video làm xong nằm trong thư mục Video của Windows. Muốn để ở thư mục hay ổ khác: bấm **Lưu video**, bấm **Chọn thư mục**. Chọn một lần là app nhớ luôn, đổi lại lúc nào cũng được, trong **Cài đặt** cũng có.
+
 Đã cài rồi mà muốn chuyển sang ổ khác: mở lại bộ cài, bấm **Chọn chỗ khác** rồi **Cài đặt**. App và AI trong máy dời hẳn sang đó, video và cài đặt vẫn giữ nguyên.
 
 Muốn gỡ: vào **Cài đặt** trong app, bấm **Gỡ app**, hoặc gỡ trong mục Ứng dụng của Windows như mọi phần mềm khác. App, khoá AI và dữ liệu của app bị xoá hết, video đã xuất thì vẫn còn trừ khi bạn chọn xoá luôn.

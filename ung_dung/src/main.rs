@@ -176,24 +176,24 @@ fn bo_cai(dan: &Dan, bo: cai::BoCai, du_lieu: PathBuf) -> Result<(), String> {
 }
 /// Gỡ app cùng mọi dữ liệu của nó. Có `--im` thì gỡ luôn, không hỏi và giữ lại video đã xuất.
 fn go(dan: &Dan, app: PathBuf, du_lieu: PathBuf) -> Result<(), String> {
-    let phim = xuat::noi_luu();
+    // chỗ lưu video và sổ ghi video đã lưu nằm trong dữ liệu của app, phải đọc trước khi xoá
+    nen::dat_noi(Path::new(""), &du_lieu);
+    let (noi, phim) = ([xuat::noi_mac_dinh(), xuat::noi_luu()], xuat::da_luu(&du_lieu));
     let con = if dan.co("--im") {
         if he::dang_mo(&du_lieu) && !he::dong_app(&du_lieu) {
             return Err(format!("{TEN} đang mở"));
         }
-        cai::go(&app, &du_lieu, dan.co("--ca-video").then_some(phim.as_path()))?
+        cai::go(&app, &du_lieu, if dan.co("--ca-video") { &phim } else { &[] })?
     } else {
         let con = Arc::new(Mutex::new(None));
-        let (c, ten, a, p) = (con.clone(), format!("Gỡ {TEN}"), app.clone(), phim.clone());
-        mo_cua_so_nho(&ten, 520.0, |x| CuaGo::moi(&x.egui_ctx, a, du_lieu, p, c))
+        let (c, ten, a) = (con.clone(), format!("Gỡ {TEN}"), app.clone());
+        mo_cua_so_nho(&ten, 520.0, |x| CuaGo::moi(&x.egui_ctx, a, du_lieu, phim, c))
             .map_err(|e| format!("Không mở được cửa sổ gỡ app: {e}.\n\n{LOI_CUA_SO}"))?;
         let x = con.lock().map(|mut c| c.take()).unwrap_or_default();
         x
     };
     if let Some(t) = con {
-        xuat::don_do_dang(&phim);
-        // chỉ xoá được khi trong đó không còn video nào
-        let _ = std::fs::remove_dir(&phim);
+        xuat::don_noi_luu(&noi);
         cai::don_tep_cuoi(&t, &app);
     }
     Ok(())
@@ -205,7 +205,6 @@ fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
     }
     let _ = std::fs::create_dir_all(&du_lieu);
     bat_loi(du_lieu.clone());
-    xuat::don_do_dang(&xuat::noi_luu());
     if app.join(goi::TEP).is_file() {
         match goi::ap_dung(app) {
             // vừa thay xong thì tệp đang chạy là bản cũ, mở lại bằng bản mới
@@ -221,6 +220,9 @@ fn mo_app(dan: &Dan, app: &Path, du_lieu: PathBuf) -> Result<(), String> {
     }
     let kho = tim_kho().ok_or("Không thấy thư mục «kho» nằm cạnh app. Cài lại app rồi mở lại nhé.")?;
     nen::dat_noi(&kho, &du_lieu);
+    let noi_luu = [xuat::noi_mac_dinh(), xuat::noi_luu()];
+    // chỗ lưu có khi là ổ mạng hay ổ rời đang ngủ, đừng bắt cửa sổ phải chờ
+    std::thread::spawn(move || noi_luu.iter().for_each(|d| xuat::don_do_dang(d)));
     // khi kiểm phần tự cập nhật thì tải từ chính máy này, không đổi được sang nơi nào khác
     let thu_tai = std::env::var("XUONG_VIDEO_TRANG_TAI").ok().filter(|t| t.starts_with("http://127.0.0.1:"));
     let trang_tai = thu_tai.or(cap_nhat::TRANG.map(str::to_string));

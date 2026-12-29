@@ -112,7 +112,11 @@ pub fn ve(ctx: &egui::Context, c: &mut Cua) {
         *c = vua;
         match h {
             Hop::Video => nap_muc(),
-            Hop::Xuat => s.da.with(|d| xuat::bo_neu_cu(d, s.xuat)),
+            Hop::Xuat => {
+                s.da.with(|d| xuat::bo_neu_cu(d, s.xuat));
+                m().xem_noi_luu();
+            }
+            Hop::CaiDat => m().xem_noi_luu(),
             Hop::ChonHinh(i, _) => c.goi_y = goi_y(&s.da.with(|d| d.canh.get(i).map(|c| c.loi.clone()).unwrap_or_default())),
             _ => {}
         }
@@ -410,7 +414,8 @@ fn luu_video(ui: &mut Ui, c: &mut Cua) {
         let n: i32 = c.co.parse().unwrap_or(1080);
         let (rw, rh) = da.co(n);
         phu(ui, format!("Tệp MP4 {rw} × {rh}, đăng thẳng lên TikTok, YouTube, Facebook được."));
-        phu(ui, format!("Làm xong app tự lưu vào {}.", xuat::noi_luu().display()));
+        cach(ui, 18.0);
+        cai_dat::noi_luu(ui, "Lưu vào", Some(xuat::nang_nhat(&da, n, s.dai())));
         let chua = m().chua_doc(&da).len();
         if chua > 0 {
             phu(ui, format!("{chua} câu chưa có giọng, app sẽ đọc nốt trước khi lưu."));
@@ -426,9 +431,13 @@ fn luu_video(ui: &mut Ui, c: &mut Cua) {
     };
     if let Some(e) = &t.loi {
         chu_loi(ui, e.as_str());
-        cach(ui, 12.0);
+        cach(ui, 18.0);
+        // hỏng vì ổ đầy, ổ đã rút ra hay thư mục không cho ghi thì đổi chỗ ngay tại đây được
+        cai_dat::noi_luu(ui, "Lưu vào", None);
+        cach(ui, 18.0);
         if ui.add(Nut::moi("Thử lại").rong(w)).clicked() {
             td.set(None);
+            m().xem_noi_luu();
         }
         return;
     }
@@ -483,6 +492,7 @@ fn da_luu(ui: &mut Ui, t: &TienDo, p: PathBuf) {
         }
         if ui.add(Nut::moi("Làm bản khác")).clicked() {
             m().s.xuat.set(None);
+            m().xem_noi_luu();
         }
     });
 }

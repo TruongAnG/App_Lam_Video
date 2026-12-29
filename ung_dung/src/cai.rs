@@ -67,6 +67,11 @@ fn nam_trong(a: &Path, b: &Path) -> bool {
 pub fn cung_cho(a: &Path, b: &Path) -> bool {
     nam_trong(a, b) && nam_trong(b, a)
 }
+/// `d` có nằm trong chỗ để app hay chỗ để dữ liệu của nó không. Gỡ app là những chỗ đó bị dọn, đừng để lẫn đồ của
+/// người dùng vào.
+pub fn cho_cua_app(d: &Path, app: &Path, du_lieu: &Path) -> bool {
+    nam_trong(d, du_lieu) || ban_da_cai(app).is_some() && nam_trong(d, app)
+}
 /// Ổ đĩa của một đường dẫn, dạng «D:»
 #[cfg(windows)]
 pub fn o_dia(p: &Path) -> Option<String> {
@@ -377,16 +382,8 @@ fn nang(p: &Path) -> u64 {
         _ => 0,
     }
 }
-/// Những tệp app đã xuất trong thư mục Video. Tệp người dùng tự chép vào mà không phải loại này thì không đụng tới.
-fn phim_da_xuat(d: &Path) -> Vec<PathBuf> {
-    let co = |p: &Path| {
-        let duoi = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-        p.is_file() && matches!(duoi.as_str(), "mp4" | "srt" | "png")
-    };
-    fs::read_dir(d).into_iter().flatten().flatten().map(|f| f.path()).filter(|p| co(p)).collect()
-}
-pub fn dang_co(app: &Path, du_lieu: &Path, phim: &Path) -> DangCo {
-    let p = phim_da_xuat(phim);
+/// `phim` là những tệp app đã lưu ra máy, xem `xuat::da_luu`
+pub fn dang_co(app: &Path, du_lieu: &Path, phim: &[PathBuf]) -> DangCo {
     let ai = nang(&du_lieu.join(AI));
     let ten = |f: &fs::DirEntry| f.file_name().to_string_lossy().ends_with(".muc.json");
     DangCo {
@@ -395,8 +392,8 @@ pub fn dang_co(app: &Path, du_lieu: &Path, phim: &Path) -> DangCo {
         co_khoa: crate::khoa::co(du_lieu),
         ai: ai + if ban_da_cai(app).is_some() { nang_ai(&app.join(AI)) } else { 0 },
         khac: nang(du_lieu).saturating_sub(ai),
-        phim: p.len(),
-        phim_nang: p.iter().map(|p| nang(p)).sum(),
+        phim: phim.len(),
+        phim_nang: phim.iter().map(|p| nang(p)).sum(),
     }
 }
 /// Đây có đúng là thư mục dữ liệu của app không. Nhầm một li là mất đồ của người dùng, nên thấy lạ thì không xoá.
@@ -414,24 +411,21 @@ pub fn xoa_du_lieu(app: &Path, du_lieu: &Path) -> Result<(), String> {
     let ai = if ban_da_cai(app).is_some() { xoa_ai(&app.join(AI)) } else { Ok(()) };
     ai.and_then(|_| goi::xoa(du_lieu)).map_err(|e| format!("Chưa xoá hết được dữ liệu. {}", loi_dia(&e)))
 }
-pub fn xoa_phim(phim: &Path) -> Result<(), String> {
-    for p in phim_da_xuat(phim) {
-        goi::xoa(&p).map_err(|e| format!("Chưa xoá được «{}». {}", p.display(), loi_dia(&e)))?;
+/// Xoá những video đã lưu ra máy. Chỉ xoá tệp, không bao giờ xoá thư mục.
+fn xoa_phim(phim: &[PathBuf]) -> Result<(), String> {
+    for p in phim.iter().filter(|p| p.is_file()) {
+        goi::thu_lai(|| fs::remove_file(p)).map_err(|e| format!("Chưa xoá được «{}». {}", p.display(), loi_dia(&e)))?;
     }
-    // thư mục còn tệp khác của người dùng thì để lại
-    let _ = fs::remove_dir(phim);
     Ok(())
 }
-/// Gỡ app và mọi dữ liệu của nó. `phim` là thư mục video đã xuất, chỉ đưa vào khi người dùng muốn xoá luôn.
+/// Gỡ app và mọi dữ liệu của nó. `phim` là những video đã lưu ra máy mà người dùng muốn xoá luôn, không muốn thì để trống.
 /// Tệp đang chạy được dời ra ngoài; trả về chỗ mới của nó để dọn nốt sau khi tắt.
-pub fn go(app: &Path, du_lieu: &Path, phim: Option<&Path>) -> Result<Option<PathBuf>, String> {
+pub fn go(app: &Path, du_lieu: &Path, phim: &[PathBuf]) -> Result<Option<PathBuf>, String> {
     // app chạy thẳng, không qua bộ cài, thì quanh nó là đồ của người dùng
     if ban_da_cai(app).is_none() {
         return Err("App này không qua bộ cài nên không có gì để gỡ, xoá tệp chạy là xong".into());
     }
-    if let Some(p) = phim {
-        xoa_phim(p)?;
-    }
+    xoa_phim(phim)?;
     xoa_du_lieu(app, du_lieu)?;
     xoa_loi_tat();
     let dia = |e: io::Error| format!("Chưa gỡ hết được app. {}", loi_dia(&e));
@@ -663,18 +657,21 @@ mod thu {
             fs::write(phim.join(t), "123").unwrap();
         }
         fs::write(app.join("tệp của tôi.txt"), "giữ lại").unwrap();
-        let c = dang_co(&app, &dl, &phim);
+        let da_luu = [phim.join("Mèo.mp4"), phim.join("Mèo.srt")];
+        assert!(cho_cua_app(&app.join("Phim"), &app, &dl) && cho_cua_app(&dl, &app, &dl));
+        assert!(!cho_cua_app(&phim, &app, &dl) && !cho_cua_app(&phim, &phim, &dl));
+        let c = dang_co(&app, &dl, &da_luu);
         assert_eq!((c.du_an, c.co_khoa, c.ai, c.phim, c.phim_nang), (1, true, 5, 2, 6));
 
         // gỡ mà giữ video đã xuất
-        assert_eq!(go(&app, &dl, None), Ok(None));
+        assert_eq!(go(&app, &dl, &[]), Ok(None));
         assert!(!dl.exists() && !app.join(EXE).exists() && !app.join(goi::KHO).exists() && !app.join(TEP).exists());
         assert_eq!(doc(app.join("tệp của tôi.txt")), "giữ lại", "tệp lạ trong thư mục app thì không đụng tới");
-        assert_eq!(phim_da_xuat(&phim).len(), 2);
+        assert!(da_luu.iter().all(|p| p.is_file()));
         // cài lại rồi gỡ, lần này xoá luôn video
         fs::remove_file(app.join("tệp của tôi.txt")).unwrap();
         assert_eq!(b.cai(&app, true, &mut |_| true), Ok(true));
-        assert_eq!(go(&app, &dl, Some(&phim)), Ok(None));
+        assert_eq!(go(&app, &dl, &da_luu), Ok(None));
         assert!(!app.exists());
         assert_eq!(fs::read_dir(&phim).unwrap().count(), 1, "chỉ còn tệp ghi chú của người dùng");
         fs::remove_dir_all(&d).unwrap();
@@ -797,11 +794,11 @@ mod thu {
         viet(nguoi.join("cu/ảnh.jpg"), "x");
         assert_eq!(b2.cai_hay_chuyen(&b, Some(&nguoi), &dl, true, &mut |_| true), Ok(true));
         assert!(nguoi.join("cu/ảnh.jpg").exists());
-        assert!(go(&nguoi, &dl, None).is_err() && nguoi.join("cu/ảnh.jpg").exists() && dl.exists());
+        assert!(go(&nguoi, &dl, &[]).is_err() && nguoi.join("cu/ảnh.jpg").exists() && dl.exists());
         // cài đè ngay chỗ đang có
         assert_eq!(b2.cai_hay_chuyen(&b, Some(&b), &dl, true, &mut |_| true), Ok(true));
         assert_eq!(ban_da_cai(&b).as_deref(), Some("0.3.3"));
-        assert_eq!(go(&b, &dl, None), Ok(None));
+        assert_eq!(go(&b, &dl, &[]), Ok(None));
         assert!(!b.exists() && !dl.exists());
         fs::remove_dir_all(&d).unwrap();
     }
@@ -819,7 +816,7 @@ mod thu {
         assert_eq!(noi_ai(&b, &dl), dl.join("ai"));
         assert_eq!(bo.cai_hay_chuyen(&b, None, &dl, true, &mut |_| true), Ok(true));
         assert_eq!(noi_ai(&b, &dl), b.join("ai"));
-        assert_eq!(go(&b, &dl, None), Ok(None));
+        assert_eq!(go(&b, &dl, &[]), Ok(None));
         assert!(!b.exists());
 
         assert_eq!(bo.cai_hay_chuyen(&a, None, &dl, true, &mut |_| true), Ok(true));
@@ -841,7 +838,7 @@ mod thu {
         assert_eq!(bo.cai_hay_chuyen(&b, Some(&a), &dl, true, nhip), Ok(true));
         assert_eq!((cuoi, a.exists(), dl.join("ai").exists()), (1.0, false, false));
         assert_eq!((ds(&b.join("ai")).len(), doc(b.join("ai").join(ai))), (2, "mô hình rất nặng".into()));
-        assert_eq!((noi_ai(&b, &dl), dang_co(&b, &dl, &d.join("phim")).ai), (b.join("ai"), nang));
+        assert_eq!((noi_ai(&b, &dl), dang_co(&b, &dl, &[]).ai), (b.join("ai"), nang));
         // sang chỗ khác cùng ổ D: chỉ đổi tên, không phải chép
         assert_eq!(bo.ai_phai_chep(&c, Some(&b), &dl), 0);
         assert_eq!(bo.cai_hay_chuyen(&c, Some(&b), &dl, true, &mut |_| true), Ok(true));
@@ -856,7 +853,7 @@ mod thu {
         assert_eq!((b.join("ai").exists(), ban_da_cai(&b).as_deref()), (false, Some("0.3.3")));
         viet(b.join("ai").join(ai), "tải lại");
         viet(b.join("ai/của tôi.txt"), "giữ");
-        assert_eq!(go(&b, &dl, None), Ok(None));
+        assert_eq!(go(&b, &dl, &[]), Ok(None));
         assert_eq!((ds(&b), ds(&b.join("ai"))), (vec!["ai".to_string()], vec!["của tôi.txt".to_string()]));
         fs::remove_dir_all(&d).unwrap();
     }

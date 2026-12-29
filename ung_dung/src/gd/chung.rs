@@ -7,7 +7,12 @@ use eframe::egui::{
     Popup, PopupCloseBehavior, Pos2, Rect, Response, RichText, ScrollArea, Sense, Shadow, Stroke, StrokeKind, TextEdit,
     TextStyle, TextureHandle, TextureId, TextureOptions, Ui, UiBuilder, Vec2, Widget, WidgetInfo,
 };
-use std::{cell::RefCell, collections::HashMap, path::PathBuf, sync::Arc};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 // ---------- màu ----------
 /// Bảng màu của xưởng: một màu nhấn, nét mảnh, chữ rõ. Mặt bàn xanh là tấm lót cắt giấy.
@@ -989,6 +994,36 @@ pub fn dang_lam(ui: &mut Ui, t: impl Into<String>) {
         quay(ui, 18.0);
         phu(ui, t);
     });
+}
+/// Ô hiện một thư mục kèm nút để đổi, bấm vào ô cũng là đổi. Trả về true khi người dùng muốn chọn chỗ khác.
+/// `nhan` nói thư mục này để làm gì, dành cho trình đọc màn hình.
+pub fn chon_duong(ui: &mut Ui, nhan: &str, p: &Path, ten_nut: &str, bat: bool) -> bool {
+    const NUT: f32 = 166.0;
+    ui.horizontal(|ui| {
+        let w = ui.available_width() - NUT - ui.spacing().item_spacing.x;
+        let bam = o_duong(ui, nhan, p, w);
+        (nut(ui, bat, Nut::moi(ten_nut).rong(NUT)) || bam) && bat
+    })
+    .inner
+}
+/// Đường dẫn dài thì bớt khúc giữa, vẫn thấy ổ đĩa và thư mục cuối
+fn o_duong(ui: &mut Ui, nhan: &str, p: &Path, w: f32) -> bool {
+    let k = mau(ui);
+    let day = p.display().to_string();
+    let (r, re) = ui.allocate_exact_size(vec2(w, 44.0), Sense::click());
+    re.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), format!("{nhan} {day}")));
+    ui.painter().rect(r, 8.0, k.giay, Stroke::new(1.0, if re.hovered() { k.mo } else { k.ke }), StrokeKind::Inside);
+    tieu_diem(ui, &re, r, 8.0);
+    let khuc: Vec<&str> = day.split(['\\', '/']).collect();
+    let s = std::path::MAIN_SEPARATOR;
+    let rut = (2..khuc.len()).map(|i| format!("{}{s}…{s}{}", khuc[0], khuc[i..].join(std::path::MAIN_SEPARATOR_STR)));
+    let g = std::iter::once(day.clone())
+        .chain(rut)
+        .map(|t| be_chu(ui, &t, 15.0, Dam::Thuong, k.muc, f32::INFINITY, 1))
+        .find(|g| g.size().x <= w - 26.0)
+        .unwrap_or_else(|| be_chu(ui, &day, 15.0, Dam::Thuong, k.muc, w - 26.0, 1));
+    ui.painter().galley(Pos2::new(r.left() + 13.0, r.center().y - g.size().y / 2.0), g, k.muc);
+    re.on_hover_text(day).on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 /// Dòng có dấu tích xanh ở đầu
 pub fn da_xong(ui: &mut Ui, t: &str, co: f32) {

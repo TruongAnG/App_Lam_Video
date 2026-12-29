@@ -4,10 +4,7 @@ use crate::{
     cai::{self, BoCai, DangCo},
     goi, he, nhap,
 };
-use eframe::egui::{
-    self, accesskit::Role, pos2, vec2, CursorIcon, Margin, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder,
-    ViewportCommand, WidgetInfo,
-};
+use eframe::egui::{self, vec2, Margin, Rect, ScrollArea, Sense, Stroke, Ui, UiBuilder, ViewportCommand};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -154,14 +151,8 @@ impl CuaCai {
     }
     /// Phần hỏi: cài vào đâu, có đặt biểu tượng không. Trả về true khi người dùng muốn chọn chỗ khác.
     fn hoi(&self, ui: &mut Ui, ngoai_man: &mut bool) -> bool {
-        let mut doi = false;
         dam(ui, "Cài vào");
-        ui.horizontal(|ui| {
-            const NUT: f32 = 166.0;
-            let w = ui.available_width() - NUT - ui.spacing().item_spacing.x;
-            doi = o_duong(ui, &self.cho.app, w);
-            doi |= nut(ui, self.chon.is_none(), Nut::moi("Chọn chỗ khác").rong(NUT));
-        });
+        let doi = chon_duong(ui, "Cài vào", &self.cho.app, "Chọn chỗ khác", self.chon.is_none());
         let kem = if self.cho.ai > 0 { ", tính cả AI trong máy" } else { "" };
         let can = format!("app cần {}{kem}.", co(self.bo.nang + self.cho.ai));
         match &self.cho.duoc {
@@ -193,25 +184,6 @@ impl CuaCai {
         }
         doi
     }
-}
-/// Ô hiện chỗ cài, bấm vào cũng là chọn chỗ khác. Đường dẫn dài thì bớt khúc giữa, vẫn thấy ổ đĩa và thư mục cuối.
-fn o_duong(ui: &mut Ui, p: &Path, w: f32) -> bool {
-    let k = mau(ui);
-    let day = p.display().to_string();
-    let (r, re) = ui.allocate_exact_size(vec2(w, 44.0), Sense::click());
-    re.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), format!("Cài vào {day}")));
-    ui.painter().rect(r, 8.0, k.giay, Stroke::new(1.0, if re.hovered() { k.mo } else { k.ke }), StrokeKind::Inside);
-    tieu_diem(ui, &re, r, 8.0);
-    let khuc: Vec<&str> = day.split(['\\', '/']).collect();
-    let s = std::path::MAIN_SEPARATOR;
-    let rut = (2..khuc.len()).map(|i| format!("{}{s}…{s}{}", khuc[0], khuc[i..].join(std::path::MAIN_SEPARATOR_STR)));
-    let g = std::iter::once(day.clone())
-        .chain(rut)
-        .map(|t| be_chu(ui, &t, 15.0, Dam::Thuong, k.muc, f32::INFINITY, 1))
-        .find(|g| g.size().x <= w - 26.0)
-        .unwrap_or_else(|| be_chu(ui, &day, 15.0, Dam::Thuong, k.muc, w - 26.0, 1));
-    ui.painter().galley(pos2(r.left() + 13.0, r.center().y - g.size().y / 2.0), g, k.muc);
-    re.on_hover_text(day).on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 impl eframe::App for CuaCai {
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
@@ -274,7 +246,7 @@ impl eframe::App for CuaCai {
             },
         );
         self.ngoai_man = ngoai_man;
-        if doi && self.chon.is_none() {
+        if doi {
             self.chon_cho(&ctx);
         }
         if bam {
@@ -318,10 +290,23 @@ pub fn ke_du_lieu(ui: &mut Ui, c: &DangCo, ca_app: bool) {
     }
     ui.add_space(ui.spacing().item_spacing.y);
 }
+/// Các tệp này nằm ở những thư mục nào
+fn o_dau(ds: &[PathBuf]) -> String {
+    let mut v: Vec<&Path> = ds.iter().filter_map(|p| p.parent()).collect();
+    v.sort();
+    v.dedup();
+    match v[..] {
+        [a] => a.display().to_string(),
+        [a, b] => format!("{} và {}", a.display(), b.display()),
+        [a, ..] => format!("{} và {} thư mục khác", a.display(), v.len() - 1),
+        [] => String::new(),
+    }
+}
 pub struct CuaGo {
     app: PathBuf,
     du_lieu: PathBuf,
-    phim: PathBuf,
+    /// những tệp app đã lưu ra máy
+    phim: Vec<PathBuf>,
     co: DangCo,
     ca_phim: bool,
     buoc: Buoc,
@@ -334,7 +319,7 @@ impl CuaGo {
         c: &egui::Context,
         app: PathBuf,
         du_lieu: PathBuf,
-        phim: PathBuf,
+        phim: Vec<PathBuf>,
         con_lai: Arc<std::sync::Mutex<Option<PathBuf>>>,
     ) -> CuaGo {
         dat_dang(c);
@@ -370,7 +355,7 @@ impl eframe::App for CuaGo {
                             if let Some(x) = tick(ui, &t, self.ca_phim) {
                                 self.ca_phim = x;
                             }
-                            phu(ui, format!("Không chọn thì chúng vẫn nằm ở {}", self.phim.display()));
+                            phu(ui, format!("Không chọn thì chúng vẫn nằm ở {}", o_dau(&self.phim)));
                         }
                         if let Buoc::Hong(e) = &self.buoc {
                             cach(ui, 6.0);
@@ -391,13 +376,14 @@ impl eframe::App for CuaGo {
             },
         );
         if bam {
-            let (app, dl, phim) = (self.app.clone(), self.du_lieu.clone(), self.ca_phim.then(|| self.phim.clone()));
+            let phim = if self.ca_phim { self.phim.clone() } else { vec![] };
+            let (app, dl) = (self.app.clone(), self.du_lieu.clone());
             self.buoc = Buoc::Dang;
             self.viec = Some(Viec::moi(&ctx, move |_| {
                 if he::dang_mo(&dl) && !he::dong_app(&dl) {
                     return Err(format!("{} đang mở. Đóng app rồi bấm Gỡ lần nữa", crate::TEN));
                 }
-                cai::go(&app, &dl, phim.as_deref())
+                cai::go(&app, &dl, &phim)
             }));
         }
         if matches!(self.buoc, Buoc::Xong(l) if l.elapsed() > Duration::from_secs(6)) {

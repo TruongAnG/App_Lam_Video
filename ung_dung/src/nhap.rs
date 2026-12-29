@@ -130,6 +130,12 @@ pub fn chon_thu_muc(ten: &'static str, tu: PathBuf, xong: impl FnOnce(Option<Pat
         xong(p)
     });
 }
+/// Như trên, dùng trong việc chạy xen kẽ. Bấm Huỷ thì trả về `None`.
+pub async fn hoi_thu_muc(ten: &'static str, tu: PathBuf) -> Option<PathBuf> {
+    let (g, n) = futures_channel::oneshot::channel();
+    chon_thu_muc(ten, tu, move |p| drop(g.send(p)));
+    n.await.ok().flatten()
+}
 /// Hỏi chỗ rồi lưu. Trả về nơi đã lưu, hoặc `None` nếu người dùng bấm Huỷ.
 pub async fn luu_tep(
     ten: &str,
