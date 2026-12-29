@@ -433,7 +433,7 @@ fn luu_video(ui: &mut Ui, c: &mut Cua) {
         chu_loi(ui, e.as_str());
         cach(ui, 18.0);
         // hỏng vì ổ đầy, ổ đã rút ra hay thư mục không cho ghi thì đổi chỗ ngay tại đây được
-        cai_dat::noi_luu(ui, "Lưu vào", None);
+        cai_dat::o_noi_luu(ui, "Lưu vào");
         cach(ui, 18.0);
         if ui.add(Nut::moi("Thử lại").rong(w)).clicked() {
             td.set(None);

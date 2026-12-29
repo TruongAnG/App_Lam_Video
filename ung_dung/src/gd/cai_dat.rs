@@ -53,14 +53,18 @@ pub fn ve(ui: &mut Ui, c: &mut NhoCai) {
         m().s.hop.set(Hop::GiayPhep);
     }
 }
-/// Chỗ lưu video: đang là thư mục nào, đổi được ngay tại đây, ổ đó còn trống bao nhiêu. `nang` là cỡ nhiều nhất của
-/// video sắp lưu, nếu có.
-pub fn noi_luu(ui: &mut Ui, ten: &str, nang: Option<u64>) {
+/// Ô thư mục lưu video, đổi được ngay tại đây
+pub fn o_noi_luu(ui: &mut Ui, ten: &str) {
     dam(ui, ten);
-    let (d, n) = (xuat::noi_luu(), m().noi.xem());
-    if chon_duong(ui, "Lưu vào", &d, "Chọn thư mục", !n.dang_chon) {
+    if chon_duong(ui, "Lưu vào", &xuat::noi_luu(), "Chọn thư mục", !m().noi.with(|n| n.dang_chon)) {
         m().chon_noi_luu();
     }
+}
+/// Như trên, thêm một dòng nói ổ đó còn trống bao nhiêu hoặc vì sao không lưu được. `nang` là cỡ nhiều nhất của
+/// video sắp lưu, nếu có.
+pub fn noi_luu(ui: &mut Ui, ten: &str, nang: Option<u64>) {
+    o_noi_luu(ui, ten);
+    let (d, n) = (xuat::noi_luu(), m().noi.xem());
     let o = cai::o_dia(&d).map_or("Ổ này".into(), |o| format!("Ổ {}", o.trim_end_matches(':')));
     let trong = match n.xem.as_ref().filter(|x| x.0 == d).map(|x| &x.1) {
         Some(Err(e)) => {
